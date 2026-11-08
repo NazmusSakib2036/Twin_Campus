@@ -1,7 +1,126 @@
 <?php
 
+use App\Http\Controllers\AcademicOperationsController;
+use App\Http\Controllers\AdminManagementController;
+use App\Http\Controllers\AdminProfileApprovalController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CommunicationController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DigitalIdCardController;
+use App\Http\Controllers\DigitalTwinController;
+use App\Http\Controllers\FaceAuthController;
+use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\GlobalSearchController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
+// Redirect root to dashboard or login
 Route::get('/', function () {
-    return view('welcome');
+    return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
+});
+
+// Authentication (No Public Registration allowed)
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login']);
+    Route::get('/face-login', [AuthController::class, 'showFaceLogin'])->name('face-login');
+    Route::post('/face-login', [AuthController::class, 'faceLogin']);
+});
+
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+
+// Public Identity Verification Page (No login required - scanned via QR code on ID Card)
+Route::get('/verify-id/{token}', [DigitalIdCardController::class, 'verifyPublic'])->name('digital-id.verify-public');
+
+// Authenticated Ecosystem Routes
+Route::middleware('auth')->group(function () {
+    // Core Dashboard & Global Search
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/search', [GlobalSearchController::class, 'search'])->name('search');
+
+    // Theme Preference Persistence
+    Route::post('/profile/theme', [ProfileController::class, 'updateTheme'])->name('profile.theme');
+
+    // Profile & Official Identity
+    Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
+    Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::post('/profile/submit', [ProfileController::class, 'submit'])->name('profile.submit');
+    Route::get('/profile/correction', [ProfileController::class, 'correctionForm'])->name('profile.correction');
+    Route::post('/profile/correction', [ProfileController::class, 'resubmitCorrection'])->name('profile.resubmit-correction');
+
+    // Digital ID Card
+    Route::get('/digital-id', [DigitalIdCardController::class, 'index'])->name('digital-id.index');
+    Route::get('/digital-id/download', [DigitalIdCardController::class, 'downloadPdf'])->name('digital-id.download');
+
+    // Optional Face Verification
+    Route::get('/face-auth', [FaceAuthController::class, 'index'])->name('face-auth.index');
+    Route::post('/face-auth/consent', [FaceAuthController::class, 'storeConsent'])->name('face-auth.consent');
+    Route::post('/face-auth/enroll', [FaceAuthController::class, 'enroll'])->name('face-auth.enroll');
+    Route::post('/face-auth/verify-test', [FaceAuthController::class, 'verifyTest'])->name('face-auth.verify-test');
+    Route::post('/face-auth/remove', [FaceAuthController::class, 'remove'])->name('face-auth.remove');
+
+    // Digital Twin 2D Campus
+    Route::get('/digital-twin', [DigitalTwinController::class, 'index'])->name('digital-twin.index');
+    Route::get('/campus/building/{building}', [DigitalTwinController::class, 'building'])->name('digital-twin.building');
+    Route::post('/campus/room/{room}/book', [DigitalTwinController::class, 'bookRoom'])->name('digital-twin.book-room');
+    Route::post('/campus/building/{building}/maintenance', [DigitalTwinController::class, 'submitMaintenance'])->name('digital-twin.maintenance');
+
+    // Academic Operations
+    Route::get('/routine', [AcademicOperationsController::class, 'routine'])->name('routine.index');
+    Route::get('/attendance', [AcademicOperationsController::class, 'attendance'])->name('attendance.index');
+    Route::get('/attendance/section/{section}/qr', [AcademicOperationsController::class, 'launchQrSession'])->name('attendance.launch-qr');
+    Route::post('/attendance/scan', [AcademicOperationsController::class, 'scanQr'])->name('attendance.scan');
+    Route::get('/courses', [AcademicOperationsController::class, 'courses'])->name('courses.index');
+    Route::post('/courses/register', [AcademicOperationsController::class, 'registerCourse'])->name('courses.register');
+    Route::get('/examinations', [AcademicOperationsController::class, 'examinations'])->name('examinations.index');
+    Route::get('/transcript', [AcademicOperationsController::class, 'transcript'])->name('academic.transcript');
+
+    // Finance & Fee Invoices
+    Route::get('/finance', [FinanceController::class, 'index'])->name('finance.index');
+    Route::get('/finance/invoice/{invoice}', [FinanceController::class, 'showInvoice'])->name('finance.invoice');
+    Route::post('/finance/invoice/{invoice}/pay', [FinanceController::class, 'processPayment'])->name('finance.pay');
+    Route::get('/finance/payment/{payment}/receipt', [FinanceController::class, 'receipt'])->name('finance.receipt');
+
+    // Notices, Support & Notifications
+    Route::get('/notices', [CommunicationController::class, 'notices'])->name('notices.index');
+    Route::get('/notices/{notice}', [CommunicationController::class, 'showNotice'])->name('notices.show');
+    Route::get('/support', [CommunicationController::class, 'support'])->name('support.index');
+    Route::post('/support/ticket', [CommunicationController::class, 'storeTicket'])->name('support.ticket');
+    Route::post('/support/grievance', [CommunicationController::class, 'storeGrievance'])->name('support.grievance');
+    Route::post('/notifications/read-all', [CommunicationController::class, 'markAllNotificationsRead'])->name('notifications.read-all');
+
+    // Administrative Governance Modules (Protected by Role/Permission)
+    Route::prefix('admin')->name('admin.')->middleware('role:super-admin,university-administrator,vice-chancellor,pro-vice-chancellor,registrar,dean,department-head,admission-officer,accounts-officer,hr-manager')->group(function () {
+        // Profile Approvals Center (Strict Review & One-Time Workflow)
+        Route::get('/profile-approvals', [AdminProfileApprovalController::class, 'index'])->name('profile-approvals.index');
+        Route::get('/profile-approvals/{submission}', [AdminProfileApprovalController::class, 'show'])->name('profile-approvals.show');
+        Route::post('/profile-approvals/{submission}/approve', [AdminProfileApprovalController::class, 'approve'])->name('profile-approvals.approve');
+        Route::post('/profile-approvals/{submission}/correction', [AdminProfileApprovalController::class, 'requestCorrection'])->name('profile-approvals.correction');
+        Route::post('/profile-approvals/{submission}/reject', [AdminProfileApprovalController::class, 'reject'])->name('profile-approvals.reject');
+        Route::post('/users/{user}/unlock-profile', [AdminProfileApprovalController::class, 'unlock'])->name('users.unlock-profile');
+
+        // User Accounts & RBAC
+        Route::get('/users', [AdminManagementController::class, 'users'])->name('users.index');
+        Route::post('/users', [AdminManagementController::class, 'storeUser'])->name('users.store');
+        Route::post('/users/{user}/toggle-status', [AdminManagementController::class, 'toggleUserStatus'])->name('users.toggle-status');
+
+        // Admissions
+        Route::get('/admissions', [AdminManagementController::class, 'admissions'])->name('admissions.index');
+        Route::post('/admissions', [AdminManagementController::class, 'storeAdmission'])->name('admissions.store');
+        Route::post('/admissions/{admission}/approve', [AdminManagementController::class, 'approveAdmission'])->name('admissions.approve');
+
+        // Academic Structure
+        Route::get('/academics', [AdminManagementController::class, 'academics'])->name('academics.index');
+
+        // Facilities & Campus Management
+        Route::get('/facilities', [AdminManagementController::class, 'facilities'])->name('facilities.index');
+        Route::post('/bookings/{booking}/approve', [AdminManagementController::class, 'approveBooking'])->name('bookings.approve');
+
+        // Student Intelligence & Analytics
+        Route::get('/intelligence', [AdminManagementController::class, 'intelligence'])->name('intelligence.index');
+
+        // System Settings & Audit Logs
+        Route::get('/settings', [AdminManagementController::class, 'settings'])->name('settings.index');
+        Route::post('/settings', [AdminManagementController::class, 'updateSettings'])->name('settings.update');
+    });
 });
