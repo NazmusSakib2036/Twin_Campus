@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>{{ config('app.name', 'Twin Campus') }} - @yield('title', 'Operating Platform')</title>
+
+    <!-- Immediate Theme Restoration to prevent FOUC -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('tc_theme') || '{{ auth()->user()?->theme_preference ?? "system" }}';
+            let active = savedTheme;
+            if (savedTheme === 'system') {
+                active = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.setAttribute('data-theme', active);
+        })();
+    </script>
+
+    <!-- Typography: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Twin Campus Custom Design System -->
+    <link rel="stylesheet" href="{{ asset('css/twin-campus.css') }}">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    @livewireStyles
+    @stack('styles')
+</head>
+<body>
+    <div class="tc-app-layout">
+        <!-- Collapsible Sidebar -->
+        @include('layouts.sidebar')
+
+        <!-- Main Wrapper -->
+        <div class="tc-main-wrapper">
+            <!-- Topbar -->
+            @include('layouts.topbar')
+
+            <!-- Global Alert Container -->
+            <div class="tc-content-container" style="padding-bottom: 0;">
+                @if(session('success'))
+                    <div class="tc-alert tc-alert-success">
+                        <i data-lucide="check-circle" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
+                        <div style="flex: 1;">{{ session('success') }}</div>
+                    </div>
+                @endif
+
+                @if(session('error'))
+                    <div class="tc-alert tc-alert-danger">
+                        <i data-lucide="alert-octagon" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
+                        <div style="flex: 1;">{{ session('error') }}</div>
+                    </div>
+                @endif
+
+                @if(session('warning'))
+                    <div class="tc-alert tc-alert-warning">
+                        <i data-lucide="alert-triangle" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
+                        <div style="flex: 1;">{{ session('warning') }}</div>
+                    </div>
+                @endif
+
+                @if(session('info'))
+                    <div class="tc-alert tc-alert-info">
+                        <i data-lucide="info" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
+                        <div style="flex: 1;">{{ session('info') }}</div>
+                    </div>
+                @endif
+            </div>
+
+            <!-- Main Page Content -->
+            <main class="tc-content-container">
+                @yield('content')
+            </main>
+
+            <!-- Footer -->
+            <footer style="padding: 1.5rem 2rem; border-top: 1px solid var(--border-subtle); background: var(--bg-card); display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); margin-top: auto;">
+                <div>
+                    <strong>Twin Campus</strong> &copy; {{ date('Y') }} Central Operating Platform. Enterprise Edition.
+                </div>
+                <div style="display: flex; gap: 1rem;">
+                    <span>Institution: {{ \App\Models\SystemSetting::get('university_code', 'TCIU') }}</span>
+                    <span>Session: {{ \App\Models\SystemSetting::get('academic_semester', 'Spring 2027') }}</span>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Core Twin Campus Scripts -->
+    <script src="{{ asset('js/twin-campus.js') }}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) {
+                window.lucide.createIcons();
+            }
+        });
+        document.addEventListener('livewire:navigated', () => {
+            if (window.lucide) {
+                window.lucide.createIcons();
+            }
+        });
+    </script>
+
+    @livewireScripts
+    @stack('scripts')
+</body>
+</html>
