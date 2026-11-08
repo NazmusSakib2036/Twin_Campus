@@ -122,16 +122,27 @@
                                 </span>
                             </td>
                             <td class="text-right">
-                                @if($user->id !== auth()->id())
-                                    <form action="{{ route('admin.users.toggle-status', $user) }}" method="POST" class="inline">
-                                        @csrf
-                                        <button type="submit" class="btn btn-secondary text-2xs py-1 px-2.5">
-                                            {{ $user->status === 'active' ? 'Suspend' : 'Activate' }}
-                                        </button>
-                                    </form>
-                                @else
-                                    <span class="text-2xs text-muted italic">Current Session</span>
-                                @endif
+                                <div class="flex items-center justify-end gap-1.5">
+                                    @if($user->isProfileApproved() && !$user->official_id)
+                                        <form action="{{ route('admin.users.issue-id', $user) }}" method="POST" class="inline">
+                                            @csrf
+                                            <button type="submit" class="btn btn-primary text-2xs py-1 px-2.5 flex items-center gap-1" title="Issue Official ID & Mint Digital Card">
+                                                <i data-lucide="shield-check" class="w-3 h-3"></i> Issue ID
+                                            </button>
+                                        </form>
+                                    @endif
+
+                                    @if($user->id !== auth()->id())
+                                        <form action="{{ route('admin.users.toggle-status', $user) }}" method="POST" class="inline">
+                                            @csrf
+                                            <button type="submit" class="btn btn-secondary text-2xs py-1 px-2.5">
+                                                {{ $user->status === 'active' ? 'Suspend' : 'Activate' }}
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span class="text-2xs text-muted italic">Current Session</span>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty

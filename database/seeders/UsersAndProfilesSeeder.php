@@ -75,6 +75,7 @@ class UsersAndProfilesSeeder extends Seeder
         if ($superAdminRole) {
             $superAdmin->roles()->syncWithoutDetaching([$superAdminRole->id]);
         }
+        $identityService->generateOfficialId($superAdmin);
 
         // 2. University Administrator
         $admin = User::updateOrCreate(
@@ -96,6 +97,7 @@ class UsersAndProfilesSeeder extends Seeder
         if ($univAdminRole) {
             $admin->roles()->syncWithoutDetaching([$univAdminRole->id]);
         }
+        $identityService->generateOfficialId($admin, $superAdmin);
 
         // 3. Department Head (CSE) - Dr. Tariq Ahmed
         $deptHead = User::updateOrCreate(

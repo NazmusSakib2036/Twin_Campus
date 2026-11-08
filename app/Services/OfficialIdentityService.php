@@ -31,11 +31,12 @@ class OfficialIdentityService
                 'student' => 'STU',
                 'faculty' => 'TCH',
                 'staff' => 'STF',
+                'admin' => 'ADM',
                 default => 'EMP',
             };
 
             // Department Code
-            $deptCode = 'GEN';
+            $deptCode = 'HQ';
             if ($user->account_type === 'student' && $user->studentProfile?->department) {
                 $deptCode = strtoupper($user->studentProfile->department->code);
             } elseif ($user->account_type === 'faculty' && $user->facultyProfile?->department) {
@@ -44,6 +45,8 @@ class OfficialIdentityService
                 $deptCode = strtoupper($user->staffProfile->department->code);
             } elseif ($user->department) {
                 $deptCode = strtoupper($user->department->code);
+            } elseif ($user->account_type === 'admin') {
+                $deptCode = 'HQ';
             }
 
             // Lock sequence record for update to guarantee strictly sequential non-duplicate numbering
@@ -116,6 +119,7 @@ class OfficialIdentityService
             'student' => Carbon::now()->addYears(4),
             'faculty' => Carbon::now()->addYears(5),
             'staff' => Carbon::now()->addYears(3),
+            'admin' => Carbon::now()->addYears(5),
             default => Carbon::now()->addYears(2),
         };
 

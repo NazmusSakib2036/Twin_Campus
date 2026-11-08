@@ -93,6 +93,9 @@
                             @elseif($user->isFaculty())
                                 <div><strong>Designation:</strong> {{ $user->facultyProfile?->designation->title ?? 'Faculty Member' }}</div>
                                 <div><strong>Dept:</strong> {{ $user->facultyProfile?->department->name ?? 'Computer Science' }}</div>
+                            @elseif($user->account_type === 'admin')
+                                <div><strong>Designation:</strong> {{ $user->roles->first()?->name ?? 'University Administrator' }}</div>
+                                <div><strong>Office:</strong> Central University Administration</div>
                             @else
                                 <div><strong>Designation:</strong> {{ $user->staffProfile?->designation->title ?? 'Staff Member' }}</div>
                                 <div><strong>Dept:</strong> {{ $user->staffProfile?->department->name ?? 'Administration' }}</div>

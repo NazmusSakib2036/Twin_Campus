@@ -112,6 +112,21 @@ class AdminManagementController extends Controller
         return back()->with('success', "Account status for {$user->name} set to " . strtoupper($newStatus) . ".");
     }
 
+    /**
+     * Manually Issue / Generate Official ID & Digital Card for an Approved User
+     */
+    public function issueOfficialId(User $user)
+    {
+        if (!$user->isProfileApproved()) {
+            return back()->with('error', 'Official ID cannot be generated before profile approval.');
+        }
+
+        $service = app(\App\Services\OfficialIdentityService::class);
+        $record = $service->generateOfficialId($user, Auth::user());
+
+        return back()->with('success', "Official Identity ({$record->official_id}) and Digital ID Card successfully issued for {$user->name}.");
+    }
+
     // 2. ADMISSION MANAGEMENT
     public function admissions()
     {

@@ -103,6 +103,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/users', [AdminManagementController::class, 'users'])->name('users.index');
         Route::post('/users', [AdminManagementController::class, 'storeUser'])->name('users.store');
         Route::post('/users/{user}/toggle-status', [AdminManagementController::class, 'toggleUserStatus'])->name('users.toggle-status');
+        Route::post('/users/{user}/issue-id', [AdminManagementController::class, 'issueOfficialId'])->name('users.issue-id');
 
         // Admissions
         Route::get('/admissions', [AdminManagementController::class, 'admissions'])->name('admissions.index');

@@ -27,7 +27,15 @@ class ProfileController extends Controller
      */
     public function index()
     {
-        $user = Auth::user()->load([
+        $user = Auth::user();
+
+        // Automatically issue Official ID and Digital ID Card if profile is already approved
+        if ($user->isProfileApproved() && (!$user->official_id || !$user->digitalIdCard()->exists())) {
+            app(\App\Services\OfficialIdentityService::class)->generateOfficialId($user);
+            $user->refresh();
+        }
+
+        $user->load([
             'studentProfile',
             'facultyProfile',
             'staffProfile',
