@@ -1,0 +1,148 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Admission;
+use App\Models\Department;
+use App\Models\DigitalIdCard;
+use App\Models\Faculty;
+use App\Models\Program;
+use App\Models\Role;
+use App\Models\Semester;
+use App\Models\SystemSetting;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class StudentAccessAndIdCardTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $adminUser;
+    protected Program $program;
+    protected Semester $semester;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        SystemSetting::firstOrCreate(['key' => 'university_code'], ['value' => 'TC', 'group' => 'general']);
+        SystemSetting::firstOrCreate(['key' => 'current_academic_year'], ['value' => '2027', 'group' => 'general']);
+
+        $adminRole = Role::firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Administrator', 'is_system' => true]);
+        $studentRole = Role::firstOrCreate(['slug' => 'student'], ['name' => 'Student', 'is_system' => true]);
+
+        $faculty = Faculty::create(['name' => 'Faculty of Engineering', 'code' => 'ENG', 'status' => 'active']);
+        $dept = Department::create(['faculty_id' => $faculty->id, 'name' => 'Computer Science', 'code' => 'CSE', 'status' => 'active']);
+        $this->program = Program::create(['department_id' => $dept->id, 'name' => 'BSc in CSE', 'code' => 'BCSE', 'degree_level' => 'undergraduate', 'total_credits_required' => 140, 'status' => 'active']);
+        $this->semester = Semester::create(['name' => 'Spring 2027', 'code' => 'SP27', 'year' => 2027, 'is_current' => true]);
+
+        $this->adminUser = User::create([
+            'system_id' => 'USR-2027-ADM1',
+            'name' => 'Dr. Shamsul Alam',
+            'email' => 'superadmin@twincampus.edu',
+            'password' => Hash::make('password'),
+            'account_type' => 'admin',
+            'status' => 'active',
+            'profile_completion_status' => 'approved',
+            'verification_status' => 'verified',
+        ]);
+        $this->adminUser->roles()->attach($adminRole);
+    }
+
+    public function test_approving_admission_creates_student_account_with_access_credentials(): void
+    {
+        $admission = Admission::create([
+            'application_number' => 'ADM-2027-0099',
+            'applicant_name' => 'Farhan Ahmed',
+            'email' => 'farhan@example.com',
+            'phone' => '+8801811223344',
+            'program_id' => $this->program->id,
+            'semester_id' => $this->semester->id,
+            'ssc_gpa' => 5.0,
+            'hsc_gpa' => 5.0,
+            'test_score' => 88.5,
+            'status' => 'applied',
+        ]);
+
+        $response = $this->actingAs($this->adminUser)->post(route('admin.admissions.approve', $admission));
+        $response->assertRedirect();
+        $response->assertSessionHas('new_student_access');
+
+        $admission->refresh();
+        $this->assertEquals('approved', $admission->status);
+        $this->assertNotNull($admission->enrolled_user_id);
+
+        $student = User::find($admission->enrolled_user_id);
+        $this->assertNotNull($student);
+        $this->assertEquals('Farhan Ahmed', $student->name);
+        $this->assertEquals('farhan@example.com', $student->email);
+        $this->assertTrue(Hash::check('Student@2027', $student->password));
+    }
+
+    public function test_admin_can_reset_student_password_for_account_access(): void
+    {
+        $student = User::create([
+            'system_id' => 'USR-2027-STU99',
+            'name' => 'Farhan Ahmed',
+            'email' => 'farhan@example.com',
+            'phone' => '+8801811223344',
+            'password' => Hash::make('Student@2027'),
+            'account_type' => 'student',
+            'status' => 'active',
+            'profile_completion_status' => 'uninitiated',
+            'verification_status' => 'unverified',
+        ]);
+
+        $response = $this->actingAs($this->adminUser)->post(route('admin.users.reset-password', $student), [
+            'password' => 'Farhan@NewPass2027',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+
+        $student->refresh();
+        $this->assertTrue(Hash::check('Farhan@NewPass2027', $student->password));
+    }
+
+    public function test_public_id_card_checker_renders_online_verification_page(): void
+    {
+        $student = User::create([
+            'system_id' => 'USR-2027-STU88',
+            'official_id' => 'TC-STU-2027-CSE-0088',
+            'name' => 'Md. Nazmus Sakib',
+            'email' => 'sakib@example.com',
+            'phone' => '+8801313186576',
+            'password' => Hash::make('password'),
+            'account_type' => 'student',
+            'status' => 'active',
+            'profile_completion_status' => 'approved',
+            'verification_status' => 'verified',
+        ]);
+
+        $card = DigitalIdCard::create([
+            'user_id' => $student->id,
+            'official_id' => 'TC-STU-2027-CSE-0088',
+            'card_uuid' => 'CARD-UUID-TEST-12345',
+            'qr_token' => 'QRTOKEN-TEST-1234567890',
+            'issue_date' => now(),
+            'expiry_date' => now()->addYears(4),
+            'is_active' => true,
+        ]);
+
+        \App\Models\IdentityVerificationToken::create([
+            'digital_id_card_id' => $card->id,
+            'user_id' => $student->id,
+            'token' => 'QRTOKEN-TEST-1234567890',
+            'expires_at' => now()->addYears(4),
+        ]);
+
+        $response = $this->get(route('digital-id.verify-public', 'QRTOKEN-TEST-1234567890'));
+        $response->assertOk();
+        $response->assertSee('INSTITUTIONAL IDENTITY VERIFIED');
+        $response->assertSee('Md. Nazmus Sakib');
+        $response->assertSee('TC-STU-2027-CSE-0088');
+        $response->assertSee('Twin Campus University');
+    }
+}

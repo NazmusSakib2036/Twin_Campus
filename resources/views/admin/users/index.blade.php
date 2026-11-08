@@ -1,37 +1,50 @@
 @extends('layouts.app')
 
-@section('title', 'User Accounts Administration - Twin Campus')
+@section('title', 'Identity & Access Management - Twin Campus')
 
 @section('content')
-<div class="space-y-6" x-data="{ openCreateModal: false }">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div style="display: flex; flex-direction: column; gap: 1.5rem;" x-data="{ 
+    openCreateModal: false,
+    activeUserAccess: null,
+    copied: false,
+    copyLoginInfo(name, email, sysId, officialId) {
+        const text = `Twin Campus University - User Account Access\n------------------------------------------\nName: ${name}\nSystem ID: ${sysId}\nOfficial ID: ${officialId || 'Pending Issue'}\nLogin Email: ${email}\nPortal URL: {{ url('/login') }}\n\nPlease log in to access the Twin Campus Digital Operating Platform.`;
+        navigator.clipboard.writeText(text).then(() => {
+            this.copied = true;
+            setTimeout(() => this.copied = false, 2500);
+        });
+    }
+}">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
         <div>
-            <div class="flex items-center gap-2 text-sm" style="color: var(--text-muted);">
-                <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a>
-                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.25rem;">
+                <a href="{{ route('dashboard') }}" style="color: var(--text-muted); text-decoration: none;">Dashboard</a>
+                <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
                 <span>Institutional Administration</span>
-                <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                <span>User Directory</span>
+                <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
+                <span style="color: var(--primary); font-weight: 600;">User Directory</span>
             </div>
-            <h1 class="text-2xl font-bold mt-1" style="color: var(--text-primary);">
-                Identity & Access Management
+            <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px;">
+                Identity & Access Management (IAM)
             </h1>
-            <p class="text-sm" style="color: var(--text-secondary);">
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
                 Centralized account provisioning directory. <strong>No public registration permitted</strong> in Twin Campus.
             </p>
         </div>
-        <div class="flex items-center gap-3">
-            <button @click="openCreateModal = true" class="btn btn-primary flex items-center gap-2 shadow-sm">
-                <i data-lucide="user-plus" class="w-4 h-4"></i>
+        <div>
+            <button type="button" @click="openCreateModal = true" class="tc-btn tc-btn-primary" style="display: flex; align-items: center; gap: 0.5rem;">
+                <i data-lucide="user-plus" style="width: 16px; height: 16px;"></i>
                 <span>Provision New Account</span>
             </button>
         </div>
     </div>
 
-    <!-- Search & Filter Controls -->
-    <div class="tc-card p-4">
-        <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div class="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0">
+    <!-- Filter Tabs & Search Bar -->
+    <div class="tc-card" style="padding: 1.25rem;">
+        <form method="GET" action="{{ route('admin.users.index') }}" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+            <!-- Category Pills -->
+            <div style="display: flex; align-items: center; gap: 0.4rem; overflow-x: auto; max-width: 100%; padding-bottom: 2px;">
                 @php
                     $types = [
                         'all' => 'All Accounts',
@@ -45,183 +58,302 @@
                 @endphp
                 @foreach($types as $key => $label)
                     <a href="{{ route('admin.users.index', ['type' => $key, 'search' => $search]) }}"
-                       class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition {{ $accountType === $key ? 'bg-blue-600 text-white shadow-sm' : 'border hover:bg-hover text-secondary' }}"
-                       style="{{ $accountType !== $key ? 'border-color: var(--border-color);' : '' }}">
+                       class="tc-btn {{ $accountType === $key ? 'tc-btn-primary' : 'tc-btn-outline' }} tc-btn-sm"
+                       style="border-radius: 20px; font-size: 0.75rem; text-decoration: none; padding: 0.35rem 0.85rem;">
                         {{ $label }}
                     </a>
                 @endforeach
             </div>
 
-            <div class="flex items-center gap-2 w-full md:w-72">
-                <input type="text" name="search" value="{{ $search }}" placeholder="Search name, email, or ID..." class="form-input text-xs py-1.5 w-full">
+            <!-- Search input -->
+            <div style="display: flex; align-items: center; gap: 0.5rem; min-width: 260px;">
+                <input type="text" name="search" value="{{ $search }}" placeholder="Search name, email, or ID..." class="tc-input" style="height: 36px; font-size: 0.825rem;">
                 <input type="hidden" name="type" value="{{ $accountType }}">
-                <button type="submit" class="btn btn-secondary text-xs py-1.5 px-3">
-                    <i data-lucide="search" class="w-4 h-4"></i>
+                <button type="submit" class="tc-btn tc-btn-outline tc-btn-sm" style="height: 36px; padding: 0 0.75rem;">
+                    <i data-lucide="search" style="width: 16px; height: 16px;"></i>
                 </button>
             </div>
         </form>
     </div>
 
-    <!-- Users Table -->
-    <div class="tc-card p-6">
-        <div class="table-container">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>System UID / Official ID</th>
-                        <th>User Name & Contact</th>
-                        <th>Account Type & Role</th>
-                        <th>Department</th>
-                        <th>Profile State</th>
-                        <th>Account Status</th>
-                        <th class="text-right">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($users as $user)
+    <!-- Users Table Card -->
+    <div class="tc-card">
+        <div class="tc-card-body" style="padding: 0;">
+            <div class="tc-table-responsive">
+                <table class="tc-table">
+                    <thead>
                         <tr>
-                            <td>
-                                <div class="font-mono text-xs font-bold text-muted">{{ $user->system_id }}</div>
-                                @if($user->official_id)
-                                    <div class="font-mono text-xs font-bold" style="color: var(--brand-primary);">{{ $user->official_id }}</div>
-                                @else
-                                    <span class="text-2xs italic text-amber-500">Unapproved ID</span>
-                                @endif
-                            </td>
-                            <td>
-                                <div class="font-bold" style="color: var(--text-primary);">{{ $user->name }}</div>
-                                <div class="text-xs text-muted">{{ $user->email }}</div>
-                            </td>
-                            <td>
-                                <span class="badge badge-secondary uppercase tracking-wider font-semibold text-2xs mb-1 block w-fit">
-                                    {{ $user->account_type }}
-                                </span>
-                                @foreach($user->roles as $role)
-                                    <span class="badge badge-info text-2xs">{{ $role->name }}</span>
-                                @endforeach
-                            </td>
-                            <td>{{ $user->department?->name ?? 'University Wide' }}</td>
-                            <td>
-                                @php
-                                    $pStatus = $user->profile_completion_status;
-                                    $badgeClass = match($pStatus) {
-                                        'approved' => 'badge-success',
-                                        'submitted' => 'badge-info',
-                                        'correction_required' => 'badge-danger',
-                                        'draft' => 'badge-warning',
-                                        default => 'badge-secondary',
-                                    };
-                                @endphp
-                                <span class="badge {{ $badgeClass }} text-2xs uppercase">
-                                    {{ str_replace('_', ' ', $pStatus) }}
-                                </span>
-                            </td>
-                            <td>
-                                <span class="badge {{ $user->status === 'active' ? 'badge-success' : 'badge-danger' }} text-2xs uppercase">
-                                    {{ $user->status }}
-                                </span>
-                            </td>
-                            <td class="text-right">
-                                <div class="flex items-center justify-end gap-1.5">
-                                    @if($user->isProfileApproved() && !$user->official_id)
-                                        <form action="{{ route('admin.users.issue-id', $user) }}" method="POST" class="inline">
-                                            @csrf
-                                            <button type="submit" class="btn btn-primary text-2xs py-1 px-2.5 flex items-center gap-1" title="Issue Official ID & Mint Digital Card">
-                                                <i data-lucide="shield-check" class="w-3 h-3"></i> Issue ID
-                                            </button>
-                                        </form>
-                                    @endif
-
-                                    @if($user->id !== auth()->id())
-                                        <form action="{{ route('admin.users.toggle-status', $user) }}" method="POST" class="inline">
-                                            @csrf
-                                            <button type="submit" class="btn btn-secondary text-2xs py-1 px-2.5">
-                                                {{ $user->status === 'active' ? 'Suspend' : 'Activate' }}
-                                            </button>
-                                        </form>
+                            <th>System UID / Official ID</th>
+                            <th>User Name & Contact</th>
+                            <th>Account Type & Role</th>
+                            <th>Department</th>
+                            <th>Profile State</th>
+                            <th>Account Status</th>
+                            <th style="text-align: right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($users as $user)
+                            <tr>
+                                <td>
+                                    <div style="font-family: monospace; font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">
+                                        {{ $user->system_id }}
+                                    </div>
+                                    @if($user->official_id)
+                                        <div style="font-family: monospace; font-size: 0.8rem; font-weight: 800; color: var(--primary);">
+                                            {{ $user->official_id }}
+                                        </div>
                                     @else
-                                        <span class="text-2xs text-muted italic">Current Session</span>
+                                        <span class="tc-badge tc-badge-warning" style="font-size: 0.65rem;">Unissued ID</span>
                                     @endif
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="text-center py-8 text-muted">
-                                No user accounts matching the specified filters.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        <div class="mt-4">
-            {{ $users->appends(['type' => $accountType, 'search' => $search])->links() }}
+                                </td>
+                                <td>
+                                    <div style="font-weight: 700; color: var(--text-main);">{{ $user->name }}</div>
+                                    <div style="font-size: 0.75rem; color: var(--text-muted);">{{ $user->email }}</div>
+                                </td>
+                                <td>
+                                    <span class="tc-badge tc-badge-neutral" style="text-transform: uppercase; font-size: 0.65rem; margin-bottom: 2px;">
+                                        {{ $user->account_type }}
+                                    </span>
+                                    <div>
+                                        @foreach($user->roles as $role)
+                                            <span style="font-size: 0.7rem; font-weight: 600; color: var(--primary);">{{ $role->name }}</span>
+                                        @endforeach
+                                    </div>
+                                </td>
+                                <td>
+                                    <span style="font-size: 0.8rem; color: var(--text-main);">
+                                        {{ $user->department?->name ?? 'University Wide' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    @php
+                                        $pStatus = $user->profile_completion_status;
+                                        $badgeType = match($pStatus) {
+                                            'approved' => 'success',
+                                            'submitted' => 'info',
+                                            'correction_required' => 'danger',
+                                            'draft' => 'warning',
+                                            default => 'neutral',
+                                        };
+                                    @endphp
+                                    <span class="tc-badge tc-badge-{{ $badgeType }}" style="text-transform: capitalize;">
+                                        {{ str_replace('_', ' ', $pStatus) }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="tc-badge tc-badge-{{ $user->status === 'active' ? 'success' : 'danger' }}">
+                                        {{ ucfirst($user->status) }}
+                                    </span>
+                                </td>
+                                <td style="text-align: right;">
+                                    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; flex-wrap: wrap;">
+                                        <!-- Issue ID Button (if approved but unissued) -->
+                                        @if($user->isProfileApproved() && !$user->official_id)
+                                            <form action="{{ route('admin.users.issue-id', $user) }}" method="POST" style="display: inline;">
+                                                @csrf
+                                                <button type="submit" class="tc-btn tc-btn-primary tc-btn-sm" style="padding: 0.25rem 0.55rem; font-size: 0.7rem; gap: 0.25rem;" title="Issue Official ID & Mint Digital Card">
+                                                    <i data-lucide="shield-check" style="width: 13px; height: 13px;"></i> Issue ID
+                                                </button>
+                                            </form>
+                                        @endif
+
+                                        <!-- Account Access / Password Management Modal Trigger -->
+                                        <button type="button" 
+                                                @click="activeUserAccess = {
+                                                    id: {{ $user->id }},
+                                                    name: '{{ addslashes($user->name) }}',
+                                                    email: '{{ $user->email }}',
+                                                    systemId: '{{ $user->system_id }}',
+                                                    officialId: '{{ $user->official_id ?? '' }}',
+                                                    role: '{{ $user->role_name }}',
+                                                    status: '{{ $user->status }}'
+                                                }" 
+                                                class="tc-btn tc-btn-outline tc-btn-sm" 
+                                                style="padding: 0.25rem 0.55rem; font-size: 0.7rem; gap: 0.25rem;" 
+                                                title="View or Reset Login Access Credentials">
+                                            <i data-lucide="key" style="width: 13px; height: 13px;"></i> Access
+                                        </button>
+
+                                        <!-- Suspend / Activate Button -->
+                                        @if($user->id !== auth()->id())
+                                            <form action="{{ route('admin.users.toggle-status', $user) }}" method="POST" style="display: inline;" onsubmit="return confirm('Toggle account status for {{ $user->name }}?');">
+                                                @csrf
+                                                <button type="submit" class="tc-btn tc-btn-outline tc-btn-sm" style="padding: 0.25rem 0.55rem; font-size: 0.7rem; {{ $user->status === 'active' ? 'color: var(--accent-danger); border-color: rgba(239, 68, 68, 0.4);' : 'color: var(--accent-success); border-color: rgba(16, 185, 129, 0.4);' }}">
+                                                    {{ $user->status === 'active' ? 'Suspend' : 'Activate' }}
+                                                </button>
+                                            </form>
+                                        @else
+                                            <span style="font-size: 0.7rem; color: var(--text-subtle); font-style: italic;">Current Session</span>
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                                    No user accounts matching the specified filters.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if($users->hasPages())
+                <div style="padding: 1rem; border-top: 1px solid var(--border-subtle);">
+                    {{ $users->appends(['type' => $accountType, 'search' => $search])->links() }}
+                </div>
+            @endif
         </div>
     </div>
 
-    <!-- Provision Account Modal -->
-    <div x-show="openCreateModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" x-cloak>
-        <div @click.away="openCreateModal = false" class="tc-card p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between pb-4 border-b" style="border-color: var(--border-color);">
-                <h3 class="text-lg font-bold" style="color: var(--text-primary);">Provision University Account</h3>
-                <button @click="openCreateModal = false" class="text-muted hover:text-primary">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+    <!-- User Account Access & Password Reset Modal -->
+    <div x-show="activeUserAccess" class="tc-modal-backdrop" style="display: none;" x-cloak>
+        <div class="tc-modal" @click.outside="activeUserAccess = null" style="max-width: 500px;">
+            <div class="tc-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
+                    <i data-lucide="shield-check" style="width: 18px; height: 18px; color: var(--primary);"></i>
+                    User Account Access & Security
+                </h3>
+                <button type="button" @click="activeUserAccess = null" style="background: none; border: none; color: var(--text-muted); cursor: pointer;">
+                    <i data-lucide="x" style="width: 18px; height: 18px;"></i>
                 </button>
             </div>
 
-            <form action="{{ route('admin.users.store') }}" method="POST" class="space-y-4 mt-4">
-                @csrf
-                <div>
-                    <label class="form-label">Full Legal Name</label>
-                    <input type="text" name="name" class="form-input" placeholder="e.g. Dr. Ayesha Siddiqua" required>
-                </div>
-                <div>
-                    <label class="form-label">Institutional / Primary Email</label>
-                    <input type="email" name="email" class="form-input" placeholder="e.g. ayesha.s@twincampus.edu" required>
-                </div>
-                <div>
-                    <label class="form-label">Phone Number</label>
-                    <input type="text" name="phone" class="form-input" placeholder="+880 1700 000000">
-                </div>
-                <div>
-                    <label class="form-label">Temporary Initial Password</label>
-                    <input type="password" name="password" class="form-input" placeholder="Minimum 8 characters" required>
-                </div>
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="form-label">Account Type</label>
-                        <select name="account_type" class="form-input" required>
-                            <option value="student">Student</option>
-                            <option value="faculty">Faculty</option>
-                            <option value="staff">Staff</option>
-                            <option value="admin">Administrator</option>
-                            <option value="guardian">Guardian</option>
-                            <option value="alumni">Alumni</option>
-                        </select>
+            <div class="tc-modal-body" style="padding: 1.5rem;" x-show="activeUserAccess">
+                <div style="background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-muted);">Full Name:</span>
+                        <strong style="color: var(--text-main);" x-text="activeUserAccess.name"></strong>
                     </div>
-                    <div>
-                        <label class="form-label">Institutional Role</label>
-                        <select name="role_id" class="form-input" required>
-                            @foreach($roles as $role)
-                                <option value="{{ $role->id }}">{{ $role->name }}</option>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-muted);">System UID:</span>
+                        <strong style="font-family: monospace; color: var(--primary);" x-text="activeUserAccess.systemId"></strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-muted);">Official ID:</span>
+                        <strong style="font-family: monospace; color: var(--primary);" x-text="activeUserAccess.officialId || 'Unissued'"></strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-muted);">Login Email:</span>
+                        <strong style="color: var(--text-main);" x-text="activeUserAccess.email"></strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-muted);">Assigned Role:</span>
+                        <span class="tc-badge tc-badge-neutral" x-text="activeUserAccess.role"></span>
+                    </div>
+                </div>
+
+                <!-- 1-Click Copy Button -->
+                <button type="button" @click="copyLoginInfo(activeUserAccess.name, activeUserAccess.email, activeUserAccess.systemId, activeUserAccess.officialId)" class="tc-btn tc-btn-primary" style="width: 100%; justify-content: center; gap: 0.5rem; margin-bottom: 1.25rem;">
+                    <i data-lucide="copy" style="width: 16px; height: 16px;"></i>
+                    <span x-text="copied ? '✓ Credentials Copied!' : 'Copy Portal Login Details'"></span>
+                </button>
+
+                <!-- Set / Reset Password Form -->
+                <div style="border-top: 1px solid var(--border-subtle); padding-top: 1.25rem;">
+                    <h4 style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.4rem;">
+                        <i data-lucide="lock" style="width: 15px; height: 15px; color: var(--accent-warning);"></i>
+                        Set / Reset User Password
+                    </h4>
+
+                    <form :action="'{{ url('admin/users') }}/' + activeUserAccess.id + '/reset-password'" method="POST">
+                        @csrf
+                        <div class="tc-form-group">
+                            <label class="tc-label">New Password for User <span class="required">*</span></label>
+                            <input type="text" name="password" required minlength="6" class="tc-input" placeholder="e.g. Pass@2027 or Student@2027">
+                        </div>
+                        <button type="submit" class="tc-btn tc-btn-outline" style="width: 100%; justify-content: center;">
+                            Update User Password
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="tc-modal-footer" style="display: flex; justify-content: flex-end; padding: 1rem 1.5rem;">
+                <button type="button" @click="activeUserAccess = null" class="tc-btn tc-btn-outline tc-btn-sm">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Provision Account Modal (Clean Custom CSS) -->
+    <div x-show="openCreateModal" class="tc-modal-backdrop" style="display: none;" x-cloak>
+        <div class="tc-modal" @click.outside="openCreateModal = false" style="max-width: 580px;">
+            <div class="tc-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
+                    <i data-lucide="user-plus" style="width: 18px; height: 18px; color: var(--primary);"></i>
+                    Provision University Account
+                </h3>
+                <button type="button" @click="openCreateModal = false" style="background: none; border: none; color: var(--text-muted); cursor: pointer;">
+                    <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+                </button>
+            </div>
+
+            <form action="{{ route('admin.users.store') }}" method="POST">
+                @csrf
+                <div class="tc-modal-body" style="padding: 1.5rem;">
+                    <div class="tc-form-group">
+                        <label class="tc-label">Full Legal Name <span class="required">*</span></label>
+                        <input type="text" name="name" class="tc-input" placeholder="e.g. Dr. Ayesha Siddiqua" required>
+                    </div>
+
+                    <div class="tc-grid tc-grid-2">
+                        <div class="tc-form-group">
+                            <label class="tc-label">Institutional / Primary Email <span class="required">*</span></label>
+                            <input type="email" name="email" class="tc-input" placeholder="user@twincampus.edu" required>
+                        </div>
+                        <div class="tc-form-group">
+                            <label class="tc-label">Phone Number</label>
+                            <input type="text" name="phone" class="tc-input" placeholder="+880 1700 000000">
+                        </div>
+                    </div>
+
+                    <div class="tc-grid tc-grid-2">
+                        <div class="tc-form-group">
+                            <label class="tc-label">Account Type <span class="required">*</span></label>
+                            <select name="account_type" class="tc-select" required>
+                                <option value="student">Student</option>
+                                <option value="faculty">Faculty Member</option>
+                                <option value="staff">Staff Personnel</option>
+                                <option value="admin">Administrator</option>
+                                <option value="guardian">Guardian</option>
+                                <option value="alumni">Alumni</option>
+                            </select>
+                        </div>
+
+                        <div class="tc-form-group">
+                            <label class="tc-label">Primary RBAC Role <span class="required">*</span></label>
+                            <select name="role_id" class="tc-select" required>
+                                @foreach($roles as $role)
+                                    <option value="{{ $role->id }}">{{ $role->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="tc-form-group">
+                        <label class="tc-label">Department / Academic Unit</label>
+                        <select name="department_id" class="tc-select">
+                            <option value="">Central University / Institutional Wide</option>
+                            @foreach($departments as $dept)
+                                <option value="{{ $dept->id }}">{{ $dept->name }} ({{ $dept->code }})</option>
                             @endforeach
                         </select>
                     </div>
-                </div>
-                <div>
-                    <label class="form-label">Department Assignment</label>
-                    <select name="department_id" class="form-input">
-                        <option value="">University Wide / Unassigned</option>
-                        @foreach($departments as $dept)
-                            <option value="{{ $dept->id }}">{{ $dept->name }} ({{ $dept->code }})</option>
-                        @endforeach
-                    </select>
+
+                    <div class="tc-form-group">
+                        <label class="tc-label">Initial Login Password <span class="required">*</span></label>
+                        <input type="text" name="password" value="Campus@2027" class="tc-input" required minlength="8">
+                        <span class="tc-help-text">Give this initial password to the user to allow their first login and profile completion.</span>
+                    </div>
                 </div>
 
-                <div class="pt-4 border-t flex items-center justify-end gap-3" style="border-color: var(--border-color);">
-                    <button type="button" @click="openCreateModal = false" class="btn btn-secondary">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Create & Provision Account</button>
+                <div class="tc-modal-footer" style="display: flex; justify-content: flex-end; gap: 0.75rem; padding: 1rem 1.5rem;">
+                    <button type="button" @click="openCreateModal = false" class="tc-btn tc-btn-outline">Cancel</button>
+                    <button type="submit" class="tc-btn tc-btn-primary">Provision Account</button>
                 </div>
             </form>
         </div>
