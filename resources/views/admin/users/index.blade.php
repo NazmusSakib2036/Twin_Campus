@@ -30,7 +30,7 @@
 
     <!-- Search & Filter Controls -->
     <div class="tc-card p-4">
-        <form method="GET" action="{{ route('admin.users') }}" class="flex flex-col md:flex-row items-center justify-between gap-4">
+        <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-col md:flex-row items-center justify-between gap-4">
             <div class="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0">
                 @php
                     $types = [
@@ -44,7 +44,7 @@
                     ];
                 @endphp
                 @foreach($types as $key => $label)
-                    <a href="{{ route('admin.users', ['type' => $key, 'search' => $search]) }}"
+                    <a href="{{ route('admin.users.index', ['type' => $key, 'search' => $search]) }}"
                        class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition {{ $accountType === $key ? 'bg-blue-600 text-white shadow-sm' : 'border hover:bg-hover text-secondary' }}"
                        style="{{ $accountType !== $key ? 'border-color: var(--border-color);' : '' }}">
                         {{ $label }}

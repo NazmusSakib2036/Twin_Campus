@@ -26,8 +26,8 @@ class DigitalTwinController extends Controller
         }
 
         $allCampuses = Campus::all();
-        $buildings = Building::where('campus_id', $campus->id)->with('rooms')->get();
-        $mapElements = CampusMapElement::where('campus_id', $campus->id)->get();
+        $buildings = $campus ? Building::where('campus_id', $campus->id)->with('rooms')->get() : collect();
+        $mapElements = $campus ? CampusMapElement::where('campus_id', $campus->id)->get() : collect();
 
         // Campus Intelligence Summary
         $totalRooms = Room::whereIn('building_id', $buildings->pluck('id'))->count();

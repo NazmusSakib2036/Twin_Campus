@@ -7,7 +7,7 @@
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
         <div>
             <div class="flex items-center gap-2 text-sm" style="color: var(--text-muted);">
-                <a href="{{ route('notices') }}" class="hover:underline">Notice Board</a>
+                <a href="{{ route('notices.index') }}" class="hover:underline">Notice Board</a>
                 <i data-lucide="chevron-right" class="w-4 h-4"></i>
                 <span>Official Notice</span>
             </div>
@@ -20,7 +20,7 @@
                 <i data-lucide="printer" class="w-4 h-4"></i>
                 <span>Print Notice</span>
             </button>
-            <a href="{{ route('notices') }}" class="btn btn-secondary flex items-center gap-2">
+            <a href="{{ route('notices.index') }}" class="btn btn-secondary flex items-center gap-2">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
                 <span>Back to Board</span>
             </a>

@@ -84,6 +84,7 @@
                             $user = $item['user'];
                             $risk = $item['risk'];
                             $att = $item['attendance'];
+                            $attPct = is_array($att) ? ($att['percentage'] ?? 100.0) : (float) $att;
                             $level = $risk['level'];
                             $riskBadge = match($level) {
                                 'Critical Risk' => 'badge-danger',
@@ -108,10 +109,10 @@
                             <td>
                                 <div class="flex items-center gap-2">
                                     <div class="w-16 bg-gray-200 dark:bg-gray-700 h-2 rounded-full overflow-hidden">
-                                        <div class="h-full {{ $att < 75 ? 'bg-rose-500' : 'bg-emerald-500' }}" style="width: {{ min(100, $att) }}%;"></div>
+                                        <div class="h-full {{ $attPct < 75 ? 'bg-rose-500' : 'bg-emerald-500' }}" style="width: {{ min(100, $attPct) }}%;"></div>
                                     </div>
-                                    <span class="font-mono text-xs font-semibold {{ $att < 75 ? 'text-rose-500' : 'text-emerald-500' }}">
-                                        {{ number_format($att, 1) }}%
+                                    <span class="font-mono text-xs font-semibold {{ $attPct < 75 ? 'text-rose-500' : 'text-emerald-500' }}">
+                                        {{ number_format($attPct, 1) }}%
                                     </span>
                                 </div>
                             </td>

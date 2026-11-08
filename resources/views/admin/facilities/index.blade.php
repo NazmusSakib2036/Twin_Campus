@@ -90,7 +90,7 @@
                                 <td>{{ $bk->requester?->name }}</td>
                                 <td class="text-xs text-muted max-w-xs truncate">{{ $bk->purpose }}</td>
                                 <td class="text-right">
-                                    <form action="{{ route('admin.facilities.approve-booking', $bk) }}" method="POST" class="inline">
+                                    <form action="{{ route('admin.bookings.approve', $bk) }}" method="POST" class="inline">
                                         @csrf
                                         <button type="submit" class="btn btn-primary text-xs py-1 px-3">
                                             Approve Booking

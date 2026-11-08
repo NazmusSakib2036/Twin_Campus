@@ -7,7 +7,7 @@
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
         <div>
             <div class="flex items-center gap-2 text-sm" style="color: var(--text-muted);">
-                <a href="{{ route('academic.examinations') }}" class="hover:underline">Examinations & Results</a>
+                <a href="{{ route('examinations.index') }}" class="hover:underline">Examinations & Results</a>
                 <i data-lucide="chevron-right" class="w-4 h-4"></i>
                 <span>Official Academic Transcript</span>
             </div>
