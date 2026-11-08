@@ -3,106 +3,110 @@
 @section('title', 'Invoice Details #' . $invoice->invoice_number)
 
 @section('content')
-<div class="space-y-6">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div style="display: flex; flex-direction: column; gap: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
         <div>
-            <div class="flex items-center gap-2 text-sm" style="color: var(--text-muted);">
-                <a href="{{ route('finance.index') }}" class="hover:underline">Finance Ledger</a>
-                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                <a href="{{ route('finance.index') }}" style="color: var(--text-muted); text-decoration: none;">Finance Ledger</a>
+                <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
                 <span>Invoice {{ $invoice->invoice_number }}</span>
             </div>
-            <h1 class="text-2xl font-bold mt-1" style="color: var(--text-primary);">
+            <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px; margin-top: 0.25rem;">
                 Semester Fee Invoice
             </h1>
-            <p class="text-sm" style="color: var(--text-secondary);">
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
                 Academic Term: {{ $invoice->semester?->name ?? 'Current' }} &bull; Due Date: {{ $invoice->due_date ? \Carbon\Carbon::parse($invoice->due_date)->format('M d, Y') : 'Prior to Midterms' }}
             </p>
         </div>
-        <div class="flex items-center gap-3">
-            <a href="{{ route('finance.index') }}" class="btn btn-secondary flex items-center gap-2">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <a href="{{ route('finance.index') }}" class="tc-btn tc-btn-secondary">
+                <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i>
                 <span>Back to Ledger</span>
             </a>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;">
         <!-- Invoice Details & Line Items (Left 2 Columns) -->
-        <div class="lg:col-span-2 tc-card p-8">
-            <div class="flex items-start justify-between pb-6 border-b" style="border-color: var(--border-color);">
+        <div class="tc-card" style="padding: 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-subtle);">
                 <div>
-                    <span class="text-xs uppercase font-bold text-muted">Invoice Reference</span>
-                    <h2 class="text-xl font-bold font-mono text-primary">{{ $invoice->invoice_number }}</h2>
-                    <p class="text-xs text-muted mt-1">Generated: {{ $invoice->created_at->format('M d, Y') }}</p>
+                    <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted);">Invoice Reference</span>
+                    <h2 style="font-size: 1.25rem; font-weight: 800; font-family: monospace; color: var(--primary); margin-top: 0.25rem;">{{ $invoice->invoice_number }}</h2>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Generated: {{ $invoice->created_at->format('M d, Y') }}</p>
                 </div>
-                <div class="text-right">
-                    <span class="badge {{ $invoice->status === 'paid' ? 'badge-success' : ($invoice->status === 'partial' ? 'badge-warning' : 'badge-danger') }} text-sm py-1 px-3">
+                <div style="text-align: right;">
+                    <span class="tc-badge {{ $invoice->status === 'paid' ? 'tc-badge-success' : ($invoice->status === 'partial' ? 'tc-badge-warning' : 'tc-badge-danger') }}" style="font-size: 0.8rem; padding: 0.35rem 0.75rem;">
                         {{ strtoupper($invoice->status) }}
                     </span>
-                    <p class="text-xs text-muted mt-2">Billed to: <strong>{{ $invoice->student?->name }}</strong></p>
-                    <p class="text-xs font-mono text-muted">ID: {{ $invoice->student?->official_id ?? $invoice->student?->system_id }}</p>
+                    <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">Billed to: <strong style="color: var(--text-main);">{{ $invoice->student?->name }}</strong></p>
+                    <p style="font-size: 0.75rem; font-family: monospace; color: var(--text-muted);">ID: {{ $invoice->student?->official_id ?? $invoice->student?->system_id }}</p>
                 </div>
             </div>
 
             <!-- Line Items Table -->
-            <div class="my-6">
-                <h3 class="text-sm font-bold uppercase tracking-wider mb-3" style="color: var(--text-primary);">Itemized Fee Assessment</h3>
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr class="border-b" style="border-color: var(--border-color); color: var(--text-muted);">
-                            <th class="py-2 text-left">Fee Head / Description</th>
-                            <th class="py-2 text-right">Assessment Amount</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($invoice->items as $item)
-                            <tr class="border-b" style="border-color: var(--border-color);">
-                                <td class="py-3 font-medium">{{ $item->description }}</td>
-                                <td class="py-3 text-right font-mono">BDT {{ number_format($item->amount, 2) }}</td>
+            <div style="margin: 1.5rem 0;">
+                <h3 style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-main); margin-bottom: 0.75rem;">
+                    Itemized Fee Assessment
+                </h3>
+                <div class="tc-table-responsive">
+                    <table class="tc-table">
+                        <thead>
+                            <tr>
+                                <th>Fee Head / Description</th>
+                                <th style="text-align: right;">Assessment Amount</th>
                             </tr>
-                        @empty
-                            <tr class="border-b" style="border-color: var(--border-color);">
-                                <td class="py-3 font-medium">Standard Semester Tuition & Institutional Facilities</td>
-                                <td class="py-3 text-right font-mono">BDT {{ number_format($invoice->total_amount, 2) }}</td>
-                            </tr>
-                        @endforelse
+                        </thead>
+                        <tbody>
+                            @forelse($invoice->items as $item)
+                                <tr>
+                                    <td style="font-weight: 500;">{{ $item->description }}</td>
+                                    <td style="text-align: right; font-family: monospace; font-weight: 600;">BDT {{ number_format($item->amount, 2) }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td style="font-weight: 500;">Standard Semester Tuition & Institutional Facilities</td>
+                                    <td style="text-align: right; font-family: monospace; font-weight: 600;">BDT {{ number_format($invoice->total_amount, 2) }}</td>
+                                </tr>
+                            @endforelse
 
-                        @if($invoice->waiver_amount > 0)
-                            <tr class="border-b" style="border-color: var(--border-color); background: rgba(16, 185, 129, 0.05);">
-                                <td class="py-3 text-emerald-600 font-semibold flex items-center gap-2">
-                                    <i data-lucide="award" class="w-4 h-4"></i>
-                                    Institutional Scholarship / Merit Waiver
-                                </td>
-                                <td class="py-3 text-right font-mono text-emerald-600 font-bold">
-                                    - BDT {{ number_format($invoice->waiver_amount, 2) }}
-                                </td>
-                            </tr>
-                        @endif
-                    </tbody>
-                </table>
+                            @if($invoice->waiver_amount > 0)
+                                <tr style="background: rgba(16, 185, 129, 0.05);">
+                                    <td style="color: var(--accent-success); font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
+                                        <i data-lucide="award" style="width: 16px; height: 16px;"></i>
+                                        Institutional Scholarship / Merit Waiver
+                                    </td>
+                                    <td style="text-align: right; font-family: monospace; color: var(--accent-success); font-weight: 700;">
+                                        - BDT {{ number_format($invoice->waiver_amount, 2) }}
+                                    </td>
+                                </tr>
+                            @endif
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- Summary Breakdown -->
-            <div class="p-4 rounded-xl border flex flex-col gap-2" style="background: var(--bg-hover); border-color: var(--border-color);">
-                <div class="flex justify-between text-sm">
-                    <span class="text-muted">Gross Assessment:</span>
-                    <span class="font-mono font-medium">BDT {{ number_format($invoice->total_amount, 2) }}</span>
+            <div style="padding: 1.25rem; border-radius: 10px; border: 1px solid var(--border-subtle); background: var(--bg-hover); display: flex; flex-direction: column; gap: 0.5rem;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                    <span style="color: var(--text-muted);">Gross Assessment:</span>
+                    <span style="font-family: monospace; font-weight: 600;">BDT {{ number_format($invoice->total_amount, 2) }}</span>
                 </div>
-                <div class="flex justify-between text-sm">
-                    <span class="text-muted">Merit Waiver Deductions:</span>
-                    <span class="font-mono text-emerald-500 font-medium">- BDT {{ number_format($invoice->waiver_amount, 2) }}</span>
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                    <span style="color: var(--text-muted);">Merit Waiver Deductions:</span>
+                    <span style="font-family: monospace; color: var(--accent-success); font-weight: 600;">- BDT {{ number_format($invoice->waiver_amount, 2) }}</span>
                 </div>
-                <div class="flex justify-between text-base font-bold pt-2 border-t" style="border-color: var(--border-color);">
+                <div style="display: flex; justify-content: space-between; font-size: 0.95rem; font-weight: 700; padding-top: 0.5rem; border-top: 1px solid var(--border-subtle);">
                     <span>Net Payable Amount:</span>
-                    <span class="font-mono text-primary">BDT {{ number_format($invoice->payable_amount, 2) }}</span>
+                    <span style="font-family: monospace; color: var(--primary);">BDT {{ number_format($invoice->payable_amount, 2) }}</span>
                 </div>
-                <div class="flex justify-between text-sm">
-                    <span class="text-muted">Cleared via Payments:</span>
-                    <span class="font-mono text-blue-500 font-medium">BDT {{ number_format($invoice->paid_amount, 2) }}</span>
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                    <span style="color: var(--text-muted);">Cleared via Payments:</span>
+                    <span style="font-family: monospace; color: var(--primary); font-weight: 600;">BDT {{ number_format($invoice->paid_amount, 2) }}</span>
                 </div>
-                <div class="flex justify-between text-lg font-black pt-2 border-t" style="border-color: var(--border-color);">
-                    <span class="{{ $invoice->due_amount > 0 ? 'text-rose-500' : 'text-emerald-500' }}">Remaining Due Balance:</span>
-                    <span class="font-mono {{ $invoice->due_amount > 0 ? 'text-rose-500' : 'text-emerald-500' }}">
+                <div style="display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 900; padding-top: 0.5rem; border-top: 1px solid var(--border-subtle);">
+                    <span style="color: {{ $invoice->due_amount > 0 ? 'var(--accent-danger)' : 'var(--accent-success)' }};">Remaining Due Balance:</span>
+                    <span style="font-family: monospace; color: {{ $invoice->due_amount > 0 ? 'var(--accent-danger)' : 'var(--accent-success)' }};">
                         BDT {{ number_format($invoice->due_amount, 2) }}
                     </span>
                 </div>
@@ -110,78 +114,77 @@
         </div>
 
         <!-- Electronic Payment Form / Clearance Confirmation (Right Column) -->
-        <div class="tc-card p-6 flex flex-col justify-between">
+        <div class="tc-card" style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between;">
             @if($invoice->due_amount > 0)
                 <div>
-                    <h3 class="text-lg font-bold mb-1 flex items-center gap-2" style="color: var(--text-primary);">
-                        <i data-lucide="credit-card" class="w-5 h-5 text-blue-500"></i>
+                    <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                        <i data-lucide="credit-card" style="width: 18px; height: 18px; color: var(--primary);"></i>
                         <span>Process Payment</span>
                     </h3>
-                    <p class="text-xs text-muted mb-6">
+                    <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.25rem;">
                         Support for bKash, Nagad, Bank Wire, and Card payments. Immediate ledger clearance.
                     </p>
 
-                    <form action="{{ route('finance.pay', $invoice) }}" method="POST" class="space-y-4">
+                    <form action="{{ route('finance.pay', $invoice) }}" method="POST" style="display: flex; flex-direction: column; gap: 1rem;">
                         @csrf
                         <div>
-                            <label class="form-label">Payment Amount (BDT)</label>
-                            <input type="number" name="amount" class="form-input font-mono font-bold" min="100" max="{{ $invoice->due_amount }}" value="{{ $invoice->due_amount }}" required>
-                            <span class="text-2xs text-muted mt-1 block">Full or partial payment accepted.</span>
+                            <label class="tc-label">Payment Amount (BDT)</label>
+                            <input type="number" name="amount" class="tc-input" style="font-family: monospace; font-weight: 700;" min="100" max="{{ $invoice->due_amount }}" value="{{ $invoice->due_amount }}" required>
+                            <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; display: block;">Full or partial payment accepted.</span>
                         </div>
 
                         <div>
-                            <label class="form-label">Payment Channel</label>
-                            <div class="grid grid-cols-2 gap-2 mt-1">
-                                <label class="border p-2.5 rounded-lg flex items-center gap-2 cursor-pointer hover:border-blue-500" style="border-color: var(--border-color); background: var(--bg-hover);">
-                                    <input type="radio" name="payment_method" value="bkash" checked class="text-pink-600">
-                                    <span class="text-xs font-bold text-pink-600">bKash</span>
+                            <label class="tc-label">Payment Channel</label>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.25rem;">
+                                <label style="border: 1px solid var(--border-subtle); padding: 0.6rem; border-radius: 8px; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; background: var(--bg-hover);">
+                                    <input type="radio" name="payment_method" value="bkash" checked>
+                                    <span style="font-size: 0.8rem; font-weight: 700; color: #E11D48;">bKash</span>
                                 </label>
-                                <label class="border p-2.5 rounded-lg flex items-center gap-2 cursor-pointer hover:border-blue-500" style="border-color: var(--border-color); background: var(--bg-hover);">
-                                    <input type="radio" name="payment_method" value="nagad" class="text-orange-500">
-                                    <span class="text-xs font-bold text-orange-500">Nagad</span>
+                                <label style="border: 1px solid var(--border-subtle); padding: 0.6rem; border-radius: 8px; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; background: var(--bg-hover);">
+                                    <input type="radio" name="payment_method" value="nagad">
+                                    <span style="font-size: 0.8rem; font-weight: 700; color: #EA580C;">Nagad</span>
                                 </label>
-                                <label class="border p-2.5 rounded-lg flex items-center gap-2 cursor-pointer hover:border-blue-500" style="border-color: var(--border-color); background: var(--bg-hover);">
-                                    <input type="radio" name="payment_method" value="bank" class="text-blue-600">
-                                    <span class="text-xs font-bold text-blue-600">Bank Wire</span>
+                                <label style="border: 1px solid var(--border-subtle); padding: 0.6rem; border-radius: 8px; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; background: var(--bg-hover);">
+                                    <input type="radio" name="payment_method" value="bank">
+                                    <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary);">Bank Wire</span>
                                 </label>
-                                <label class="border p-2.5 rounded-lg flex items-center gap-2 cursor-pointer hover:border-blue-500" style="border-color: var(--border-color); background: var(--bg-hover);">
-                                    <input type="radio" name="payment_method" value="card" class="text-indigo-600">
-                                    <span class="text-xs font-bold text-indigo-600">Debit Card</span>
+                                <label style="border: 1px solid var(--border-subtle); padding: 0.6rem; border-radius: 8px; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; background: var(--bg-hover);">
+                                    <input type="radio" name="payment_method" value="card">
+                                    <span style="font-size: 0.8rem; font-weight: 700; color: #6366F1;">Debit Card</span>
                                 </label>
                             </div>
                         </div>
 
                         <div>
-                            <label class="form-label">Transaction Reference / Bank Slip</label>
-                            <input type="text" name="transaction_reference" class="form-input font-mono" placeholder="e.g. TXN98721634" value="{{ 'TXN' . rand(10000000, 99999999) }}">
+                            <label class="tc-label">Transaction Reference / Bank Slip</label>
+                            <input type="text" name="transaction_reference" class="tc-input" style="font-family: monospace;" placeholder="e.g. TXN98721634" value="{{ 'TXN' . rand(10000000, 99999999) }}">
                         </div>
 
-                        <div class="pt-2">
-                            <button type="submit" class="btn btn-primary w-full py-2.5 text-sm font-bold flex items-center justify-center gap-2 shadow-md">
-                                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        <div style="padding-top: 0.5rem;">
+                            <button type="submit" class="tc-btn tc-btn-primary" style="width: 100%; justify-content: center; font-weight: 700;">
+                                <i data-lucide="shield-check" style="width: 18px; height: 18px;"></i>
                                 <span>Complete Electronic Payment</span>
                             </button>
                         </div>
                     </form>
                 </div>
             @else
-                <div class="text-center py-12">
-                    <div class="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4" style="background: rgba(16, 185, 129, 0.15); color: #10B981;">
-                        <i data-lucide="check-circle-2" class="w-10 h-10"></i>
+                <div style="text-align: center; padding: 2.5rem 1rem;">
+                    <div style="width: 60px; height: 60px; border-radius: 50%; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; background: rgba(16, 185, 129, 0.15); color: var(--accent-success);">
+                        <i data-lucide="check-circle" style="width: 36px; height: 36px;"></i>
                     </div>
-                    <h3 class="text-lg font-bold text-emerald-600">Invoice Fully Cleared</h3>
-                    <p class="text-xs text-muted mt-1 max-w-xs mx-auto">
+                    <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--accent-success);">Invoice Fully Cleared</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.35rem; max-width: 260px; margin-left: auto; margin-right: auto;">
                         There is no outstanding balance due on this semester invoice. All fee assessments have been satisfied.
                     </p>
                 </div>
             @endif
 
-            <div class="mt-6 pt-4 border-t text-2xs text-muted flex items-center gap-2" style="border-color: var(--border-color);">
-                <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-500"></i>
+            <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle); font-size: 0.75rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.5rem;">
+                <i data-lucide="lock" style="width: 14px; height: 14px; color: var(--accent-success);"></i>
                 <span>256-bit encrypted transaction tunnel. Payment logs recorded in institutional ledger.</span>
             </div>
         </div>
     </div>
 </div>
 @endsection
-

@@ -3,160 +3,164 @@
 @section('title', 'Course Catalog & Registration - Twin Campus')
 
 @section('content')
-<div class="space-y-6">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div style="display: flex; flex-direction: column; gap: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
         <div>
-            <div class="flex items-center gap-2 text-sm" style="color: var(--text-muted);">
-                <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a>
-                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                <a href="{{ route('dashboard') }}" style="color: var(--text-muted); text-decoration: none;">Dashboard</a>
+                <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
                 <span>Academic Operations</span>
-                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
                 <span>Courses & Registration</span>
             </div>
-            <h1 class="text-2xl font-bold mt-1" style="color: var(--text-primary);">
+            <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px; margin-top: 0.25rem;">
                 Course Catalog & Enrollment
             </h1>
-            <p class="text-sm" style="color: var(--text-secondary);">
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
                 Active Semester: <strong>{{ $semester?->name ?? 'Spring 2027' }}</strong> &bull; Review prerequisites and manage course sections.
             </p>
         </div>
     </div>
 
     <!-- Active Registered Courses Section -->
-    <div class="tc-card p-6">
-        <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-bold flex items-center gap-2" style="color: var(--text-primary);">
-                <i data-lucide="check-circle" class="w-5 h-5 text-emerald-500"></i>
+    <div class="tc-card">
+        <div class="tc-card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <div class="tc-card-title">
+                <i data-lucide="check-circle" style="width: 18px; height: 18px; color: var(--accent-success);"></i>
                 <span>My Registered Courses ({{ $userRegistrations->count() }})</span>
-            </h2>
-            <div class="text-sm font-semibold px-3 py-1 rounded-full" style="background: rgba(37, 99, 235, 0.1); color: var(--brand-primary);">
+            </div>
+            <div class="tc-badge tc-badge-info" style="font-size: 0.8rem; font-weight: 700;">
                 Total Registered Credits: {{ $userRegistrations->sum(fn($r) => $r->course->credits) }} CH
             </div>
         </div>
 
-        @if($userRegistrations->isEmpty())
-            <div class="text-center py-8" style="color: var(--text-muted);">
-                <i data-lucide="book-open" class="w-12 h-12 mx-auto mb-2 opacity-40"></i>
-                <p>You have not registered for any courses in {{ $semester?->name ?? 'this semester' }}.</p>
-                <p class="text-xs">Browse the catalog below to select and enroll in required courses.</p>
-            </div>
-        @else
-            <div class="table-container">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Code</th>
-                            <th>Course Title</th>
-                            <th>Credits</th>
-                            <th>Section</th>
-                            <th>Faculty Advisor</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($userRegistrations as $reg)
+        <div class="tc-card-body" style="padding: 0;">
+            @if($userRegistrations->isEmpty())
+                <div style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                    <i data-lucide="book-open" style="width: 40px; height: 40px; margin: 0 auto 0.5rem; opacity: 0.4;"></i>
+                    <p style="font-size: 0.9rem;">You have not registered for any courses in {{ $semester?->name ?? 'this semester' }}.</p>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Browse the catalog below to select and enroll in required courses.</p>
+                </div>
+            @else
+                <div class="tc-table-responsive">
+                    <table class="tc-table">
+                        <thead>
                             <tr>
-                                <td class="font-bold font-mono" style="color: var(--brand-primary);">{{ $reg->course->code }}</td>
-                                <td class="font-medium">{{ $reg->course->title }}</td>
-                                <td>{{ number_format($reg->course->credits, 1) }}</td>
-                                <td><span class="badge badge-info">Sec {{ $reg->section?->name ?? '01' }}</span></td>
-                                <td>{{ $reg->section?->faculty?->name ?? 'TBA' }}</td>
-                                <td>
-                                    @if($reg->advisor_approved)
-                                        <span class="badge badge-success">Enrolled & Approved</span>
-                                    @else
-                                        <span class="badge badge-warning">Pending Approval</span>
-                                    @endif
-                                </td>
+                                <th>Code</th>
+                                <th>Course Title</th>
+                                <th>Credits</th>
+                                <th>Section</th>
+                                <th>Faculty Advisor</th>
+                                <th>Status</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
+                        </thead>
+                        <tbody>
+                            @foreach($userRegistrations as $reg)
+                                <tr>
+                                    <td style="font-family: monospace; font-weight: 700; color: var(--primary);">{{ $reg->course->code }}</td>
+                                    <td style="font-weight: 600; color: var(--text-main);">{{ $reg->course->title }}</td>
+                                    <td>{{ number_format($reg->course->credits, 1) }}</td>
+                                    <td><span class="tc-badge tc-badge-info">Sec {{ $reg->section?->name ?? '01' }}</span></td>
+                                    <td>{{ $reg->section?->faculty?->name ?? 'TBA' }}</td>
+                                    <td>
+                                        @if($reg->advisor_approved)
+                                            <span class="tc-badge tc-badge-success">Enrolled & Approved</span>
+                                        @else
+                                            <span class="tc-badge tc-badge-warning">Pending Approval</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
     </div>
 
     <!-- Full Course Catalog -->
-    <div class="tc-card p-6">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+    <div class="tc-card">
+        <div class="tc-card-header">
             <div>
-                <h2 class="text-lg font-bold" style="color: var(--text-primary);">Department Course Catalog</h2>
-                <p class="text-xs" style="color: var(--text-muted);">Check credit weightage, syllabus requirements, and mandatory prerequisites.</p>
+                <div class="tc-card-title">Department Course Catalog</div>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">Check credit weightage, syllabus requirements, and mandatory prerequisites.</p>
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            @foreach($allCourses as $course)
-                @php
-                    $isRegistered = $userRegistrations->contains('course_id', $course->id);
-                @endphp
-                <div class="p-5 rounded-xl border flex flex-col justify-between transition hover:shadow-md" style="background: var(--bg-hover); border-color: var(--border-color);">
-                    <div>
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="font-mono text-sm font-bold px-2 py-1 rounded" style="background: rgba(37, 99, 235, 0.15); color: var(--brand-primary);">
-                                {{ $course->code }}
-                            </span>
-                            <span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background: var(--bg-card); color: var(--text-secondary); border: 1px solid var(--border-color);">
-                                {{ number_format($course->credits, 1) }} Credits
-                            </span>
-                        </div>
-                        <h3 class="font-bold text-base mt-2" style="color: var(--text-primary);">
-                            {{ $course->title }}
-                        </h3>
-                        <p class="text-xs mt-1" style="color: var(--text-muted);">
-                            Department: {{ $course->department?->name ?? 'N/A' }}
-                        </p>
-
-                        @if($course->prerequisites->isNotEmpty())
-                            <div class="mt-3 pt-3 border-t text-xs" style="border-color: var(--border-color);">
-                                <span class="font-semibold text-amber-500 flex items-center gap-1">
-                                    <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
-                                    Prerequisite(s):
+        <div class="tc-card-body">
+            <div class="tc-grid tc-grid-3">
+                @foreach($allCourses as $course)
+                    @php
+                        $isRegistered = $userRegistrations->contains('course_id', $course->id);
+                    @endphp
+                    <div class="tc-card" style="padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--border-subtle); background: var(--bg-card);">
+                        <div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                <span class="tc-badge tc-badge-info" style="font-family: monospace; font-size: 0.85rem; font-weight: 700;">
+                                    {{ $course->code }}
                                 </span>
-                                <div class="flex flex-wrap gap-1 mt-1">
-                                    @foreach($course->prerequisites as $prereq)
-                                        <span class="font-mono px-1.5 py-0.5 rounded text-2xs" style="background: rgba(245, 158, 11, 0.15); color: #D97706;">
-                                            {{ $prereq->code }}
-                                        </span>
-                                    @endforeach
-                                </div>
+                                <span class="tc-badge tc-badge-neutral" style="font-size: 0.75rem;">
+                                    {{ number_format($course->credits, 1) }} Credits
+                                </span>
                             </div>
-                        @else
-                            <div class="mt-3 pt-3 border-t text-xs" style="border-color: var(--border-color); color: var(--text-muted);">
-                                No prerequisites required
-                            </div>
-                        @endif
-                    </div>
+                            <h3 style="font-size: 1rem; font-weight: 700; color: var(--text-main); margin-top: 0.5rem; line-height: 1.3;">
+                                {{ $course->title }}
+                            </h3>
+                            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                                Department: {{ $course->department?->name ?? 'N/A' }}
+                            </p>
 
-                    <div class="mt-4 pt-3 border-t flex items-center justify-between" style="border-color: var(--border-color);">
-                        @if($isRegistered)
-                            <span class="badge badge-success flex items-center gap-1">
-                                <i data-lucide="check" class="w-3.5 h-3.5"></i> Already Enrolled
-                            </span>
-                        @else
-                            @if(auth()->user()->isStudent())
-                                @php
-                                    $firstSection = \App\Models\Section::where('course_id', $course->id)->first();
-                                @endphp
-                                @if($firstSection)
-                                    <form action="{{ route('courses.register') }}" method="POST" class="w-full">
-                                        @csrf
-                                        <input type="hidden" name="course_id" value="{{ $course->id }}">
-                                        <input type="hidden" name="section_id" value="{{ $firstSection->id }}">
-                                        <button type="submit" class="btn btn-primary w-full text-xs py-2">
-                                            Enroll in Sec {{ $firstSection->name }}
-                                        </button>
-                                    </form>
-                                @else
-                                    <span class="text-xs text-muted">No sections open</span>
-                                @endif
+                            @if($course->prerequisites->isNotEmpty())
+                                <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border-subtle); font-size: 0.75rem;">
+                                    <span style="color: var(--accent-warning); font-weight: 600; display: flex; align-items: center; gap: 0.25rem;">
+                                        <i data-lucide="alert-circle" style="width: 13px; height: 13px;"></i>
+                                        Prerequisite(s):
+                                    </span>
+                                    <div style="display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.25rem;">
+                                        @foreach($course->prerequisites as $prereq)
+                                            <span class="tc-badge tc-badge-warning" style="font-family: monospace; font-size: 0.7rem; padding: 0.15rem 0.4rem;">
+                                                {{ $prereq->code }}
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                </div>
                             @else
-                                <span class="text-xs text-muted">Institutional View</span>
+                                <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border-subtle); font-size: 0.75rem; color: var(--text-muted);">
+                                    No prerequisites required
+                                </div>
                             @endif
-                        @endif
+                        </div>
+
+                        <div style="margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border-subtle);">
+                            @if($isRegistered)
+                                <span class="tc-badge tc-badge-success" style="display: flex; align-items: center; justify-content: center; gap: 0.35rem; width: 100%; padding: 0.5rem;">
+                                    <i data-lucide="check" style="width: 14px; height: 14px;"></i> Already Enrolled
+                                </span>
+                            @else
+                                @if(auth()->user()->isStudent())
+                                    @php
+                                        $firstSection = \App\Models\Section::where('course_id', $course->id)->first();
+                                    @endphp
+                                    @if($firstSection)
+                                        <form action="{{ route('courses.register') }}" method="POST" style="width: 100%;">
+                                            @csrf
+                                            <input type="hidden" name="course_id" value="{{ $course->id }}">
+                                            <input type="hidden" name="section_id" value="{{ $firstSection->id }}">
+                                            <button type="submit" class="tc-btn tc-btn-primary" style="width: 100%; font-size: 0.8rem; padding: 0.45rem;">
+                                                Enroll in Sec {{ $firstSection->name }}
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span style="font-size: 0.75rem; color: var(--text-muted); display: block; text-align: center;">No sections open</span>
+                                    @endif
+                                @else
+                                    <span style="font-size: 0.75rem; color: var(--text-muted); display: block; text-align: center;">Institutional View</span>
+                                @endif
+                            @endif
+                        </div>
                     </div>
-                </div>
-            @endforeach
+                @endforeach
+            </div>
         </div>
     </div>
 </div>

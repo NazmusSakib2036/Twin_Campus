@@ -72,6 +72,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/attendance/scan', [AcademicOperationsController::class, 'scanQr'])->name('attendance.scan');
     Route::get('/courses', [AcademicOperationsController::class, 'courses'])->name('courses.index');
     Route::post('/courses/register', [AcademicOperationsController::class, 'registerCourse'])->name('courses.register');
+    Route::post('/academic/register-course', [AcademicOperationsController::class, 'registerCourse'])->name('academic.register-course');
     Route::get('/examinations', [AcademicOperationsController::class, 'examinations'])->name('examinations.index');
     Route::get('/transcript', [AcademicOperationsController::class, 'transcript'])->name('academic.transcript');
 

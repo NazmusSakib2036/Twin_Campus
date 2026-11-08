@@ -3,160 +3,160 @@
 @section('title', 'Official Academic Transcript - ' . $user->name)
 
 @section('content')
-<div class="space-y-6">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
+<div style="display: flex; flex-direction: column; gap: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;" class="no-print">
         <div>
-            <div class="flex items-center gap-2 text-sm" style="color: var(--text-muted);">
-                <a href="{{ route('examinations.index') }}" class="hover:underline">Examinations & Results</a>
-                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                <a href="{{ route('examinations.index') }}" style="color: var(--text-muted); text-decoration: none;">Examinations & Results</a>
+                <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
                 <span>Official Academic Transcript</span>
             </div>
-            <h1 class="text-2xl font-bold mt-1" style="color: var(--text-primary);">
+            <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px; margin-top: 0.25rem;">
                 Academic Transcript & Grade Record
             </h1>
-            <p class="text-sm" style="color: var(--text-secondary);">
-                Office of the Controller of Examinations &bull; Verification Token: <span class="font-mono">{{ substr($transcript->qr_code_token, 0, 16) }}</span>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
+                Office of the Controller of Examinations &bull; Verification Token: <span style="font-family: monospace;">{{ substr($transcript->qr_code_token, 0, 16) }}</span>
             </p>
         </div>
-        <div class="flex items-center gap-3">
-            <button onclick="window.print()" class="btn btn-primary flex items-center gap-2 shadow-sm">
-                <i data-lucide="printer" class="w-4 h-4"></i>
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <button onclick="window.print()" class="tc-btn tc-btn-primary">
+                <i data-lucide="printer" style="width: 18px; height: 18px;"></i>
                 <span>Print Official Transcript</span>
             </button>
         </div>
     </div>
 
     <!-- Printable Official Document Container -->
-    <div class="tc-card p-10 max-w-4xl mx-auto border-2 print:border-none print:shadow-none print:p-0" style="background: var(--bg-card); border-color: var(--border-color);">
+    <div class="tc-card" style="padding: 2.5rem; max-width: 900px; margin: 0 auto; width: 100%; border: 1px solid var(--border-subtle); background: var(--bg-card);">
         <!-- University Official Header -->
-        <div class="text-center pb-6 border-b-2" style="border-color: var(--border-color);">
-            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-2" style="background: var(--brand-primary); color: #fff;">
-                <i data-lucide="graduation-cap" class="w-8 h-8"></i>
+        <div style="text-align: center; padding-bottom: 1.5rem; border-bottom: 2px solid var(--border-subtle);">
+            <div style="display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 14px; margin-bottom: 0.75rem; background: var(--primary); color: #fff;">
+                <i data-lucide="graduation-cap" style="width: 32px; height: 32px;"></i>
             </div>
-            <h1 class="text-2xl font-black uppercase tracking-wider" style="color: var(--brand-primary);">
+            <h1 style="font-size: 1.75rem; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; color: var(--primary);">
                 TWIN CAMPUS UNIVERSITY
             </h1>
-            <p class="text-xs font-semibold tracking-widest uppercase text-muted">
+            <p style="font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-top: 0.25rem;">
                 Office of the Controller of Examinations & Academic Records
             </p>
-            <div class="mt-4 inline-block px-4 py-1 rounded border text-xs font-bold uppercase tracking-wider" style="background: var(--bg-hover); border-color: var(--border-color); color: var(--text-primary);">
+            <div style="margin-top: 0.75rem; display: inline-block; padding: 0.35rem 1rem; border-radius: 6px; border: 1px solid var(--border-subtle); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; background: var(--bg-hover); color: var(--text-main);">
                 Official Transcript of Academic Record
             </div>
         </div>
 
         <!-- Student & Program Metadata Grid -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 my-6 p-4 rounded-xl text-xs" style="background: var(--bg-hover); border: 1px solid var(--border-color);">
+        <div class="tc-grid tc-grid-4" style="margin: 1.5rem 0; padding: 1.25rem; border-radius: 10px; background: var(--bg-hover); border: 1px solid var(--border-subtle); font-size: 0.8rem;">
             <div>
-                <span class="text-muted block">Student Full Name:</span>
-                <strong class="text-sm text-primary block mt-0.5">{{ $user->name }}</strong>
+                <span style="color: var(--text-muted); display: block;">Student Full Name:</span>
+                <strong style="font-size: 0.9rem; color: var(--text-main); display: block; margin-top: 0.2rem;">{{ $user->name }}</strong>
             </div>
             <div>
-                <span class="text-muted block">Official University ID:</span>
-                <strong class="text-sm text-primary font-mono block mt-0.5">{{ $user->official_id ?? 'PENDING' }}</strong>
+                <span style="color: var(--text-muted); display: block;">Official University ID:</span>
+                <strong style="font-size: 0.9rem; color: var(--primary); font-family: monospace; display: block; margin-top: 0.2rem;">{{ $user->official_id ?? 'PENDING' }}</strong>
             </div>
             <div>
-                <span class="text-muted block">Degree Program:</span>
-                <strong class="text-primary block mt-0.5">{{ $user->studentProfile?->program?->name ?? 'Bachelor of Science' }}</strong>
+                <span style="color: var(--text-muted); display: block;">Degree Program:</span>
+                <strong style="color: var(--text-main); display: block; margin-top: 0.2rem;">{{ $user->studentProfile?->program?->name ?? 'Bachelor of Science' }}</strong>
             </div>
             <div>
-                <span class="text-muted block">Department:</span>
-                <strong class="text-primary block mt-0.5">{{ $user->studentProfile?->department?->name ?? 'Computer Science' }}</strong>
+                <span style="color: var(--text-muted); display: block;">Date of Issue:</span>
+                <strong style="color: var(--text-main); display: block; margin-top: 0.2rem;">{{ \Carbon\Carbon::parse($transcript->issued_at)->format('M d, Y') }}</strong>
             </div>
         </div>
 
-        <!-- Course Grade Records Grouped by Semester -->
-        @php
-            $groupedResults = $results->groupBy(fn($r) => $r->semester?->name ?? 'Term Courses');
-        @endphp
-
-        <div class="space-y-6">
-            @foreach($groupedResults as $semesterName => $semesterResults)
+        <!-- Academic Performance Summary -->
+        <div class="tc-grid tc-grid-4" style="margin-bottom: 2rem;">
+            <div class="tc-card tc-stat-card">
                 <div>
-                    <h3 class="text-sm font-bold uppercase tracking-wider mb-2 pb-1 border-b flex items-center justify-between" style="border-color: var(--border-color); color: var(--brand-primary);">
-                        <span>{{ $semesterName }}</span>
-                        <span class="text-xs font-normal text-muted">Earned: {{ $semesterResults->sum('credits_earned') }} CH</span>
-                    </h3>
-                    <table class="w-full text-xs text-left">
-                        <thead>
-                            <tr class="border-b" style="border-color: var(--border-color); color: var(--text-muted);">
-                                <th class="py-2">Course Code</th>
-                                <th class="py-2">Course Title</th>
-                                <th class="py-2 text-center">Credit Hours</th>
-                                <th class="py-2 text-center">Letter Grade</th>
-                                <th class="py-2 text-right">Grade Point</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($semesterResults as $res)
-                                <tr class="border-b" style="border-color: var(--border-color);">
-                                    <td class="py-2 font-mono font-bold">{{ $res->course->code }}</td>
-                                    <td class="py-2 font-medium">{{ $res->course->title }}</td>
-                                    <td class="py-2 text-center">{{ number_format($res->credits_earned, 1) }}</td>
-                                    <td class="py-2 text-center font-bold">{{ $res->letter_grade }}</td>
-                                    <td class="py-2 text-right font-mono">{{ number_format($res->grade_point, 2) }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                    <div class="tc-stat-label">Cumulative GPA</div>
+                    <div class="tc-stat-value" style="color: var(--primary);">{{ number_format($transcript->cgpa, 2) }}</div>
                 </div>
-            @endforeach
+            </div>
+            <div class="tc-card tc-stat-card">
+                <div>
+                    <div class="tc-stat-label">Total Credits Earned</div>
+                    <div class="tc-stat-value">{{ number_format($transcript->total_credits_earned, 1) }}</div>
+                </div>
+            </div>
+            <div class="tc-card tc-stat-card">
+                <div>
+                    <div class="tc-stat-label">Total Points</div>
+                    <div class="tc-stat-value">{{ number_format($transcript->total_grade_points, 1) }}</div>
+                </div>
+            </div>
+            <div class="tc-card tc-stat-card">
+                <div>
+                    <div class="tc-stat-label">Academic Standing</div>
+                    <div class="tc-stat-sub" style="font-size: 0.9rem; font-weight: 700; color: {{ $transcript->standing === 'Good Standing' ? 'var(--accent-success)' : 'var(--accent-warning)' }};">
+                        {{ $transcript->standing }}
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <!-- Transcript Cumulative Summary & Official Seals -->
-        <div class="mt-8 pt-6 border-t-2" style="border-color: var(--border-color);">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-                <div class="p-4 rounded-xl border" style="background: var(--bg-hover); border-color: var(--border-color);">
-                    <div class="grid grid-cols-3 text-center divide-x" style="divide-color: var(--border-color);">
-                        <div>
-                            <span class="text-2xs uppercase text-muted block">Credits Earned</span>
-                            <span class="text-xl font-bold font-mono">{{ number_format($totalCredits, 1) }}</span>
-                        </div>
-                        <div>
-                            <span class="text-2xs uppercase text-muted block">Cumulative GPA</span>
-                            <span class="text-xl font-bold font-mono text-emerald-500">{{ number_format($cgpa, 2) }}</span>
-                        </div>
-                        <div>
-                            <span class="text-2xs uppercase text-muted block">Academic Standing</span>
-                            <span class="text-xs font-bold block mt-1 {{ $cgpa < 2.0 ? 'text-rose-500' : 'text-emerald-500' }}">
-                                {{ $transcript->academic_standing }}
-                            </span>
-                        </div>
-                    </div>
-                </div>
+        <!-- Tabulated Grades by Semester -->
+        <div style="margin-bottom: 2rem;">
+            <h2 style="font-size: 1.1rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.75rem;">
+                Completed Coursework & Evaluated Grades
+            </h2>
+            <div class="tc-table-responsive">
+                <table class="tc-table">
+                    <thead>
+                        <tr>
+                            <th>Semester</th>
+                            <th>Course Code</th>
+                            <th>Course Title</th>
+                            <th>Credits</th>
+                            <th>Grade</th>
+                            <th>Grade Point</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($results as $res)
+                            <tr>
+                                <td>{{ $res->semester?->name ?? 'N/A' }}</td>
+                                <td style="font-family: monospace; font-weight: 700; color: var(--primary);">{{ $res->course->code }}</td>
+                                <td>{{ $res->course->title }}</td>
+                                <td>{{ number_format($res->credits_earned, 1) }}</td>
+                                <td>
+                                    <span class="tc-badge {{ in_array($res->letter_grade, ['A+', 'A', 'A-']) ? 'tc-badge-success' : 'tc-badge-info' }}">
+                                        {{ $res->letter_grade }}
+                                    </span>
+                                </td>
+                                <td style="font-family: monospace; font-weight: 700;">{{ number_format($res->grade_point, 2) }}</td>
+                                <td><span class="tc-badge tc-badge-success">Passed</span></td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                                    No officially published semester grades recorded.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
 
-                <!-- Digital Verification & Controller Signature -->
-                <div class="flex items-center justify-end gap-6 text-right">
-                    <div>
-                        <p class="text-xs font-mono text-muted">Issued on: {{ now()->format('d M Y') }}</p>
-                        <div class="mt-2 font-serif text-sm font-bold italic" style="color: var(--brand-primary);">
-                            Prof. Dr. M. Rahman
-                        </div>
-                        <p class="text-2xs uppercase tracking-wider text-muted font-bold">
-                            Controller of Examinations
-                        </p>
-                    </div>
-                    <div class="p-2 bg-white rounded-lg border shadow-sm">
-                        {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(70)->generate(route('academic.transcript')) !!}
-                    </div>
+        <!-- Document Security & Digital Authentication Section -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; padding-top: 1.5rem; border-top: 2px solid var(--border-subtle); margin-top: 2rem;">
+            <div>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem;">
+                    Institutional Security Cryptographic Seal:
+                </p>
+                <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; font-family: monospace; color: var(--text-muted);">
+                    <i data-lucide="shield-check" style="width: 16px; height: 16px; color: var(--accent-success);"></i>
+                    <span>SHA-256: {{ $transcript->qr_code_token }}</span>
                 </div>
+            </div>
+
+            <div style="text-align: center;">
+                <div style="width: 140px; border-bottom: 1px solid var(--text-muted); margin-bottom: 0.25rem;"></div>
+                <p style="font-size: 0.75rem; font-weight: 700; color: var(--text-main);">Controller of Examinations</p>
+                <p style="font-size: 0.7rem; color: var(--text-muted);">Twin Campus Central Registry</p>
             </div>
         </div>
     </div>
 </div>
-
-<style>
-@media print {
-    .no-print, header, aside, .sidebar, .topbar {
-        display: none !important;
-    }
-    body {
-        background: #fff !important;
-        color: #000 !important;
-    }
-    .tc-card {
-        border: none !important;
-        box-shadow: none !important;
-    }
-}
-</style>
 @endsection

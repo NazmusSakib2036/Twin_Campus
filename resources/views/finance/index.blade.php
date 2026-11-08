@@ -3,174 +3,184 @@
 @section('title', 'Student Accounts & Finance - Twin Campus')
 
 @section('content')
-<div class="space-y-6">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div style="display: flex; flex-direction: column; gap: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
         <div>
-            <div class="flex items-center gap-2 text-sm" style="color: var(--text-muted);">
-                <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a>
-                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                <a href="{{ route('dashboard') }}" style="color: var(--text-muted); text-decoration: none;">Dashboard</a>
+                <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
                 <span>Accounts & Finance</span>
             </div>
-            <h1 class="text-2xl font-bold mt-1" style="color: var(--text-primary);">
+            <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px; margin-top: 0.25rem;">
                 Student Tuition & Financial Account
             </h1>
-            <p class="text-sm" style="color: var(--text-secondary);">
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
                 Manage semester tuition invoices, fee structures, scholarship waivers, and electronic payments.
             </p>
         </div>
     </div>
 
     <!-- Financial Ledger KPI Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="stat-card">
-            <div class="stat-icon" style="background: rgba(37, 99, 235, 0.1); color: var(--brand-primary);">
-                <i data-lucide="file-text" class="w-6 h-6"></i>
+    <div class="tc-grid tc-grid-3">
+        <div class="tc-card tc-stat-card">
+            <div class="tc-stat-icon-wrapper" style="background: rgba(37, 99, 235, 0.12); color: var(--primary);">
+                <i data-lucide="file-text" style="width: 24px; height: 24px;"></i>
             </div>
             <div>
-                <p class="stat-label">Total Semester Invoices</p>
-                <h3 class="stat-value font-mono">BDT {{ number_format($totalPayable, 2) }}</h3>
-                <span class="text-xs text-muted">Accumulated fee assessment</span>
+                <div class="tc-stat-label">Total Semester Invoices</div>
+                <div class="tc-stat-value" style="font-family: monospace;">BDT {{ number_format($totalPayable, 2) }}</div>
+                <div class="tc-stat-sub">Accumulated fee assessment</div>
             </div>
         </div>
 
-        <div class="stat-card">
-            <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: #10B981;">
-                <i data-lucide="check-circle" class="w-6 h-6"></i>
+        <div class="tc-card tc-stat-card">
+            <div class="tc-stat-icon-wrapper" style="background: rgba(16, 185, 129, 0.12); color: var(--accent-success);">
+                <i data-lucide="check-circle" style="width: 24px; height: 24px;"></i>
             </div>
             <div>
-                <p class="stat-label">Total Amount Paid</p>
-                <h3 class="stat-value font-mono text-emerald-500">BDT {{ number_format($totalPaid, 2) }}</h3>
-                <span class="text-xs text-emerald-600 font-semibold">Cleared via electronic gateway</span>
+                <div class="tc-stat-label">Total Amount Paid</div>
+                <div class="tc-stat-value" style="font-family: monospace; color: var(--accent-success);">BDT {{ number_format($totalPaid, 2) }}</div>
+                <div class="tc-stat-sub" style="color: var(--accent-success); font-weight: 600;">Cleared via electronic gateway</div>
             </div>
         </div>
 
-        <div class="stat-card">
-            <div class="stat-icon" style="background: {{ $totalDue > 0 ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.1)' }}; color: {{ $totalDue > 0 ? '#EF4444' : '#10B981' }};">
-                <i data-lucide="alert-circle" class="w-6 h-6"></i>
+        <div class="tc-card tc-stat-card">
+            <div class="tc-stat-icon-wrapper" style="background: {{ $totalDue > 0 ? 'rgba(239, 68, 68, 0.12)' : 'rgba(16, 185, 129, 0.12)' }}; color: {{ $totalDue > 0 ? 'var(--accent-danger)' : 'var(--accent-success)' }};">
+                <i data-lucide="{{ $totalDue > 0 ? 'alert-circle' : 'check-check' }}" style="width: 24px; height: 24px;"></i>
             </div>
             <div>
-                <p class="stat-label">Outstanding Balance Due</p>
-                <h3 class="stat-value font-mono {{ $totalDue > 0 ? 'text-rose-500' : 'text-emerald-500' }}">
+                <div class="tc-stat-label">Outstanding Balance Due</div>
+                <div class="tc-stat-value" style="font-family: monospace; color: {{ $totalDue > 0 ? 'var(--accent-danger)' : 'var(--accent-success)' }};">
                     BDT {{ number_format($totalDue, 2) }}
-                </h3>
-                <span class="text-xs font-semibold {{ $totalDue > 0 ? 'text-rose-500' : 'text-muted' }}">
+                </div>
+                <div class="tc-stat-sub" style="color: {{ $totalDue > 0 ? 'var(--accent-danger)' : 'var(--text-muted)' }}; font-weight: 600;">
                     {{ $totalDue > 0 ? 'Payment required prior to midterm' : 'All accounts settled' }}
-                </span>
+                </div>
             </div>
         </div>
     </div>
 
     <!-- Semester Invoices Table -->
-    <div class="tc-card p-6">
-        <h2 class="text-lg font-bold mb-4 flex items-center gap-2" style="color: var(--text-primary);">
-            <i data-lucide="receipt" class="w-5 h-5 text-blue-500"></i>
-            <span>Semester Invoices</span>
-        </h2>
+    <div class="tc-card">
+        <div class="tc-card-header">
+            <div class="tc-card-title">
+                <i data-lucide="receipt" style="width: 18px; height: 18px; color: var(--primary);"></i>
+                <span>Semester Invoices</span>
+            </div>
+        </div>
 
-        @if($invoices->isEmpty())
-            <div class="text-center py-8" style="color: var(--text-muted);">
-                <i data-lucide="folder-x" class="w-10 h-10 mx-auto mb-2 opacity-40"></i>
-                <p>No fee invoices have been generated for your account.</p>
-            </div>
-        @else
-            <div class="table-container">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Invoice #</th>
-                            <th>Semester</th>
-                            <th>Total Assessment</th>
-                            <th>Waiver / Scholarship</th>
-                            <th>Paid Amount</th>
-                            <th>Balance Due</th>
-                            <th>Status</th>
-                            <th class="text-right">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($invoices as $inv)
+        <div class="tc-card-body" style="padding: 0;">
+            @if($invoices->isEmpty())
+                <div style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                    <i data-lucide="folder-x" style="width: 40px; height: 40px; margin: 0 auto 0.5rem; opacity: 0.4;"></i>
+                    <p style="font-size: 0.9rem;">No fee invoices have been generated for your account.</p>
+                </div>
+            @else
+                <div class="tc-table-responsive">
+                    <table class="tc-table">
+                        <thead>
                             <tr>
-                                <td class="font-mono font-bold" style="color: var(--brand-primary);">
-                                    {{ $inv->invoice_number }}
-                                </td>
-                                <td>{{ $inv->semester?->name ?? 'Current Semester' }}</td>
-                                <td class="font-mono font-medium">BDT {{ number_format($inv->total_amount, 2) }}</td>
-                                <td class="font-mono text-emerald-500">-BDT {{ number_format($inv->waiver_amount, 2) }}</td>
-                                <td class="font-mono text-blue-500">BDT {{ number_format($inv->paid_amount, 2) }}</td>
-                                <td class="font-mono font-bold {{ $inv->due_amount > 0 ? 'text-rose-500' : 'text-emerald-500' }}">
-                                    BDT {{ number_format($inv->due_amount, 2) }}
-                                </td>
-                                <td>
-                                    <span class="badge {{ $inv->status === 'paid' ? 'badge-success' : ($inv->status === 'partial' ? 'badge-warning' : 'badge-danger') }}">
-                                        {{ ucfirst($inv->status) }}
-                                    </span>
-                                </td>
-                                <td class="text-right">
-                                    <a href="{{ route('finance.invoice', $inv) }}" class="btn btn-secondary text-xs py-1 px-3">
-                                        {{ $inv->due_amount > 0 ? 'View & Pay' : 'View Breakdown' }}
-                                    </a>
-                                </td>
+                                <th>Invoice #</th>
+                                <th>Semester</th>
+                                <th>Total Assessment</th>
+                                <th>Waiver / Scholarship</th>
+                                <th>Paid Amount</th>
+                                <th>Balance Due</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Action</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
+                        </thead>
+                        <tbody>
+                            @foreach($invoices as $inv)
+                                <tr>
+                                    <td style="font-family: monospace; font-weight: 700; color: var(--primary);">
+                                        {{ $inv->invoice_number }}
+                                    </td>
+                                    <td>{{ $inv->semester?->name ?? 'Current Semester' }}</td>
+                                    <td style="font-family: monospace; font-weight: 600;">BDT {{ number_format($inv->total_amount, 2) }}</td>
+                                    <td style="font-family: monospace; color: var(--accent-success);">-BDT {{ number_format($inv->waiver_amount, 2) }}</td>
+                                    <td style="font-family: monospace; color: var(--primary);">BDT {{ number_format($inv->paid_amount, 2) }}</td>
+                                    <td style="font-family: monospace; font-weight: 700; color: {{ $inv->due_amount > 0 ? 'var(--accent-danger)' : 'var(--accent-success)' }};">
+                                        BDT {{ number_format($inv->due_amount, 2) }}
+                                    </td>
+                                    <td>
+                                        <span class="tc-badge {{ $inv->status === 'paid' ? 'tc-badge-success' : ($inv->status === 'partial' ? 'tc-badge-warning' : 'tc-badge-danger') }}">
+                                            {{ ucfirst($inv->status) }}
+                                        </span>
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <a href="{{ route('finance.invoice', $inv) }}" class="tc-btn tc-btn-secondary tc-btn-sm">
+                                            {{ $inv->due_amount > 0 ? 'View & Pay' : 'View Breakdown' }}
+                                        </a>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
     </div>
 
     <!-- Electronic Payment Transaction History -->
-    <div class="tc-card p-6">
-        <h2 class="text-lg font-bold mb-4 flex items-center gap-2" style="color: var(--text-primary);">
-            <i data-lucide="credit-card" class="w-5 h-5 text-emerald-500"></i>
-            <span>Payment Receipts & Electronic Logs</span>
-        </h2>
+    <div class="tc-card">
+        <div class="tc-card-header">
+            <div class="tc-card-title">
+                <i data-lucide="credit-card" style="width: 18px; height: 18px; color: var(--accent-success);"></i>
+                <span>Payment Receipts & Electronic Logs</span>
+            </div>
+        </div>
 
-        @if($payments->isEmpty())
-            <div class="text-center py-8" style="color: var(--text-muted);">
-                <i data-lucide="history" class="w-10 h-10 mx-auto mb-2 opacity-40"></i>
-                <p>No completed payments recorded yet.</p>
-            </div>
-        @else
-            <div class="table-container">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Receipt #</th>
-                            <th>Date & Time</th>
-                            <th>Method</th>
-                            <th>Transaction Ref</th>
-                            <th>Amount Paid</th>
-                            <th>Status</th>
-                            <th class="text-right">Official Receipt</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($payments as $pmt)
+        <div class="tc-card-body" style="padding: 0;">
+            @if($payments->isEmpty())
+                <div style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                    <i data-lucide="history" style="width: 40px; height: 40px; margin: 0 auto 0.5rem; opacity: 0.4;"></i>
+                    <p style="font-size: 0.9rem;">No completed payments recorded yet.</p>
+                </div>
+            @else
+                <div class="tc-table-responsive">
+                    <table class="tc-table">
+                        <thead>
                             <tr>
-                                <td class="font-mono font-bold">{{ $pmt->receipt_number }}</td>
-                                <td>{{ \Carbon\Carbon::parse($pmt->paid_at ?? $pmt->created_at)->format('M d, Y h:i A') }}</td>
-                                <td>
-                                    <span class="badge badge-secondary uppercase tracking-wider font-semibold">
-                                        {{ $pmt->payment_method }}
-                                    </span>
-                                </td>
-                                <td class="font-mono text-xs">{{ $pmt->transaction_reference ?? 'N/A' }}</td>
-                                <td class="font-mono font-bold text-emerald-500">BDT {{ number_format($pmt->amount, 2) }}</td>
-                                <td><span class="badge badge-success">Completed</span></td>
-                                <td class="text-right">
-                                    <a href="{{ route('finance.receipt', $pmt) }}" class="btn btn-secondary text-xs py-1 px-3 flex items-center gap-1 inline-flex">
-                                        <i data-lucide="receipt" class="w-3.5 h-3.5"></i> Receipt
-                                    </a>
-                                </td>
+                                <th>Receipt #</th>
+                                <th>Date & Time</th>
+                                <th>Method</th>
+                                <th>Transaction Ref</th>
+                                <th>Amount Paid</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Official Receipt</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-            <div class="mt-4">
-                {{ $payments->links() }}
-            </div>
-        @endif
+                        </thead>
+                        <tbody>
+                            @foreach($payments as $pmt)
+                                <tr>
+                                    <td style="font-family: monospace; font-weight: 700; color: var(--text-main);">{{ $pmt->receipt_number }}</td>
+                                    <td style="font-size: 0.85rem; color: var(--text-muted);">{{ \Carbon\Carbon::parse($pmt->paid_at ?? $pmt->created_at)->format('M d, Y h:i A') }}</td>
+                                    <td>
+                                        <span class="tc-badge tc-badge-neutral" style="text-transform: uppercase;">
+                                            {{ $pmt->payment_method }}
+                                        </span>
+                                    </td>
+                                    <td style="font-family: monospace; font-size: 0.75rem; color: var(--text-muted);">{{ $pmt->transaction_reference ?? 'N/A' }}</td>
+                                    <td style="font-family: monospace; font-weight: 700; color: var(--accent-success);">BDT {{ number_format($pmt->amount, 2) }}</td>
+                                    <td><span class="tc-badge tc-badge-success">Completed</span></td>
+                                    <td style="text-align: right;">
+                                        <a href="{{ route('finance.receipt', $pmt) }}" class="tc-btn tc-btn-secondary tc-btn-sm">
+                                            <i data-lucide="receipt" style="width: 14px; height: 14px;"></i> Receipt
+                                        </a>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                @if($payments->hasPages())
+                    <div style="padding: 1rem 1.5rem; border-top: 1px solid var(--border-subtle);">
+                        {{ $payments->links() }}
+                    </div>
+                @endif
+            @endif
+        </div>
     </div>
 </div>
 @endsection
