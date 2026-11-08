@@ -76,8 +76,18 @@
                         </div>
 
                         <div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">NATIONAL ID / PASSPORT</div>
+                            <div style="font-weight: 700; font-family: monospace; color: var(--primary);">{{ $profile?->national_id ?? 'N/A' }}</div>
+                        </div>
+
+                        <div>
                             <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">GENDER & BLOOD GROUP</div>
                             <div style="font-weight: 700;">{{ ucfirst($profile?->gender ?? 'N/A') }} ({{ $profile?->blood_group ?? 'N/A' }})</div>
+                        </div>
+
+                        <div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">EMERGENCY CONTACT</div>
+                            <div style="font-weight: 700;">{{ $profile?->emergency_contact ?? 'N/A' }}</div>
                         </div>
 
                         <div>
@@ -100,12 +110,26 @@
                                 <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">LEGAL GUARDIAN</div>
                                 <div style="font-weight: 700;">{{ $profile?->guardian_name ?? 'N/A' }} ({{ $profile?->guardian_phone ?? 'N/A' }}) - {{ $profile?->guardian_relationship ?? 'Guardian' }}</div>
                             </div>
+
+                            @if($profile?->father_name || $profile?->mother_name)
+                                <div>
+                                    <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">PARENTS</div>
+                                    <div style="font-weight: 700;">Father: {{ $profile?->father_name ?? 'N/A' }} &bull; Mother: {{ $profile?->mother_name ?? 'N/A' }}</div>
+                                </div>
+                            @endif
                         @endif
 
                         <div style="grid-column: 1 / -1;">
                             <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">PRESENT RESIDENTIAL ADDRESS</div>
                             <div style="font-weight: 600;">{{ $profile?->present_address ?? 'N/A' }}</div>
                         </div>
+
+                        @if($profile?->permanent_address)
+                            <div style="grid-column: 1 / -1;">
+                                <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">PERMANENT ADDRESS</div>
+                                <div style="font-weight: 600;">{{ $profile->permanent_address }}</div>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -158,7 +182,7 @@
                                 </span>
                             </div>
                             <div style="margin-top: 0.75rem;">
-                                <a href="{{ asset('storage/' . $doc->file_path) }}" target="_blank" class="tc-btn tc-btn-outline tc-btn-sm" style="width: 100%; justify-content: center;">
+                                <a href="{{ asset($doc->file_path) }}" target="_blank" class="tc-btn tc-btn-outline tc-btn-sm" style="width: 100%; justify-content: center;">
                                     <i data-lucide="external-link" style="width: 14px; height: 14px;"></i> Inspect Uploaded Document
                                 </a>
                             </div>

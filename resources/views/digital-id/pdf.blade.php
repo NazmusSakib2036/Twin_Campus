@@ -92,7 +92,11 @@
     </div>
 
     <div class="photo-box">
-        {{ strtoupper(substr($user->name, 0, 2)) }}
+        @if($user->avatar_url && file_exists(public_path($user->avatar_url)))
+            <img src="{{ public_path($user->avatar_url) }}" style="width: 75pt; height: 90pt; object-fit: cover;" />
+        @else
+            {{ strtoupper(substr($user->name, 0, 2)) }}
+        @endif
     </div>
 
     <div class="name">{{ $user->name }}</div>

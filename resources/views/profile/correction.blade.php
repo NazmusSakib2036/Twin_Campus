@@ -42,8 +42,23 @@
                     </div>
 
                     <div class="tc-form-group">
+                        <label class="tc-label">National ID (NID) / Passport <span class="required">*</span></label>
+                        <input type="text" name="national_id" value="{{ old('national_id', $profile?->national_id) }}" class="tc-input" placeholder="e.g. 19951234567890123">
+                    </div>
+
+                    <div class="tc-form-group">
                         <label class="tc-label">Date of Birth <span class="required">*</span></label>
                         <input type="date" name="date_of_birth" value="{{ old('date_of_birth', $profile?->date_of_birth?->format('Y-m-d')) }}" required class="tc-input">
+                    </div>
+
+                    <div class="tc-form-group">
+                        <label class="tc-label">Blood Group</label>
+                        <select name="blood_group" class="tc-select">
+                            <option value="">Select Blood Group</option>
+                            @foreach(['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'] as $bg)
+                                <option value="{{ $bg }}" {{ (old('blood_group', $profile?->blood_group) === $bg) ? 'selected' : '' }}>{{ $bg }}</option>
+                            @endforeach
+                        </select>
                     </div>
 
                     <div class="tc-form-group">
@@ -52,24 +67,36 @@
                     </div>
 
                     <div class="tc-form-group">
-                        <label class="tc-label">Emergency Guardian Name</label>
-                        <input type="text" name="guardian_name" value="{{ old('guardian_name', $profile?->guardian_name) }}" class="tc-input">
+                        <label class="tc-label">Emergency Contact</label>
+                        <input type="text" name="emergency_contact" value="{{ old('emergency_contact', $profile?->emergency_contact) }}" class="tc-input">
                     </div>
 
-                    <div class="tc-form-group">
-                        <label class="tc-label">Guardian Phone Number</label>
-                        <input type="text" name="guardian_phone" value="{{ old('guardian_phone', $profile?->guardian_phone) }}" class="tc-input">
-                    </div>
+                    @if($user->isStudent())
+                        <div class="tc-form-group">
+                            <label class="tc-label">Emergency Guardian Name</label>
+                            <input type="text" name="guardian_name" value="{{ old('guardian_name', $profile?->guardian_name) }}" class="tc-input">
+                        </div>
 
-                    <div class="tc-form-group">
-                        <label class="tc-label">Guardian Relationship</label>
-                        <input type="text" name="guardian_relationship" value="{{ old('guardian_relationship', $profile?->guardian_relationship ?? 'Father') }}" class="tc-input">
-                    </div>
+                        <div class="tc-form-group">
+                            <label class="tc-label">Guardian Phone Number</label>
+                            <input type="text" name="guardian_phone" value="{{ old('guardian_phone', $profile?->guardian_phone) }}" class="tc-input">
+                        </div>
+
+                        <div class="tc-form-group">
+                            <label class="tc-label">Guardian Relationship</label>
+                            <input type="text" name="guardian_relationship" value="{{ old('guardian_relationship', $profile?->guardian_relationship ?? 'Father') }}" class="tc-input">
+                        </div>
+                    @endif
                 </div>
 
                 <div class="tc-form-group">
                     <label class="tc-label">Present Residential Address <span class="required">*</span></label>
                     <textarea name="present_address" required class="tc-textarea" rows="2">{{ old('present_address', $profile?->present_address) }}</textarea>
+                </div>
+
+                <div class="tc-form-group">
+                    <label class="tc-label">Permanent Address</label>
+                    <textarea name="permanent_address" class="tc-textarea" rows="2">{{ old('permanent_address', $profile?->permanent_address) }}</textarea>
                 </div>
 
                 <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border-subtle); display: flex; justify-content: flex-end; gap: 1rem;">

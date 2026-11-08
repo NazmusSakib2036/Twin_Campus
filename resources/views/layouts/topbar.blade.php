@@ -73,9 +73,13 @@
         <!-- User Profile Dropdown -->
         <div style="position: relative;" x-data="{ profileOpen: false }">
             <button @click="profileOpen = !profileOpen" style="display: flex; align-items: center; gap: 0.6rem; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); padding: 4px 10px 4px 4px; border-radius: 30px; cursor: pointer; color: var(--text-main);">
-                <div style="width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.75rem;">
-                    {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
-                </div>
+                @if(auth()->user()->avatar_url)
+                    <img src="{{ asset(auth()->user()->avatar_url) }}" alt="{{ auth()->user()->name }}" style="width: 30px; height: 30px; border-radius: 50%; object-fit: cover;">
+                @else
+                    <div style="width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.75rem;">
+                        {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
+                    </div>
+                @endif
                 <div style="text-align: left; line-height: 1.15;">
                     <div style="font-size: 0.8rem; font-weight: 700; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                         {{ auth()->user()->name }}
