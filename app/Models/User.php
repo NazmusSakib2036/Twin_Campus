@@ -196,10 +196,6 @@ class User extends Authenticatable
     // Helper Methods
     public function hasRole(string|array $roles): bool
     {
-        if ($this->roles->contains('slug', 'super-admin')) {
-            return true;
-        }
-
         $roles = (array) $roles;
         return $this->roles->pluck('slug')->intersect($roles)->isNotEmpty();
     }
@@ -233,7 +229,7 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->hasRole(['super-admin', 'university-administrator', 'vice-chancellor', 'registrar']);
+        return $this->account_type === 'admin' || $this->hasRole(['super-admin', 'university-administrator', 'vice-chancellor', 'pro-vice-chancellor', 'registrar']);
     }
 
     public function isFaculty(): bool
@@ -271,10 +267,10 @@ class User extends Authenticatable
         return match ($this->account_type) {
             'student' => $this->studentProfile,
             'faculty' => $this->facultyProfile,
-            'staff' => $this->staffProfile,
+            'staff', 'admin' => $this->staffProfile,
             'guardian' => $this->guardianProfile,
             'alumni' => $this->alumniProfile,
-            default => null,
+            default => $this->staffProfile ?? $this->studentProfile ?? $this->facultyProfile,
         };
     }
 

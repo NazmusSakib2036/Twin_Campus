@@ -299,8 +299,17 @@ class ProfileApprovalService
         });
     }
 
-    protected function saveProfileModelData(User $user, array $data): void
+    public function saveProfileModelData(User $user, array $data): void
     {
+        // Keep user name and phone synchronized with official legal name
+        if (!empty($data['full_legal_name'])) {
+            $user->name = $data['full_legal_name'];
+        }
+        if (!empty($data['phone'])) {
+            $user->phone = $data['phone'];
+        }
+        $user->save();
+
         match ($user->account_type) {
             'student' => $user->studentProfile()->updateOrCreate(
                 ['user_id' => $user->id],
@@ -310,9 +319,12 @@ class ProfileApprovalService
                 ['user_id' => $user->id],
                 array_merge($data, ['full_legal_name' => $data['full_legal_name'] ?? $user->name])
             ),
-            'staff' => $user->staffProfile()->updateOrCreate(
+            'staff', 'admin' => $user->staffProfile()->updateOrCreate(
                 ['user_id' => $user->id],
-                array_merge($data, ['full_legal_name' => $data['full_legal_name'] ?? $user->name])
+                array_merge($data, [
+                    'full_legal_name' => $data['full_legal_name'] ?? $user->name,
+                    'department_id' => $data['department_id'] ?? $user->department_id,
+                ])
             ),
             'guardian' => $user->guardianProfile()->updateOrCreate(
                 ['user_id' => $user->id],
@@ -322,7 +334,10 @@ class ProfileApprovalService
                 ['user_id' => $user->id],
                 $data
             ),
-            default => null,
+            default => $user->staffProfile()->updateOrCreate(
+                ['user_id' => $user->id],
+                array_merge($data, ['full_legal_name' => $data['full_legal_name'] ?? $user->name])
+            ),
         };
     }
 }
