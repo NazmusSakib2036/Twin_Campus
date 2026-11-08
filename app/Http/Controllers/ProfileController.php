@@ -105,6 +105,7 @@ class ProfileController extends Controller
                 'guardian_name' => ['required', 'string', 'max:100'],
                 'guardian_phone' => ['required', 'string', 'max:30'],
                 'guardian_relationship' => ['required', 'string', 'max:30'],
+                'guardian_email' => ['nullable', 'email', 'max:100'],
                 'student_category' => ['nullable', 'string', 'max:30'],
                 'father_name' => ['nullable', 'string', 'max:100'],
                 'mother_name' => ['nullable', 'string', 'max:100'],
@@ -115,6 +116,8 @@ class ProfileController extends Controller
                 'academic_qualification' => ['nullable', 'string', 'max:255'],
                 'specialization' => ['nullable', 'string', 'max:255'],
                 'experience_years' => ['nullable', 'integer', 'min:0'],
+                'room_number' => ['nullable', 'string', 'max:50'],
+                'office_hours' => ['nullable', 'string', 'max:100'],
             ]);
         } elseif ($user->account_type === 'staff' || $user->account_type === 'admin') {
             $rules = array_merge($rules, [
@@ -181,9 +184,17 @@ class ProfileController extends Controller
         }
 
         try {
-            if ($user->isAdmin() && $user->isProfileApproved()) {
-                // Administrator updating own verified profile
+            if ($user->isAdmin()) {
+                // Administrator updating own profile (direct save & ensure approved status)
                 $this->profileService->saveProfileModelData($user, $data);
+
+                if (!$user->isProfileApproved()) {
+                    $user->update([
+                        'profile_completion_status' => 'approved',
+                        'verification_status' => 'verified',
+                    ]);
+                    app(\App\Services\OfficialIdentityService::class)->generateOfficialId($user);
+                }
 
                 // Save uploaded documents
                 foreach ($documentFiles as $doc) {

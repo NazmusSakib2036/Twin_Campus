@@ -274,6 +274,21 @@ class User extends Authenticatable
         };
     }
 
+    public function getAvatarUrlAttribute(): ?string
+    {
+        $profile = $this->active_profile;
+        if ($profile && !empty($profile->avatar_url)) {
+            return $profile->avatar_url;
+        }
+
+        $photoDoc = $this->profileDocuments()->where('document_type', 'photo')->latest()->first();
+        if ($photoDoc && !empty($photoDoc->file_path)) {
+            return $photoDoc->file_path;
+        }
+
+        return null;
+    }
+
     public function getDisplayNameAttribute(): string
     {
         return $this->name;
