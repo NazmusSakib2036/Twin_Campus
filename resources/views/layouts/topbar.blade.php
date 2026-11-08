@@ -1,7 +1,7 @@
 <header class="tc-topbar">
     <!-- Left: Mobile Toggle & Global Search -->
     <div style="display: flex; align-items: center; gap: 1rem; flex: 1; max-width: 500px;">
-        <button id="mobile-menu-btn" class="tc-btn tc-btn-outline tc-btn-sm" style="display: none; padding: 0.35rem;" @media(max-width:1024px){display:inline-flex;}>
+        <button id="mobile-menu-btn" type="button" class="tc-btn tc-btn-outline tc-btn-sm" style="padding: 0.35rem; display: none;" title="Toggle Navigation Menu">
             <i data-lucide="menu" style="width: 20px; height: 20px;"></i>
         </button>
 
