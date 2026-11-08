@@ -17,6 +17,7 @@ class StudentProfile extends Model
         'gender',
         'blood_group',
         'nationality',
+        'national_id',
         'present_address',
         'permanent_address',
         'phone',
