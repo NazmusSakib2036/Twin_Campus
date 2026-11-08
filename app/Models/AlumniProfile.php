@@ -35,3 +35,4 @@ class AlumniProfile extends Model
         return $this->belongsTo(Program::class);
     }
 }
+

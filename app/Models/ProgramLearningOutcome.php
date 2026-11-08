@@ -28,3 +28,4 @@ class ProgramLearningOutcome extends Model
         return $this->hasMany(CloPloMapping::class, 'plo_id');
     }
 }
+

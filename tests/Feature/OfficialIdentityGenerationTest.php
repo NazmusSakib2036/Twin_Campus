@@ -159,3 +159,4 @@ class OfficialIdentityGenerationTest extends TestCase
         $response->assertSee($student->name);
     }
 }
+

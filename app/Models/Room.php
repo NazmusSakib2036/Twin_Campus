@@ -54,3 +54,4 @@ class Room extends Model
         return $this->hasMany(ClassSchedule::class);
     }
 }
+

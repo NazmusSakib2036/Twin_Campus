@@ -41,3 +41,4 @@ class Book extends Model
         return $this->hasMany(BookIssue::class);
     }
 }
+

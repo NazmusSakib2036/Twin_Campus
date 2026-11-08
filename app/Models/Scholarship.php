@@ -28,3 +28,4 @@ class Scholarship extends Model
         return $this->hasMany(StudentWaiver::class);
     }
 }
+

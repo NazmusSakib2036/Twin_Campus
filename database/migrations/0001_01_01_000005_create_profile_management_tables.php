@@ -212,3 +212,4 @@ return new class extends Migration
         Schema::dropIfExists('student_profiles');
     }
 };
+

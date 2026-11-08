@@ -30,3 +30,4 @@ class GradingScale extends Model
             ->first();
     }
 }
+

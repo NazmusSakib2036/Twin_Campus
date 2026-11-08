@@ -514,3 +514,4 @@ class AcademicAndCampusSeeder extends Seeder
         );
     }
 }
+

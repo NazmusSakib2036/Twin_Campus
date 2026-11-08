@@ -85,3 +85,4 @@ class CommunicationController extends Controller
         return back()->with('success', 'All notifications marked as read.');
     }
 }
+

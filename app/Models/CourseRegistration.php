@@ -54,3 +54,4 @@ class CourseRegistration extends Model
         return $this->belongsTo(User::class, 'advisor_user_id');
     }
 }
+

@@ -65,3 +65,4 @@ class ProfileSubmission extends Model
         return $this->status === 'correction_required';
     }
 }
+

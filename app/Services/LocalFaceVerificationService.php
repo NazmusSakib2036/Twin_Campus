@@ -355,3 +355,4 @@ class LocalFaceVerificationService implements FaceVerificationServiceInterface
         return $vector;
     }
 }
+

@@ -50,3 +50,4 @@ class Result extends Model
         return $this->belongsTo(Section::class);
     }
 }
+

@@ -28,3 +28,4 @@ class CourseLearningOutcome extends Model
         return $this->hasMany(CloPloMapping::class, 'clo_id');
     }
 }
+

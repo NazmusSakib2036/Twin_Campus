@@ -35,3 +35,4 @@ class FeeStructure extends Model
         return $this->belongsTo(Semester::class);
     }
 }
+

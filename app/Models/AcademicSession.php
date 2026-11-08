@@ -27,3 +27,4 @@ class AcademicSession extends Model
         return $this->hasMany(Semester::class);
     }
 }
+

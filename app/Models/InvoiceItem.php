@@ -26,3 +26,4 @@ class InvoiceItem extends Model
         return $this->belongsTo(StudentInvoice::class, 'student_invoice_id');
     }
 }
+

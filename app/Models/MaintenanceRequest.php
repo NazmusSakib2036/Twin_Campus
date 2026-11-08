@@ -48,3 +48,4 @@ class MaintenanceRequest extends Model
         return $this->belongsTo(User::class, 'assigned_to_user_id');
     }
 }
+

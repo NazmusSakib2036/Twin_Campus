@@ -40,3 +40,4 @@ class AttendanceRecord extends Model
         return $this->hasOne(AttendanceCorrectionRequest::class);
     }
 }
+

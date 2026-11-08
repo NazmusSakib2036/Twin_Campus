@@ -99,3 +99,4 @@ class FaceAuthController extends Controller
         return redirect()->route('face-auth.index')->with('info', 'Your enrolled face template has been completely deleted and face login disabled.');
     }
 }
+

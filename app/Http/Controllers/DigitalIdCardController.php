@@ -92,3 +92,4 @@ class DigitalIdCardController extends Controller
         ]);
     }
 }
+

@@ -50,3 +50,4 @@ class AttendanceSession extends Model
         return $this->hasMany(AttendanceRecord::class);
     }
 }
+

@@ -187,3 +187,4 @@ class AuthController extends Controller
         return redirect()->route('login')->with('info', 'You have been securely signed out of Twin Campus.');
     }
 }
+

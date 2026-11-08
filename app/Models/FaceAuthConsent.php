@@ -30,3 +30,4 @@ class FaceAuthConsent extends Model
         return $this->belongsTo(User::class);
     }
 }
+

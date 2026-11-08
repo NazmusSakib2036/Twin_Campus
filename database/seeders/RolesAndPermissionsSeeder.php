@@ -145,3 +145,4 @@ class RolesAndPermissionsSeeder extends Seeder
         );
     }
 }
+

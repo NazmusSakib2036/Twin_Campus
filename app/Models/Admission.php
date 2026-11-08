@@ -57,3 +57,4 @@ class Admission extends Model
         return $this->belongsTo(User::class, 'enrolled_user_id');
     }
 }
+

@@ -28,3 +28,4 @@ class CampusMapElement extends Model
         return $this->belongsTo(Campus::class);
     }
 }
+

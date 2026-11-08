@@ -38,3 +38,4 @@ class Transcript extends Model
         return $this->belongsTo(User::class, 'issued_by');
     }
 }
+

@@ -64,3 +64,4 @@ class GlobalSearchController extends Controller
         return view('search.index', compact('query', 'results'));
     }
 }
+

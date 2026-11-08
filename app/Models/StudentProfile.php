@@ -84,3 +84,4 @@ class StudentProfile extends Model
         return $this->belongsTo(AcademicSession::class);
     }
 }
+

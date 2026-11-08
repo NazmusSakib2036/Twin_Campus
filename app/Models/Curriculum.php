@@ -32,3 +32,4 @@ class Curriculum extends Model
         return $this->belongsTo(Course::class);
     }
 }
+

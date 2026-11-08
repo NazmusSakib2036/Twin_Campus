@@ -103,3 +103,4 @@ class FinanceController extends Controller
         return view('finance.receipt', compact('payment'));
     }
 }
+

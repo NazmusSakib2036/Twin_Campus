@@ -21,3 +21,4 @@ class IdentitySequence extends Model
         'current_number' => 'integer',
     ];
 }
+

@@ -32,3 +32,4 @@ class GuardianProfile extends Model
         return $this->belongsTo(User::class, 'linked_student_user_id');
     }
 }
+

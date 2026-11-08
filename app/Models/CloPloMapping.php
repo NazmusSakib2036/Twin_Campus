@@ -26,3 +26,4 @@ class CloPloMapping extends Model
         return $this->belongsTo(ProgramLearningOutcome::class, 'plo_id');
     }
 }
+

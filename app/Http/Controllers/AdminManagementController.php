@@ -266,3 +266,4 @@ class AdminManagementController extends Controller
         return back()->with('success', 'Institutional system settings updated successfully.');
     }
 }
+

@@ -34,3 +34,4 @@ class Campus extends Model
         return $this->hasMany(User::class);
     }
 }
+

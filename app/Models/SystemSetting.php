@@ -42,3 +42,4 @@ class SystemSetting extends Model
         );
     }
 }
+

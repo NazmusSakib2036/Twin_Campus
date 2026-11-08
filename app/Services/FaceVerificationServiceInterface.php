@@ -36,3 +36,4 @@ interface FaceVerificationServiceInterface
      */
     public function removeFaceTemplate(User $user): bool;
 }
+

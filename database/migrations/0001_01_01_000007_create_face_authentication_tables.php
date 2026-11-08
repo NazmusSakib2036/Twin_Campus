@@ -59,3 +59,4 @@ return new class extends Migration
         Schema::dropIfExists('face_auth_consents');
     }
 };
+

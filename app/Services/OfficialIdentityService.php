@@ -145,3 +145,4 @@ class OfficialIdentityService
         return $digitalCard;
     }
 }
+

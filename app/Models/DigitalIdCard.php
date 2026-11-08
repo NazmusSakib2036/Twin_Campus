@@ -44,3 +44,4 @@ class DigitalIdCard extends Model
         return url('/verify-id/' . $this->qr_token);
     }
 }
+

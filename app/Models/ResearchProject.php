@@ -41,3 +41,4 @@ class ResearchProject extends Model
         return $this->hasMany(ResearchMember::class);
     }
 }
+

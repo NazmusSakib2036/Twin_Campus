@@ -60,3 +60,4 @@ class StudentInvoice extends Model
         return $this->status === 'paid';
     }
 }
+

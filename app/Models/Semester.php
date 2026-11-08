@@ -48,3 +48,4 @@ class Semester extends Model
         return $this->hasMany(Exam::class);
     }
 }
+

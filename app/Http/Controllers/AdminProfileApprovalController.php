@@ -138,3 +138,4 @@ class AdminProfileApprovalController extends Controller
         }
     }
 }
+

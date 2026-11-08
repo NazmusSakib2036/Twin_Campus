@@ -286,3 +286,4 @@ class AcademicOperationsController extends Controller
         return view('academic.transcript', compact('user', 'results', 'cgpa', 'totalCredits', 'transcript'));
     }
 }
+

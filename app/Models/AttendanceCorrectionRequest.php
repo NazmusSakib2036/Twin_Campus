@@ -40,3 +40,4 @@ class AttendanceCorrectionRequest extends Model
         return $this->belongsTo(User::class, 'faculty_user_id');
     }
 }
+
