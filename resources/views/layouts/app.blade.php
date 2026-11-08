@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="base-url" content="{{ url('/') }}">
 
     <title>{{ config('app.name', 'Twin Campus') }} - @yield('title', 'Operating Platform')</title>
 
@@ -39,6 +40,9 @@
     <div class="tc-app-layout">
         <!-- Collapsible Sidebar -->
         @include('layouts.sidebar')
+
+        <!-- Mobile Sidebar Backdrop Overlay -->
+        <div id="sidebar-backdrop" class="tc-sidebar-backdrop"></div>
 
         <!-- Main Wrapper -->
         <div class="tc-main-wrapper">

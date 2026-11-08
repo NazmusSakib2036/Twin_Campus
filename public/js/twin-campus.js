@@ -40,8 +40,9 @@
       // Save to database if user is logged in and saveToServer is true
       if (saveToServer) {
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        const baseUrl = document.querySelector('meta[name="base-url"]')?.getAttribute('content') || '';
         if (csrfToken) {
-          fetch('/profile/theme', {
+          fetch(`${baseUrl}/profile/theme`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -60,28 +61,53 @@
   window.TwinCampusTheme = ThemeEngine;
 
   // ==========================================
-  // 2. SIDEBAR CONTROLLER
+  // 2. SIDEBAR CONTROLLER (Seamless Desktop & Mobile)
   // ==========================================
   document.addEventListener('DOMContentLoaded', () => {
     const sidebar = document.querySelector('.tc-sidebar');
-    const toggleBtn = document.querySelector('#sidebar-toggle-btn');
-    const mobileToggleBtn = document.querySelector('#mobile-menu-btn');
+    const topbarToggle = document.querySelector('#topbar-sidebar-toggle');
+    const sidebarToggle = document.querySelector('#sidebar-toggle-btn');
+    const mobileToggle = document.querySelector('#mobile-menu-btn');
+    const backdrop = document.querySelector('#sidebar-backdrop');
 
-    if (toggleBtn && sidebar) {
-      // Check saved sidebar state
+    // Auto-restore collapsed state on wide screens
+    if (sidebar && window.innerWidth >= 768) {
       if (localStorage.getItem('tc_sidebar_collapsed') === 'true') {
         sidebar.classList.add('collapsed');
       }
+    }
 
-      toggleBtn.addEventListener('click', () => {
+    function handleToggle() {
+      if (!sidebar) return;
+      if (window.innerWidth <= 767) {
+        sidebar.classList.toggle('mobile-open');
+        if (backdrop) backdrop.classList.toggle('active', sidebar.classList.contains('mobile-open'));
+      } else {
         sidebar.classList.toggle('collapsed');
         localStorage.setItem('tc_sidebar_collapsed', sidebar.classList.contains('collapsed'));
+      }
+    }
+
+    if (topbarToggle) topbarToggle.addEventListener('click', handleToggle);
+    if (sidebarToggle) sidebarToggle.addEventListener('click', handleToggle);
+    if (mobileToggle) mobileToggle.addEventListener('click', handleToggle);
+
+    if (backdrop) {
+      backdrop.addEventListener('click', () => {
+        if (sidebar) sidebar.classList.remove('mobile-open');
+        backdrop.classList.remove('active');
       });
     }
 
-    if (mobileToggleBtn && sidebar) {
-      mobileToggleBtn.addEventListener('click', () => {
-        sidebar.classList.toggle('mobile-open');
+    // Close mobile drawer on link click
+    if (sidebar) {
+      sidebar.querySelectorAll('.tc-nav-link').forEach(link => {
+        link.addEventListener('click', () => {
+          if (window.innerWidth <= 767) {
+            sidebar.classList.remove('mobile-open');
+            if (backdrop) backdrop.classList.remove('active');
+          }
+        });
       });
     }
 

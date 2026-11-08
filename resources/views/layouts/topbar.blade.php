@@ -1,8 +1,9 @@
 <header class="tc-topbar">
     <!-- Left: Mobile Toggle & Global Search -->
     <div style="display: flex; align-items: center; gap: 1rem; flex: 1; max-width: 500px;">
-        <button id="mobile-menu-btn" type="button" class="tc-btn tc-btn-outline tc-btn-sm" style="padding: 0.35rem; display: none;" title="Toggle Navigation Menu">
-            <i data-lucide="menu" style="width: 20px; height: 20px;"></i>
+        <!-- Universal Sidebar Toggle (Desktop & Mobile) -->
+        <button id="topbar-sidebar-toggle" type="button" class="tc-btn tc-btn-outline tc-btn-sm" style="padding: 0.4rem 0.55rem; border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;" title="Toggle Navigation Menu">
+            <i data-lucide="menu" style="width: 18px; height: 18px;"></i>
         </button>
 
         <!-- Global Search Bar -->
