@@ -3,52 +3,52 @@
 @section('title', 'Academic Structure & Curricula - Twin Campus')
 
 @section('content')
-<div class="space-y-6">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div style="display: flex; flex-direction: column; gap: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
         <div>
-            <div class="flex items-center gap-2 text-sm" style="color: var(--text-muted);">
-                <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a>
-                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                <a href="{{ route('dashboard') }}" style="color: var(--text-muted); text-decoration: none;">Dashboard</a>
+                <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
                 <span>Administration</span>
-                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
                 <span>Academic Hierarchy</span>
             </div>
-            <h1 class="text-2xl font-bold mt-1" style="color: var(--text-primary);">
+            <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px; margin-top: 0.25rem;">
                 Faculties, Departments & Degree Programs
             </h1>
-            <p class="text-sm" style="color: var(--text-secondary);">
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
                 Institutional academic structure, OBE curricula definitions, and course catalog management.
             </p>
         </div>
     </div>
 
     <!-- Faculties Overview Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="tc-grid tc-grid-2">
         @foreach($faculties as $faculty)
-            <div class="tc-card p-6">
-                <div class="flex items-start justify-between pb-4 border-b" style="border-color: var(--border-color);">
+            <div class="tc-card" style="padding: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 1rem; border-bottom: 1px solid var(--border-subtle);">
                     <div>
-                        <span class="font-mono text-xs font-bold text-muted uppercase">{{ $faculty->code }}</span>
-                        <h2 class="text-lg font-bold text-primary mt-0.5">{{ $faculty->name }}</h2>
-                        <p class="text-xs text-muted mt-1">Dean: <strong>{{ $faculty->dean?->name ?? 'Office of the Provost' }}</strong></p>
+                        <span style="font-family: monospace; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">{{ $faculty->code }}</span>
+                        <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--primary); margin-top: 0.2rem;">{{ $faculty->name }}</h2>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">Dean: <strong>{{ $faculty->dean?->name ?? 'Office of the Provost' }}</strong></p>
                     </div>
-                    <span class="badge badge-info text-2xs">{{ $faculty->departments->count() }} Departments</span>
+                    <span class="tc-badge tc-badge-info">{{ $faculty->departments->count() }} Departments</span>
                 </div>
 
-                <div class="mt-4 space-y-4">
+                <div style="margin-top: 1rem; display: flex; flex-direction: column; gap: 0.75rem;">
                     @foreach($faculty->departments as $dept)
-                        <div class="p-4 rounded-xl border" style="background: var(--bg-hover); border-color: var(--border-color);">
-                            <div class="flex items-center justify-between mb-2">
-                                <h3 class="font-bold text-sm" style="color: var(--text-primary);">
+                        <div style="padding: 1rem; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-hover);">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                <h3 style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">
                                     {{ $dept->name }} ({{ $dept->code }})
                                 </h3>
-                                <span class="text-2xs font-mono font-semibold text-muted">{{ $dept->courses->count() }} Courses</span>
+                                <span style="font-size: 0.75rem; font-family: monospace; color: var(--text-muted);">{{ $dept->courses->count() }} Courses</span>
                             </div>
 
                             @if($dept->programs->isNotEmpty())
-                                <div class="mt-2 flex flex-wrap gap-1.5">
+                                <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem;">
                                     @foreach($dept->programs as $prog)
-                                        <span class="px-2 py-0.5 rounded text-2xs font-medium" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary);">
+                                        <span class="tc-badge tc-badge-neutral" style="font-size: 0.75rem;">
                                             {{ $prog->name }} ({{ $prog->total_credits_required }} Credits)
                                         </span>
                                     @endforeach
@@ -62,58 +62,63 @@
     </div>
 
     <!-- Course Catalog Table -->
-    <div class="tc-card p-6">
-        <h2 class="text-lg font-bold mb-4 flex items-center gap-2" style="color: var(--text-primary);">
-            <i data-lucide="book" class="w-5 h-5 text-blue-500"></i>
-            <span>University Course Directory & Prerequisite Architecture</span>
-        </h2>
-
-        <div class="table-container">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>Course Code</th>
-                        <th>Title</th>
-                        <th>Credit Hours</th>
-                        <th>Department</th>
-                        <th>Mandatory Prerequisites</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($courses as $course)
-                        <tr>
-                            <td class="font-mono font-bold" style="color: var(--brand-primary);">
-                                {{ $course->code }}
-                            </td>
-                            <td class="font-medium">{{ $course->title }}</td>
-                            <td class="font-mono">{{ number_format($course->credits, 1) }} CH</td>
-                            <td>{{ $course->department?->name ?? 'General' }}</td>
-                            <td>
-                                @if($course->prerequisites->isEmpty())
-                                    <span class="text-2xs text-muted">None</span>
-                                @else
-                                    <div class="flex flex-wrap gap-1">
-                                        @foreach($course->prerequisites as $prereq)
-                                            <span class="badge badge-warning text-2xs font-mono">
-                                                {{ $prereq->code }}
-                                            </span>
-                                        @endforeach
-                                    </div>
-                                @endif
-                            </td>
-                            <td>
-                                <span class="badge badge-success text-2xs uppercase">{{ $course->status }}</span>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+    <div class="tc-card">
+        <div class="tc-card-header">
+            <div class="tc-card-title">
+                <i data-lucide="book" style="width: 18px; height: 18px; color: var(--primary);"></i>
+                <span>University Course Directory & Prerequisite Architecture</span>
+            </div>
         </div>
-        <div class="mt-4">
-            {{ $courses->links() }}
+
+        <div class="tc-card-body" style="padding: 0;">
+            <div class="tc-table-responsive">
+                <table class="tc-table">
+                    <thead>
+                        <tr>
+                            <th>Course Code</th>
+                            <th>Title</th>
+                            <th>Credit Hours</th>
+                            <th>Department</th>
+                            <th>Mandatory Prerequisites</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($courses as $course)
+                            <tr>
+                                <td style="font-family: monospace; font-weight: 700; color: var(--primary);">
+                                    {{ $course->code }}
+                                </td>
+                                <td style="font-weight: 600; color: var(--text-main);">{{ $course->title }}</td>
+                                <td style="font-family: monospace;">{{ number_format($course->credits, 1) }} CH</td>
+                                <td>{{ $course->department?->name ?? 'General' }}</td>
+                                <td>
+                                    @if($course->prerequisites->isEmpty())
+                                        <span style="font-size: 0.75rem; color: var(--text-muted);">None</span>
+                                    @else
+                                        <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
+                                            @foreach($course->prerequisites as $prereq)
+                                                <span class="tc-badge tc-badge-warning" style="font-family: monospace; font-size: 0.7rem;">
+                                                    {{ $prereq->code }}
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </td>
+                                <td>
+                                    <span class="tc-badge tc-badge-success" style="text-transform: uppercase;">{{ $course->status }}</span>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            @if($courses->hasPages())
+                <div style="padding: 1rem 1.5rem; border-top: 1px solid var(--border-subtle);">
+                    {{ $courses->links() }}
+                </div>
+            @endif
         </div>
     </div>
 </div>
 @endsection
-

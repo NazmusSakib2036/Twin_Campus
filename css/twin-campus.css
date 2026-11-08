@@ -731,29 +731,33 @@ a:hover {
 /* ========================================================
    TWIN CAMPUS PORTRAIT PROFESSIONAL ID CARD (FRONT & BACK)
    ======================================================== */
-.tc-portrait-card-container {
+.tc-portrait-card-container,
+.tc-idcard-perspective {
   width: 350px;
   max-width: 100%;
-  height: 570px;
+  height: 560px;
   perspective: 1200px;
   margin: 1.5rem auto;
   user-select: none;
 }
 
-.tc-portrait-card-inner {
+.tc-portrait-card-inner,
+.tc-idcard-wrapper {
   width: 100%;
   height: 100%;
   position: relative;
   transform-style: preserve-3d;
-  transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
-  border-radius: 20px;
+  transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+  border-radius: 18px;
 }
 
-.tc-portrait-card-inner.is-flipped {
+.tc-portrait-card-inner.is-flipped,
+.tc-idcard-wrapper.flipped {
   transform: rotateY(180deg);
 }
 
-.tc-portrait-side {
+.tc-portrait-side,
+.tc-idcard-face {
   position: absolute;
   top: 0;
   left: 0;
@@ -761,7 +765,7 @@ a:hover {
   height: 100%;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  border-radius: 20px;
+  border-radius: 18px;
   overflow: hidden;
   box-shadow: 0 20px 40px -15px rgba(16, 28, 58, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.08);
   display: flex;
@@ -769,11 +773,22 @@ a:hover {
 }
 
 /* FRONT SIDE */
-.tc-portrait-front {
+.tc-portrait-front,
+.tc-idcard-face-front {
   background: #FFFFFF;
   color: #0F172A;
   z-index: 2;
   position: relative;
+}
+
+/* BACK SIDE */
+.tc-portrait-back,
+.tc-idcard-face-back {
+  background: #0E1626;
+  color: #F8FAFC;
+  z-index: 1;
+  position: relative;
+  transform: rotateY(180deg);
 }
 
 /* Corner Geometric Modern Angular Shapes */

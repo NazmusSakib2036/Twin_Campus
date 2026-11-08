@@ -1,196 +1,622 @@
 @php
     $profile = $user->active_profile;
     $verifyUrl = route('digital-id.verify-public', $card->qr_token);
+    $bloodGroup = $profile?->blood_group ?? 'O+';
+    $studentIdNum = $user->official_id ?? ($user->system_id ?? '41240102036');
+    $semesterEnrolled = $user->studentProfile?->admissionSemester?->name ?? 'Spring 2026';
+    $validUntil = $card->expiry_date ? $card->expiry_date->format('F Y') : 'Fall 2030';
+    $programCode = $user->studentProfile?->program?->code ?? ($user->studentProfile?->department?->code ?? 'CSE');
+    $deptName = $user->studentProfile?->department?->name ?? ($user->facultyProfile?->department?->name ?? 'Computer Science & Engineering');
 @endphp
 
-<div class="tc-portrait-card-container" x-data="{ isFlipped: false }">
-    <!-- 3D Card Inner -->
-    <div class="tc-portrait-card-inner" :class="{ 'is-flipped': isFlipped }" @click="isFlipped = !isFlipped" style="cursor: pointer;" title="Click card to flip between Front and Back">
+<!-- Scoped & Inline-Protected Standalone Styles for Twin Campus Portrait ID Card -->
+<style>
+.tc-idcard-perspective {
+    perspective: 1200px;
+    margin: 1.5rem auto;
+    width: 350px;
+    max-width: 100%;
+}
+
+.tc-idcard-wrapper {
+    width: 350px;
+    height: 560px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+    border-radius: 18px;
+    box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.08);
+    user-select: none;
+    margin: 0 auto;
+}
+
+.tc-idcard-wrapper.flipped {
+    transform: rotateY(180deg);
+}
+
+.tc-idcard-face {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 18px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+/* FRONT FACE (White/Light modern canvas matching user reference) */
+.tc-idcard-face-front {
+    background: #FFFFFF;
+    color: #0F172A;
+    z-index: 2;
+    transform: rotateY(0deg);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 18px 20px 16px;
+    box-shadow: inset 0 0 60px rgba(241, 245, 249, 0.6);
+}
+
+/* Subtle Geometric Facets / Prism Watermark Background */
+.tc-idcard-watermark {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.04;
+    pointer-events: none;
+    background-image: radial-gradient(#101C3A 1px, transparent 1px);
+    background-size: 16px 16px;
+    z-index: 0;
+}
+
+/* TOP-LEFT CORNER ANGULAR GEOMETRIC ACCENT (Reference match) */
+.tc-corner-geom-top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 140px;
+    height: 140px;
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* BOTTOM-RIGHT CORNER ANGULAR GEOMETRIC ACCENT (Reference match) */
+.tc-corner-geom-bottom {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 130px;
+    height: 130px;
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* FRONT HEADER */
+.tc-id-header {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+    padding-left: 18px; /* space cleared by corner ribbon */
+}
+
+.tc-id-logo-emblem {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 2px solid #2563EB;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.tc-id-titles {
+    line-height: 1.15;
+}
+
+.tc-id-title-main {
+    font-size: 1.15rem;
+    font-weight: 900;
+    letter-spacing: -0.3px;
+    color: #101C3A;
+    text-transform: uppercase;
+}
+
+.tc-id-title-sub {
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #2563EB;
+    text-transform: uppercase;
+}
+
+.tc-id-motto {
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: #059669;
+    letter-spacing: 0.2px;
+    margin-top: 2px;
+}
+
+/* PHOTO SECTION */
+.tc-id-photo-area {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    margin: 8px auto 0;
+}
+
+.tc-id-photo-img {
+    width: 125px;
+    height: 150px;
+    border-radius: 14px;
+    object-fit: cover;
+    object-position: top center;
+    border: 3px solid #FFFFFF;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.08);
+    display: block;
+    margin: 0 auto;
+    background: #F1F5F9;
+}
+
+.tc-id-photo-placeholder {
+    width: 125px;
+    height: 150px;
+    border-radius: 14px;
+    border: 3px solid #FFFFFF;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+    background: linear-gradient(135deg, #2563EB, #101C3A);
+    color: #FFFFFF;
+    font-size: 2.2rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+}
+
+/* STUDENT NAME & BLOOD GROUP */
+.tc-id-name {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #0F172A;
+    letter-spacing: -0.2px;
+    margin-top: 8px;
+    line-height: 1.2;
+}
+
+.tc-id-blood {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 3px 0 8px;
+}
+
+/* DETAILS TABLE */
+.tc-id-details-box {
+    position: relative;
+    z-index: 2;
+    width: 90%;
+    margin: 0 auto;
+}
+
+.tc-id-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    line-height: 1.45;
+}
+
+.tc-id-table td {
+    padding: 1.5px 0;
+    vertical-align: top;
+}
+
+.tc-id-lbl {
+    font-weight: 800;
+    color: #0F172A;
+    white-space: nowrap;
+    width: 44%;
+}
+
+.tc-id-sep {
+    font-weight: 800;
+    color: #0F172A;
+    text-align: center;
+    width: 6%;
+}
+
+.tc-id-val {
+    font-weight: 700;
+    color: #0F172A;
+    word-break: break-word;
+}
+
+.tc-id-val-code {
+    font-family: monospace;
+    font-weight: 800;
+    color: #101C3A;
+}
+
+/* FOOTER: SIGNATURE & MINI QR */
+.tc-id-front-footer {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding-top: 4px;
+}
+
+.tc-id-mini-qr {
+    background: #FFFFFF;
+    padding: 3px;
+    border-radius: 6px;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    display: inline-block;
+}
+
+.tc-id-sign-block {
+    text-align: center;
+    width: 135px;
+    margin-left: auto;
+}
+
+.tc-id-sign-script {
+    font-family: 'Brush Script MT', 'Dancing Script', 'Caveat', cursive;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #101C3A;
+    line-height: 1;
+    transform: rotate(-3deg);
+    margin-bottom: 2px;
+}
+
+.tc-id-sign-rule {
+    height: 1.5px;
+    background: #101C3A;
+    width: 100%;
+    margin: 0 auto 3px;
+}
+
+.tc-id-sign-text {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #334155;
+    letter-spacing: 0.2px;
+}
+
+/* =========================================================
+   BACK FACE (Rich Institutional Slate/Navy Theme)
+   ========================================================= */
+.tc-idcard-face-back {
+    background: #0E1626;
+    color: #F8FAFC;
+    transform: rotateY(180deg);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0;
+}
+
+.tc-id-back-magstripe {
+    width: 100%;
+    height: 42px;
+    background: linear-gradient(90deg, #020617 0%, #1E293B 50%, #020617 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    margin-top: 18px;
+}
+
+.tc-id-back-body {
+    padding: 14px 20px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 1;
+}
+
+.tc-id-back-inst-title {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #60A5FA;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    padding-bottom: 5px;
+    margin-bottom: 8px;
+}
+
+.tc-id-back-rules {
+    font-size: 0.64rem;
+    line-height: 1.45;
+    color: #CBD5E1;
+}
+
+.tc-id-back-rules p {
+    margin-bottom: 5px;
+}
+
+.tc-id-back-contacts {
+    font-size: 0.63rem;
+    line-height: 1.4;
+    color: #94A3B8;
+    background: rgba(255, 255, 255, 0.04);
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    margin: 8px 0;
+}
+
+.tc-id-back-qr-wrap {
+    text-align: center;
+    margin: 6px 0;
+}
+
+.tc-id-back-qr-card {
+    background: #FFFFFF;
+    display: inline-block;
+    padding: 7px;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+}
+
+.tc-id-back-barcode-box {
+    text-align: center;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tc-id-barcode-lines {
+    height: 22px;
+    width: 80%;
+    margin: 0 auto;
+    background: repeating-linear-gradient(
+        90deg,
+        #FFFFFF 0px,
+        #FFFFFF 2px,
+        transparent 2px,
+        transparent 4px,
+        #FFFFFF 4px,
+        #FFFFFF 7px,
+        transparent 7px,
+        transparent 9px,
+        #FFFFFF 9px,
+        #FFFFFF 10px,
+        transparent 10px,
+        transparent 13px
+    );
+    opacity: 0.9;
+}
+
+.tc-id-barcode-code {
+    font-family: monospace;
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: #94A3B8;
+    margin-top: 3px;
+}
+</style>
+
+<div class="tc-idcard-perspective" x-data="{ isFlipped: false }">
+    <!-- 3D Card Inner (Click anywhere to flip) -->
+    <div class="tc-idcard-wrapper" 
+         :class="{ 'flipped': isFlipped }" 
+         @click="isFlipped = !isFlipped" 
+         style="cursor: pointer;" 
+         title="Click card to flip between Front and Back">
         
-        <!-- ================= FRONT SIDE ================= -->
-        <div class="tc-portrait-side tc-portrait-front">
-            <!-- Top-Left Corner Geometric Polygons (Reference Accent) -->
-            <svg class="tc-geom-tl" viewBox="0 0 130 130" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <!-- Navy Outer Polygon -->
-                <polygon points="0,0 130,0 0,90" fill="#101C3A"/>
+        <!-- ========================================================
+             FRONT FACE (Matched to User's Reference Physical ID Card)
+             ======================================================== -->
+        <div class="tc-idcard-face tc-idcard-face-front">
+            <!-- Subtle Watermark Texture -->
+            <div class="tc-idcard-watermark"></div>
+
+            <!-- TOP-LEFT CORNER ANGULAR GEOMETRIC ACCENTS (Navy & Emerald Green Ribbons) -->
+            <svg class="tc-corner-geom-top" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 140px; height: 140px; position: absolute; top: 0; left: 0;">
+                <!-- Main Navy Diagonal Triangle -->
+                <polygon points="0,0 140,0 0,95" fill="#101C3A"/>
+                <!-- Royal Blue Middle Accent -->
+                <polygon points="0,80 115,0 85,0 0,60" fill="#2563EB"/>
+                <!-- Emerald Green Diagonal Ribbon (Reference Match) -->
+                <polygon points="0,105 75,0 52,0 0,82" fill="#10B981"/>
+            </svg>
+
+            <!-- BOTTOM-RIGHT CORNER ANGULAR GEOMETRIC ACCENTS -->
+            <svg class="tc-corner-geom-bottom" viewBox="0 0 130 130" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 130px; height: 130px; position: absolute; bottom: 0; right: 0;">
+                <!-- Navy Base Triangle -->
+                <polygon points="130,130 0,130 130,40" fill="#101C3A"/>
                 <!-- Royal Blue Middle Ribbon -->
-                <polygon points="0,75 110,0 80,0 0,55" fill="#2563EB"/>
-                <!-- Emerald Accent Ribbon -->
-                <polygon points="0,95 70,0 50,0 0,75" fill="#10B981"/>
+                <polygon points="130,55 18,130 45,130 130,75" fill="#2563EB"/>
+                <!-- Emerald Green Accent Ribbon -->
+                <polygon points="130,30 0,112 0,122 130,45" fill="#10B981"/>
             </svg>
 
-            <!-- Bottom-Right Corner Geometric Polygons -->
-            <svg class="tc-geom-br" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <!-- Navy Base Polygon -->
-                <polygon points="120,120 0,120 120,35" fill="#101C3A"/>
-                <!-- Royal Blue Accent Ribbon -->
-                <polygon points="120,50 15,120 40,120 120,70" fill="#2563EB"/>
-                <!-- Emerald Accent Ribbon -->
-                <polygon points="120,25 0,105 0,115 120,40" fill="#10B981"/>
-            </svg>
-
-            <!-- Front Content Overlay -->
-            <div class="tc-card-front-content">
-                <!-- Header: Emblem & University Titles -->
-                <div class="tc-card-uni-header">
-                    <div class="tc-card-uni-emblem">TC</div>
-                    <div class="tc-card-uni-titles">
-                        <div class="tc-card-uni-name-main">TWIN CAMPUS</div>
-                        <div class="tc-card-uni-name-sub">UNIVERSITY</div>
-                        <div class="tc-card-uni-motto">Knowledge & Innovation for Digital Future</div>
-                    </div>
+            <!-- Top Header: University Crest & Name -->
+            <div class="tc-id-header">
+                <div class="tc-id-logo-emblem">
+                    <svg viewBox="0 0 36 36" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M18 3L4 9L18 15L32 9L18 3Z" fill="#2563EB"/>
+                        <path d="M8 14V22C8 27.5 12.3 32 18 33C23.7 32 28 27.5 28 22V14L18 18.5L8 14Z" fill="#101C3A"/>
+                        <circle cx="18" cy="21" r="3" fill="#10B981"/>
+                    </svg>
                 </div>
-
-                <!-- Center: Passport Photo -->
-                <div class="tc-card-photo-wrapper">
-                    @if($user->avatar_url)
-                        <img src="{{ asset($user->avatar_url) }}" alt="{{ $user->name }}" class="tc-card-avatar">
-                    @else
-                        <div class="tc-card-avatar">
-                            {{ strtoupper(substr($user->name, 0, 2)) }}
-                        </div>
-                    @endif
+                <div class="tc-id-titles">
+                    <div class="tc-id-title-main">TWIN CAMPUS</div>
+                    <div class="tc-id-title-sub">UNIVERSITY</div>
+                    <div class="tc-id-motto">Knowledge &bull; Innovation &bull; Integrity</div>
                 </div>
+            </div>
 
-                <!-- Identity: Name & Blood Group -->
-                <div>
-                    <div class="tc-card-holder-name">{{ $profile?->full_legal_name ?? $user->name }}</div>
-                    
-                    <div class="tc-card-blood-badge">
-                        Blood Group: <span>{{ $profile?->blood_group ?? 'O+' }}</span>
+            <!-- Student Photograph -->
+            <div class="tc-id-photo-area">
+                @if($user->avatar_url)
+                    <img src="{{ asset($user->avatar_url) }}" 
+                         alt="{{ $user->name }}" 
+                         class="tc-id-photo-img" 
+                         style="width: 125px; height: 150px; object-fit: cover; display: block; margin: 0 auto; border-radius: 14px; border: 3px solid #FFF;">
+                @else
+                    <div class="tc-id-photo-placeholder" style="width: 125px; height: 150px; margin: 0 auto;">
+                        {{ strtoupper(substr($user->name, 0, 2)) }}
                     </div>
+                @endif
+            </div>
 
-                    <!-- Clean Aligned Details Table -->
-                    <table class="tc-card-info-table">
+            <!-- Student Name & Blood Group -->
+            <div>
+                <div class="tc-id-name">{{ $profile?->full_legal_name ?? $user->name }}</div>
+                <div class="tc-id-blood">Blood Group: {{ $bloodGroup }}</div>
+
+                <!-- Aligned Details Table (Exact Format from Reference) -->
+                <div class="tc-id-details-box">
+                    <table class="tc-id-table">
                         @if($user->isStudent())
                             <tr>
-                                <td class="tc-card-info-label">Student ID Number</td>
-                                <td class="tc-card-info-colon">:</td>
-                                <td class="tc-card-info-val val-code">{{ $user->official_id ?? 'TC-STU-2027-0001' }}</td>
+                                <td class="tc-id-lbl">Student Id Number</td>
+                                <td class="tc-id-sep">:</td>
+                                <td class="tc-id-val tc-id-val-code">{{ $studentIdNum }}</td>
                             </tr>
                             <tr>
-                                <td class="tc-card-info-label">Semester Enrolled</td>
-                                <td class="tc-card-info-colon">:</td>
-                                <td class="tc-card-info-val">{{ $user->studentProfile?->admissionSemester?->name ?? 'Spring ' . date('Y') }}</td>
+                                <td class="tc-id-lbl">Semester Enrolled</td>
+                                <td class="tc-id-sep">:</td>
+                                <td class="tc-id-val">{{ $semesterEnrolled }}</td>
                             </tr>
                             <tr>
-                                <td class="tc-card-info-label">Valid Until</td>
-                                <td class="tc-card-info-colon">:</td>
-                                <td class="tc-card-info-val">{{ $card->expiry_date?->format('F Y') ?? 'Fall 2031' }}</td>
+                                <td class="tc-id-lbl">Valid Until</td>
+                                <td class="tc-id-sep">:</td>
+                                <td class="tc-id-val">{{ $validUntil }}</td>
                             </tr>
                             <tr>
-                                <td class="tc-card-info-label">Program</td>
-                                <td class="tc-card-info-colon">:</td>
-                                <td class="tc-card-info-val">{{ $user->studentProfile?->program?->code ?? 'CSE' }}</td>
+                                <td class="tc-id-lbl">Program</td>
+                                <td class="tc-id-sep">:</td>
+                                <td class="tc-id-val">{{ $programCode }}</td>
                             </tr>
                             <tr>
-                                <td class="tc-card-info-label">Department</td>
-                                <td class="tc-card-info-colon">:</td>
-                                <td class="tc-card-info-val">{{ $user->studentProfile?->department?->name ?? 'Computer Science' }}</td>
+                                <td class="tc-id-lbl">Department</td>
+                                <td class="tc-id-sep">:</td>
+                                <td class="tc-id-val">{{ $deptName }}</td>
                             </tr>
                         @elseif($user->isFaculty())
                             <tr>
-                                <td class="tc-card-info-label">Faculty ID Number</td>
-                                <td class="tc-card-info-colon">:</td>
-                                <td class="tc-card-info-val val-code">{{ $user->official_id ?? 'TC-TCH-2027-0001' }}</td>
+                                <td class="tc-id-lbl">Faculty Id Number</td>
+                                <td class="tc-id-sep">:</td>
+                                <td class="tc-id-val tc-id-val-code">{{ $user->official_id ?? 'TC-TCH-2027-0001' }}</td>
                             </tr>
                             <tr>
-                                <td class="tc-card-info-label">Designation</td>
-                                <td class="tc-card-info-colon">:</td>
-                                <td class="tc-card-info-val">{{ $user->facultyProfile?->designation?->title ?? 'Faculty Member' }}</td>
+                                <td class="tc-id-lbl">Designation</td>
+                                <td class="tc-id-sep">:</td>
+                                <td class="tc-id-val">{{ $user->facultyProfile?->designation?->title ?? 'Faculty Member' }}</td>
                             </tr>
                             <tr>
-                                <td class="tc-card-info-label">Department</td>
-                                <td class="tc-card-info-colon">:</td>
-                                <td class="tc-card-info-val">{{ $user->facultyProfile?->department?->name ?? 'Computer Science' }}</td>
+                                <td class="tc-id-lbl">Department</td>
+                                <td class="tc-id-sep">:</td>
+                                <td class="tc-id-val">{{ $deptName }}</td>
                             </tr>
                             <tr>
-                                <td class="tc-card-info-label">Session / Valid</td>
-                                <td class="tc-card-info-colon">:</td>
-                                <td class="tc-card-info-val">{{ $card->issue_date->format('Y') }} - {{ $card->expiry_date?->format('Y') ?? 'Indefinite' }}</td>
+                                <td class="tc-id-lbl">Valid Until</td>
+                                <td class="tc-id-sep">:</td>
+                                <td class="tc-id-val">{{ $validUntil }}</td>
                             </tr>
                         @else
                             <tr>
-                                <td class="tc-card-info-label">Employee ID Number</td>
-                                <td class="tc-card-info-colon">:</td>
-                                <td class="tc-card-info-val val-code">{{ $user->official_id ?? 'TC-ADM-2027-0001' }}</td>
+                                <td class="tc-id-lbl">Employee Id Number</td>
+                                <td class="tc-id-sep">:</td>
+                                <td class="tc-id-val tc-id-val-code">{{ $user->official_id ?? 'TC-ADM-2027-0001' }}</td>
                             </tr>
                             <tr>
-                                <td class="tc-card-info-label">Designation / Role</td>
-                                <td class="tc-card-info-colon">:</td>
-                                <td class="tc-card-info-val">{{ $user->role_name }}</td>
+                                <td class="tc-id-lbl">Designation / Role</td>
+                                <td class="tc-id-sep">:</td>
+                                <td class="tc-id-val">{{ $user->role_name }}</td>
                             </tr>
                             <tr>
-                                <td class="tc-card-info-label">Office / Branch</td>
-                                <td class="tc-card-info-colon">:</td>
-                                <td class="tc-card-info-val">Central Administration HQ</td>
+                                <td class="tc-id-lbl">Office Location</td>
+                                <td class="tc-id-sep">:</td>
+                                <td class="tc-id-val">Central Administration HQ</td>
                             </tr>
                             <tr>
-                                <td class="tc-card-info-label">Valid Thru</td>
-                                <td class="tc-card-info-colon">:</td>
-                                <td class="tc-card-info-val">{{ $card->expiry_date?->format('F Y') ?? 'Indefinite' }}</td>
+                                <td class="tc-id-lbl">Valid Thru</td>
+                                <td class="tc-id-sep">:</td>
+                                <td class="tc-id-val">{{ $validUntil }}</td>
                             </tr>
                         @endif
                     </table>
                 </div>
+            </div>
 
-                <!-- Front Footer: QR Code & Signature -->
-                <div class="tc-card-front-footer">
-                    <!-- Compact Front QR for Instant Scan -->
-                    <div class="tc-card-mini-qr" title="Scan to verify online">
-                        {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(48)->generate($verifyUrl) !!}
-                    </div>
+            <!-- Front Footer: Authorised Signature & Mini Verification QR -->
+            <div class="tc-id-front-footer">
+                <div class="tc-id-mini-qr" title="Scan to verify online">
+                    {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(42)->generate($verifyUrl) !!}
+                </div>
 
-                    <!-- Digital Authorised Signature -->
-                    <div class="tc-card-sign-box">
-                        <div class="tc-card-sign-img">T. Alam</div>
-                        <div class="tc-card-sign-line"></div>
-                        <div class="tc-card-sign-label">Authorised Signature</div>
-                    </div>
+                <div class="tc-id-sign-block">
+                    <div class="tc-id-sign-script">T. Alam</div>
+                    <div class="tc-id-sign-rule"></div>
+                    <div class="tc-id-sign-text">Authorised Signature</div>
                 </div>
             </div>
         </div>
 
-        <!-- ================= BACK SIDE ================= -->
-        <div class="tc-portrait-side tc-portrait-back">
-            <!-- Simulated Security Magnetic Stripe -->
-            <div class="tc-card-back-magstrip"></div>
+        <!-- ========================================================
+             BACK FACE (University Information, Rules & Large QR Code)
+             ======================================================== -->
+        <div class="tc-idcard-face tc-idcard-face-back">
+            <!-- Magnetic Security Stripe -->
+            <div class="tc-id-back-magstripe"></div>
 
-            <div class="tc-card-back-content">
+            <div class="tc-id-back-body">
                 <div>
-                    <div class="tc-card-back-title">
+                    <div class="tc-id-back-inst-title">
                         Twin Campus University &bull; Institutional Credential
                     </div>
 
                     <!-- Terms & Conditions -->
-                    <div class="tc-card-back-terms">
-                        <p>1. This card is the official property of Twin Campus University. It is strictly non-transferable and must be presented on demand by university authorities.</p>
-                        <p>2. The cardholder is granted full campus access, electronic library borrowing, and automated exam hall clearance.</p>
-                        <p>3. If found, please return to: <strong>Office of the Registrar, Twin Campus Central HQ</strong> or drop into any institutional post box.</p>
+                    <div class="tc-id-back-rules">
+                        <p><strong>1.</strong> This credential remains the property of Twin Campus University. It is strictly non-transferable and must be presented upon request.</p>
+                        <p><strong>2.</strong> Provides automated biometric gate access, electronic library borrowing, and semester examination clearance.</p>
+                        <p><strong>3.</strong> If found, please return to: <strong>Office of the Registrar, Twin Campus Central HQ</strong> or drop in any postal drop-box.</p>
                     </div>
 
-                    <!-- Campus Contacts & Helpline -->
-                    <div class="tc-card-back-contacts">
-                        <div><strong>Tech Campus:</strong> Plot 12, Academic Avenue, Tech Park, Dhaka - 1230</div>
-                        <div style="margin-top: 3px;"><strong>Hotline / Emergency:</strong> +880 (02) 987-6543 / 16222</div>
-                        <div style="margin-top: 3px;"><strong>Web Registry:</strong> www.twincampus.edu &bull; info@twincampus.edu</div>
+                    <!-- Campus Emergency Contacts -->
+                    <div class="tc-id-back-contacts">
+                        <div><strong>Main Campus:</strong> Plot 12, Academic Avenue, Tech Park, Dhaka</div>
+                        <div style="margin-top: 2px;"><strong>Emergency Hotline:</strong> +880 (02) 987-6543 / 16222</div>
+                        <div style="margin-top: 2px;"><strong>Web Verification:</strong> www.twincampus.edu/verify</div>
                     </div>
                 </div>
 
-                <!-- Centered Public Verification QR Box -->
-                <div class="tc-card-back-qr-box">
-                    <div style="background: #FFFFFF; display: inline-block; padding: 6px; border-radius: 8px;">
+                <!-- High-Resolution Central Verification QR Box -->
+                <div class="tc-id-back-qr-wrap">
+                    <div class="tc-id-back-qr-card">
                         {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(80)->generate($verifyUrl) !!}
                     </div>
                     <div style="font-size: 0.65rem; color: #94A3B8; margin-top: 4px;">
-                        Scan QR with smartphone to verify identity online
+                        Scan QR with smartphone camera to verify identity
                     </div>
                 </div>
 
-                <!-- Simulated Barcode Strip -->
-                <div class="tc-card-back-barcode">
-                    <div class="tc-card-barcode-lines"></div>
-                    <div class="tc-card-barcode-text">
+                <!-- Barcode with Unique Card UUID -->
+                <div class="tc-id-back-barcode-box">
+                    <div class="tc-id-barcode-lines"></div>
+                    <div class="tc-id-barcode-code">
                         {{ strtoupper(substr($card->card_uuid ?? $user->system_id, 0, 18)) }}
                     </div>
                 </div>
@@ -198,12 +624,14 @@
         </div>
     </div>
 
-    <!-- Flip Hint & Interactive Button -->
+    <!-- Interactive Flip Action Pill -->
     <div style="text-align: center; margin-top: 1rem;">
-        <button type="button" @click="isFlipped = !isFlipped" class="tc-btn tc-btn-outline tc-btn-sm" style="border-radius: 20px; padding: 0.45rem 1.25rem; font-weight: 700; gap: 0.4rem; display: inline-flex; align-items: center; box-shadow: var(--shadow-sm);">
+        <button type="button" 
+                @click="isFlipped = !isFlipped" 
+                class="tc-btn tc-btn-outline tc-btn-sm" 
+                style="border-radius: 20px; padding: 0.45rem 1.25rem; font-weight: 700; gap: 0.4rem; display: inline-flex; align-items: center; box-shadow: var(--shadow-sm); background: var(--bg-card); cursor: pointer;">
             <i data-lucide="rotate-cw" style="width: 14px; height: 14px;"></i>
-            <span x-text="isFlipped ? 'Flip to Front Side (Profile)' : 'Flip to Back Side (University Info & QR)'"></span>
+            <span x-text="isFlipped ? 'Flip to Front Side (Profile)' : 'Flip to Back Side (University Info & QR)'">Flip to Back Side (University Info & QR)</span>
         </button>
     </div>
 </div>
-

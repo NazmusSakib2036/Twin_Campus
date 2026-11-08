@@ -9,8 +9,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     
-    <!-- Twin Campus Custom Design System -->
-    <link rel="stylesheet" href="{{ asset('css/twin-campus.css') }}">
+    <!-- Twin Campus Custom Design System (Auto Cache-Busting) -->
+    <link rel="stylesheet" href="{{ asset('css/twin-campus.css') }}?v={{ file_exists(public_path('css/twin-campus.css')) ? filemtime(public_path('css/twin-campus.css')) : time() }}">
     
     <!-- Local Fast Core Libraries -->
     <script src="{{ asset('js/lucide.min.js') }}"></script>
