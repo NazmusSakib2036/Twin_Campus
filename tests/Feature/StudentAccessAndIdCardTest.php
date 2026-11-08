@@ -35,8 +35,16 @@ class StudentAccessAndIdCardTest extends TestCase
 
         $faculty = Faculty::create(['name' => 'Faculty of Engineering', 'code' => 'ENG', 'status' => 'active']);
         $dept = Department::create(['faculty_id' => $faculty->id, 'name' => 'Computer Science', 'code' => 'CSE', 'status' => 'active']);
+        $session = \App\Models\AcademicSession::create(['name' => '2026-2027', 'year' => '2027', 'status' => 'active']);
         $this->program = Program::create(['department_id' => $dept->id, 'name' => 'BSc in CSE', 'code' => 'BCSE', 'degree_level' => 'undergraduate', 'total_credits_required' => 140, 'status' => 'active']);
-        $this->semester = Semester::create(['name' => 'Spring 2027', 'code' => 'SP27', 'year' => 2027, 'is_current' => true]);
+        $this->semester = Semester::create([
+            'academic_session_id' => $session->id,
+            'name' => 'Spring 2027',
+            'term' => 'spring',
+            'start_date' => '2027-01-01',
+            'end_date' => '2027-06-30',
+            'is_current' => true
+        ]);
 
         $this->adminUser = User::create([
             'system_id' => 'USR-2027-ADM1',
