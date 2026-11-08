@@ -75,8 +75,12 @@
                 <div class="tc-id-card-content">
                     <!-- Photo -->
                     <div>
-                        <div class="tc-id-photo" style="display: flex; align-items: center; justify-content: center; font-size: 2.2rem; font-weight: 800; color: #93C5FD; background: #0E1626;">
-                            {{ strtoupper(substr($user->name, 0, 2)) }}
+                        <div class="tc-id-photo" style="display: flex; align-items: center; justify-content: center; font-size: 2.2rem; font-weight: 800; color: #93C5FD; background: #0E1626; overflow: hidden;">
+                            @if($user->avatar_url)
+                                <img src="{{ asset($user->avatar_url) }}" alt="{{ $user->name }}" style="width: 100%; height: 100%; object-fit: cover;">
+                            @else
+                                {{ strtoupper(substr($user->name, 0, 2)) }}
+                            @endif
                         </div>
                     </div>
 
