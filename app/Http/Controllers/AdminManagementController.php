@@ -130,7 +130,7 @@ class AdminManagementController extends Controller
     // 2. ADMISSION MANAGEMENT
     public function admissions()
     {
-        $admissions = Admission::with(['program', 'semester', 'approver'])->latest()->paginate(15);
+        $admissions = Admission::with(['program', 'semester', 'approver', 'enrolledUser'])->latest()->paginate(15);
         $programs = Program::all();
         $semesters = Semester::where('is_current', true)->get();
 
@@ -195,7 +195,37 @@ class AdminManagementController extends Controller
 
         $admission->update(['enrolled_user_id' => $user->id]);
 
-        return back()->with('success', "Admission approved! Created student account for {$admission->applicant_name} ({$admission->email}) with initial password 'Student@2027'.");
+        session()->flash('new_student_access', [
+            'name' => $user->name,
+            'email' => $user->email,
+            'system_id' => $user->system_id,
+            'password' => 'Student@2027',
+            'phone' => $user->phone,
+        ]);
+
+        return back()->with('success', "Admission approved! Created student account for {$admission->applicant_name} ({$admission->email}) with initial password 'Student@2027'. You can now provide these login credentials to the student.");
+    }
+
+    /**
+     * Reset / Update Password for any User (Admin access management)
+     */
+    public function resetUserPassword(Request $request, User $user)
+    {
+        $data = $request->validate([
+            'password' => ['required', 'string', 'min:6'],
+        ]);
+
+        $user->update([
+            'password' => Hash::make($data['password']),
+        ]);
+
+        return back()->with('success', "Access credentials updated for {$user->name}. Password has been set to: '{$data['password']}'")
+            ->with('updated_credentials', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'system_id' => $user->system_id,
+                'password' => $data['password'],
+            ]);
     }
 
     // 3. ACADEMIC STRUCTURE & CURRICULA
