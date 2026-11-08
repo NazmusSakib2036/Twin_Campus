@@ -146,7 +146,8 @@ class ProfileWorkflowTest extends TestCase
         );
 
         $this->assertNotNull($correction);
-        $this->assertEquals('pending', $correction->status);
+        $this->assertNull($correction->resolved_at);
+        $this->assertEquals('correction_required', $submission->fresh()->status);
 
         $this->studentUser->refresh();
         $this->assertEquals('correction_required', $this->studentUser->profile_completion_status);
