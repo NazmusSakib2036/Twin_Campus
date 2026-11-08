@@ -61,7 +61,8 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->isProfileApproved()) {
+        // Allow administrators to edit their profile anytime, or unverified/incomplete users
+        if ($user->isProfileApproved() && !$user->isAdmin()) {
             return redirect()->route('profile.index')->with('warning', 'Your profile is officially verified and locked. To request updates, contact University Administration.');
         }
 
@@ -81,7 +82,7 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->isProfileApproved()) {
+        if ($user->isProfileApproved() && !$user->isAdmin()) {
             return back()->with('error', 'Profile is locked and verified.');
         }
 
@@ -90,7 +91,9 @@ class ProfileController extends Controller
             'date_of_birth' => ['required', 'date'],
             'gender' => ['required', 'string', 'in:male,female,other'],
             'blood_group' => ['nullable', 'string', 'max:10'],
+            'national_id' => ['nullable', 'string', 'max:50'],
             'phone' => ['required', 'string', 'max:30'],
+            'emergency_contact' => ['nullable', 'string', 'max:50'],
             'present_address' => ['required', 'string'],
             'permanent_address' => ['nullable', 'string'],
         ];
@@ -102,52 +105,115 @@ class ProfileController extends Controller
                 'guardian_name' => ['required', 'string', 'max:100'],
                 'guardian_phone' => ['required', 'string', 'max:30'],
                 'guardian_relationship' => ['required', 'string', 'max:30'],
+                'student_category' => ['nullable', 'string', 'max:30'],
+                'father_name' => ['nullable', 'string', 'max:100'],
+                'mother_name' => ['nullable', 'string', 'max:100'],
+            ]);
+        } elseif ($user->account_type === 'faculty') {
+            $rules = array_merge($rules, [
+                'department_id' => ['nullable', 'exists:departments,id'],
+                'academic_qualification' => ['nullable', 'string', 'max:255'],
+                'specialization' => ['nullable', 'string', 'max:255'],
+                'experience_years' => ['nullable', 'integer', 'min:0'],
+            ]);
+        } elseif ($user->account_type === 'staff' || $user->account_type === 'admin') {
+            $rules = array_merge($rules, [
+                'department_id' => ['nullable', 'exists:departments,id'],
+                'duties_description' => ['nullable', 'string'],
             ]);
         }
 
         $data = $request->validate($rules);
 
+        // Ensure uploads directory exists
+        $uploadDir = public_path('uploads/profile_documents');
+        if (!file_exists($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
         // Handle document uploads
         $documentFiles = [];
         if ($request->hasFile('photo_document')) {
             $file = $request->file('photo_document');
-            $path = $file->store('profile_documents', 'public');
+            $filename = 'photo_' . $user->id . '_' . time() . '.' . ($file->getClientOriginalExtension() ?: 'jpg');
+            $file->move($uploadDir, $filename);
+            $webPath = 'uploads/profile_documents/' . $filename;
+
+            $data['avatar_url'] = $webPath;
+
             $documentFiles[] = [
                 'type' => 'photo',
                 'name' => 'Official Passport Photograph',
-                'path' => $path,
-                'size' => $file->getSize(),
-                'mime' => $file->getMimeType(),
+                'path' => $webPath,
+                'size' => file_exists(public_path($webPath)) ? filesize(public_path($webPath)) : 0,
+                'mime' => $file->getClientMimeType() ?: 'image/jpeg',
             ];
         }
 
         if ($request->hasFile('nid_document')) {
             $file = $request->file('nid_document');
-            $path = $file->store('profile_documents', 'public');
+            $filename = 'nid_' . $user->id . '_' . time() . '.' . ($file->getClientOriginalExtension() ?: 'pdf');
+            $file->move($uploadDir, $filename);
+            $webPath = 'uploads/profile_documents/' . $filename;
+
             $documentFiles[] = [
                 'type' => 'nid_passport',
                 'name' => 'National ID / Passport Verification',
-                'path' => $path,
-                'size' => $file->getSize(),
-                'mime' => $file->getMimeType(),
+                'path' => $webPath,
+                'size' => file_exists(public_path($webPath)) ? filesize(public_path($webPath)) : 0,
+                'mime' => $file->getClientMimeType() ?: 'application/pdf',
             ];
         }
 
         if ($request->hasFile('certificate_document')) {
             $file = $request->file('certificate_document');
-            $path = $file->store('profile_documents', 'public');
+            $filename = 'cert_' . $user->id . '_' . time() . '.' . ($file->getClientOriginalExtension() ?: 'pdf');
+            $file->move($uploadDir, $filename);
+            $webPath = 'uploads/profile_documents/' . $filename;
+
             $documentFiles[] = [
                 'type' => 'certificate',
                 'name' => 'Academic Certificate & Transcripts',
-                'path' => $path,
-                'size' => $file->getSize(),
-                'mime' => $file->getMimeType(),
+                'path' => $webPath,
+                'size' => file_exists(public_path($webPath)) ? filesize(public_path($webPath)) : 0,
+                'mime' => $file->getClientMimeType() ?: 'application/pdf',
             ];
         }
 
         try {
-            $this->profileService->submitProfile($user, $data, $documentFiles);
-            return redirect()->route('profile.index')->with('success', 'Your institutional profile has been successfully submitted for administrative verification.');
+            if ($user->isAdmin() && $user->isProfileApproved()) {
+                // Administrator updating own verified profile
+                $this->profileService->saveProfileModelData($user, $data);
+
+                // Save uploaded documents
+                foreach ($documentFiles as $doc) {
+                    \App\Models\ProfileDocument::create([
+                        'user_id' => $user->id,
+                        'profile_submission_id' => null,
+                        'document_type' => $doc['type'] ?? 'document',
+                        'document_name' => $doc['name'] ?? 'Uploaded Document',
+                        'file_path' => $doc['path'],
+                        'file_size' => $doc['size'] ?? 0,
+                        'mime_type' => $doc['mime'] ?? 'application/pdf',
+                        'verification_status' => 'verified',
+                        'verified_at' => now(),
+                        'verified_by' => $user->id,
+                    ]);
+                }
+
+                \App\Models\ProfileAuditLog::create([
+                    'user_id' => $user->id,
+                    'changed_by' => $user->id,
+                    'event' => 'updated',
+                    'reason' => 'Administrative profile details updated by administrator',
+                    'ip_address' => request()->ip(),
+                ]);
+
+                return redirect()->route('profile.index')->with('success', 'Your institutional profile details, NID, and documents have been successfully updated.');
+            } else {
+                $this->profileService->submitProfile($user, $data, $documentFiles);
+                return redirect()->route('profile.index')->with('success', 'Your institutional profile has been successfully submitted for administrative verification.');
+            }
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage())->withInput();
         }
