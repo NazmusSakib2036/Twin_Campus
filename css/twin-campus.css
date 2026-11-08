@@ -728,6 +728,362 @@ a:hover {
   display: inline-flex;
 }
 
+/* ========================================================
+   TWIN CAMPUS PORTRAIT PROFESSIONAL ID CARD (FRONT & BACK)
+   ======================================================== */
+.tc-portrait-card-container {
+  width: 350px;
+  max-width: 100%;
+  height: 570px;
+  perspective: 1200px;
+  margin: 1.5rem auto;
+  user-select: none;
+}
+
+.tc-portrait-card-inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
+  border-radius: 20px;
+}
+
+.tc-portrait-card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.tc-portrait-side {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 20px 40px -15px rgba(16, 28, 58, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+
+/* FRONT SIDE */
+.tc-portrait-front {
+  background: #FFFFFF;
+  color: #0F172A;
+  z-index: 2;
+  position: relative;
+}
+
+/* Corner Geometric Modern Angular Shapes */
+.tc-geom-tl {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 130px;
+  height: 130px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tc-geom-br {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 120px;
+  height: 120px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tc-card-front-content {
+  position: relative;
+  z-index: 2;
+  padding: 1.25rem 1.4rem;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* University Header */
+.tc-card-uni-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-left: 1.5rem;
+  margin-top: 0.25rem;
+}
+
+.tc-card-uni-emblem {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #101C3A 0%, #2563EB 100%);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 1.1rem;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+  border: 2px solid #E0E7FF;
+  flex-shrink: 0;
+}
+
+.tc-card-uni-titles {
+  line-height: 1.15;
+}
+
+.tc-card-uni-name-main {
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  color: #101C3A;
+  text-transform: uppercase;
+}
+
+.tc-card-uni-name-sub {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #2563EB;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.tc-card-uni-motto {
+  font-size: 0.6rem;
+  color: #059669;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  margin-top: 1px;
+}
+
+/* Photo Section */
+.tc-card-photo-wrapper {
+  margin: 0.85rem auto 0;
+  text-align: center;
+}
+
+.tc-card-avatar {
+  width: 115px;
+  height: 135px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.15), 0 0 0 1px #E2E8F0;
+  background: #F1F5F9;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #2563EB;
+}
+
+/* Identity Name & Blood Group */
+.tc-card-holder-name {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #0F172A;
+  text-align: center;
+  letter-spacing: -0.3px;
+  margin-top: 0.6rem;
+  line-height: 1.2;
+}
+
+.tc-card-blood-badge {
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #DC2626;
+  margin: 0.2rem 0 0.6rem;
+}
+
+/* Aligned Key-Value Table */
+.tc-card-info-table {
+  width: 100%;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #1E293B;
+  border-collapse: collapse;
+}
+
+.tc-card-info-table td {
+  padding: 2px 0;
+  vertical-align: top;
+}
+
+.tc-card-info-label {
+  font-weight: 700;
+  color: #0F172A;
+  white-space: nowrap;
+  width: 44%;
+}
+
+.tc-card-info-colon {
+  width: 4%;
+  font-weight: 700;
+  text-align: center;
+  color: #64748B;
+}
+
+.tc-card-info-val {
+  font-weight: 600;
+  color: #0F172A;
+  width: 52%;
+}
+
+.tc-card-info-val.val-code {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 800;
+  color: #2563EB;
+}
+
+/* Front Footer: QR & Signature */
+.tc-card-front-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+  padding-top: 0.4rem;
+  border-top: 1px dashed #CBD5E1;
+}
+
+.tc-card-mini-qr {
+  background: #FFFFFF;
+  padding: 3px;
+  border-radius: 6px;
+  border: 1px solid #E2E8F0;
+  display: inline-flex;
+}
+
+.tc-card-sign-box {
+  text-align: right;
+  min-width: 140px;
+}
+
+.tc-card-sign-img {
+  font-family: 'Brush Script MT', 'Great Vibes', 'Allura', cursive, sans-serif;
+  font-size: 1.6rem;
+  color: #0F172A;
+  line-height: 1;
+  transform: rotate(-3deg);
+  margin-bottom: 2px;
+  letter-spacing: 1px;
+}
+
+.tc-card-sign-line {
+  height: 1.5px;
+  background: #1E293B;
+  width: 100%;
+  margin-bottom: 3px;
+}
+
+.tc-card-sign-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #475569;
+  text-transform: capitalize;
+  letter-spacing: 0.2px;
+}
+
+/* BACK SIDE */
+.tc-portrait-back {
+  background: #0E1626;
+  color: #F8FAFC;
+  z-index: 1;
+  position: relative;
+  transform: rotateY(180deg);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tc-card-back-magstrip {
+  width: 100%;
+  height: 38px;
+  background: linear-gradient(90deg, #020617 0%, #1E293B 50%, #020617 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  margin-top: 1.25rem;
+}
+
+.tc-card-back-content {
+  padding: 1.25rem 1.4rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.tc-card-back-title {
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.5px;
+  color: #60A5FA;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.tc-card-back-terms {
+  font-size: 0.675rem;
+  color: #94A3B8;
+  line-height: 1.35;
+  margin-bottom: 0.75rem;
+}
+
+.tc-card-back-terms p {
+  margin-bottom: 0.35rem;
+}
+
+.tc-card-back-contacts {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 0.75rem;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: #CBD5E1;
+  margin-bottom: 0.75rem;
+}
+
+.tc-card-back-contacts strong {
+  color: #93C5FD;
+}
+
+.tc-card-back-qr-box {
+  text-align: center;
+  margin: 0.25rem auto 0.5rem;
+}
+
+.tc-card-back-barcode {
+  text-align: center;
+  margin-top: auto;
+  padding-top: 0.4rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.tc-card-barcode-lines {
+  height: 24px;
+  width: 80%;
+  margin: 0 auto;
+  background: repeating-linear-gradient(90deg, #FFFFFF, #FFFFFF 2px, transparent 2px, transparent 5px, #FFFFFF 5px, #FFFFFF 8px, transparent 8px, transparent 10px);
+  opacity: 0.85;
+}
+
+.tc-card-barcode-text {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.6rem;
+  color: #94A3B8;
+  letter-spacing: 2px;
+  margin-top: 2px;
+}
+
 /* Alerts & Toasts */
 .tc-alert {
   padding: 1rem 1.25rem;
