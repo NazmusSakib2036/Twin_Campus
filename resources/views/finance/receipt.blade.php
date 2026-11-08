@@ -3,132 +3,138 @@
 @section('title', 'Official Payment Receipt - ' . $payment->receipt_number)
 
 @section('content')
-<div class="space-y-6">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
+<div style="display: flex; flex-direction: column; gap: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;" class="no-print">
         <div>
-            <div class="flex items-center gap-2 text-sm" style="color: var(--text-muted);">
-                <a href="{{ route('finance.index') }}" class="hover:underline">Finance Ledger</a>
-                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                <a href="{{ route('finance.index') }}" style="color: var(--text-muted); text-decoration: none;">Finance Ledger</a>
+                <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
                 <span>Receipt {{ $payment->receipt_number }}</span>
             </div>
-            <h1 class="text-2xl font-bold mt-1" style="color: var(--text-primary);">
+            <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px; margin-top: 0.25rem;">
                 Official Fee Payment Receipt
             </h1>
-            <p class="text-sm" style="color: var(--text-secondary);">
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
                 Receipt generated and registered in the University Central Treasury.
             </p>
         </div>
-        <div class="flex items-center gap-3">
-            <button onclick="window.print()" class="btn btn-primary flex items-center gap-2 shadow-sm">
-                <i data-lucide="printer" class="w-4 h-4"></i>
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <button onclick="window.print()" class="tc-btn tc-btn-primary">
+                <i data-lucide="printer" style="width: 18px; height: 18px;"></i>
                 <span>Print Official Receipt</span>
             </button>
-            <a href="{{ route('finance.index') }}" class="btn btn-secondary flex items-center gap-2">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <a href="{{ route('finance.index') }}" class="tc-btn tc-btn-secondary">
+                <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i>
                 <span>Return to Ledger</span>
             </a>
         </div>
     </div>
 
     <!-- Printable Official Receipt Card -->
-    <div class="tc-card p-10 max-w-2xl mx-auto border-2 print:border-none print:shadow-none print:p-0" style="background: var(--bg-card); border-color: var(--border-color);">
+    <div class="tc-card" style="padding: 2.5rem; max-width: 680px; margin: 0 auto; width: 100%; border: 1px solid var(--border-subtle); background: var(--bg-card);">
         <!-- University Header -->
-        <div class="flex items-center justify-between pb-6 border-b-2" style="border-color: var(--border-color);">
-            <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background: var(--brand-primary); color: #fff;">
-                    <i data-lucide="graduation-cap" class="w-7 h-7"></i>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 1.5rem; border-bottom: 2px solid var(--border-subtle);">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <div style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--primary); color: #fff;">
+                    <i data-lucide="graduation-cap" style="width: 28px; height: 28px;"></i>
                 </div>
                 <div>
-                    <h2 class="text-lg font-black uppercase tracking-wider" style="color: var(--brand-primary);">
+                    <h2 style="font-size: 1.15rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary);">
                         TWIN CAMPUS UNIVERSITY
                     </h2>
-                    <p class="text-2xs font-semibold uppercase tracking-wider text-muted">
+                    <p style="font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">
                         Central Treasury & Accounts Department
                     </p>
                 </div>
             </div>
-            <div class="text-right">
-                <span class="inline-block px-3 py-1 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold text-xs uppercase tracking-wider">
+            <div>
+                <span class="tc-badge tc-badge-success" style="font-size: 0.8rem; font-weight: 700; padding: 0.35rem 0.75rem;">
                     PAID / RECEIVED
                 </span>
             </div>
         </div>
 
         <!-- Receipt Details Grid -->
-        <div class="grid grid-cols-2 gap-4 my-6 p-4 rounded-xl text-xs" style="background: var(--bg-hover); border: 1px solid var(--border-color);">
+        <div class="tc-grid tc-grid-2" style="margin: 1.5rem 0; padding: 1.25rem; border-radius: 10px; background: var(--bg-hover); border: 1px solid var(--border-subtle); font-size: 0.8rem;">
             <div>
-                <span class="text-muted block">Receipt Number:</span>
-                <strong class="font-mono text-sm text-primary">{{ $payment->receipt_number }}</strong>
+                <span style="color: var(--text-muted); display: block;">Receipt Number:</span>
+                <strong style="font-size: 0.95rem; color: var(--primary); font-family: monospace; display: block; margin-top: 0.2rem;">{{ $payment->receipt_number }}</strong>
             </div>
             <div>
-                <span class="text-muted block">Transaction Date:</span>
-                <strong class="text-primary">{{ \Carbon\Carbon::parse($payment->paid_at ?? $payment->created_at)->format('M d, Y h:i A') }}</strong>
+                <span style="color: var(--text-muted); display: block;">Payment Timestamp:</span>
+                <strong style="color: var(--text-main); display: block; margin-top: 0.2rem;">{{ \Carbon\Carbon::parse($payment->paid_at ?? $payment->created_at)->format('M d, Y h:i A') }}</strong>
             </div>
             <div>
-                <span class="text-muted block">Student Legal Name:</span>
-                <strong class="text-primary">{{ $payment->student?->name }}</strong>
+                <span style="color: var(--text-muted); display: block;">Student / Payer:</span>
+                <strong style="color: var(--text-main); display: block; margin-top: 0.2rem;">{{ $payment->invoice?->student?->name }}</strong>
             </div>
             <div>
-                <span class="text-muted block">Official University ID:</span>
-                <strong class="font-mono text-primary">{{ $payment->student?->official_id ?? $payment->student?->system_id }}</strong>
+                <span style="color: var(--text-muted); display: block;">Student Official ID:</span>
+                <strong style="color: var(--text-main); font-family: monospace; display: block; margin-top: 0.2rem;">{{ $payment->invoice?->student?->official_id ?? $payment->invoice?->student?->system_id }}</strong>
             </div>
             <div>
-                <span class="text-muted block">Invoice Associated:</span>
-                <strong class="font-mono text-primary">{{ $payment->invoice?->invoice_number }}</strong>
+                <span style="color: var(--text-muted); display: block;">Associated Invoice:</span>
+                <strong style="color: var(--text-main); font-family: monospace; display: block; margin-top: 0.2rem;">{{ $payment->invoice?->invoice_number }}</strong>
             </div>
             <div>
-                <span class="text-muted block">Academic Term:</span>
-                <strong class="text-primary">{{ $payment->invoice?->semester?->name ?? 'Current' }}</strong>
-            </div>
-            <div>
-                <span class="text-muted block">Payment Gateway / Method:</span>
-                <strong class="text-primary uppercase">{{ $payment->payment_method }}</strong>
-            </div>
-            <div>
-                <span class="text-muted block">Reference / Slip No:</span>
-                <strong class="font-mono text-primary">{{ $payment->transaction_reference ?? 'DIRECT-SETTLEMENT' }}</strong>
+                <span style="color: var(--text-muted); display: block;">Payment Channel:</span>
+                <strong style="color: var(--text-main); text-transform: uppercase; display: block; margin-top: 0.2rem;">{{ $payment->payment_method }} (Online)</strong>
             </div>
         </div>
 
-        <!-- Amount Box -->
-        <div class="p-6 rounded-2xl text-center my-6 border" style="background: rgba(37, 99, 235, 0.04); border-color: rgba(37, 99, 235, 0.2);">
-            <span class="text-xs font-bold uppercase tracking-wider text-muted">Amount Received in Full</span>
-            <div class="text-3xl font-black font-mono mt-1" style="color: var(--brand-primary);">
-                BDT {{ number_format($payment->amount, 2) }}
+        <!-- Transaction Table -->
+        <div style="margin-bottom: 1.5rem;">
+            <div class="tc-table-responsive">
+                <table class="tc-table">
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th>Reference / Slip</th>
+                            <th style="text-align: right;">Amount Paid</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <div style="font-weight: 600; color: var(--text-main);">Tuition & Institutional Fee Clearance</div>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">{{ $payment->invoice?->semester?->name ?? 'Current Academic Semester' }}</div>
+                            </td>
+                            <td style="font-family: monospace; font-size: 0.8rem; color: var(--text-muted);">{{ $payment->transaction_reference ?? 'N/A' }}</td>
+                            <td style="text-align: right; font-family: monospace; font-weight: 800; font-size: 1rem; color: var(--accent-success);">
+                                BDT {{ number_format($payment->amount, 2) }}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
-            <p class="text-xs text-muted mt-1 italic">
-                Authorized electronic transaction. Non-refundable except by university senate policy.
-            </p>
         </div>
 
-        <!-- Footer Verification & QR -->
-        <div class="pt-6 border-t flex items-center justify-between" style="border-color: var(--border-color);">
-            <div class="text-left text-xs text-muted">
-                <p class="font-semibold text-primary">Accounts & Finance Directorate</p>
-                <p class="text-2xs">Digitally verified through Twin Campus Core Treasury.</p>
-                <p class="font-mono text-2xs mt-1">Hash: {{ substr(md5($payment->receipt_number . $payment->created_at), 0, 16) }}</p>
+        <!-- Amount in Words -->
+        <div style="padding: 1rem; border-radius: 8px; background: var(--bg-hover); border: 1px solid var(--border-subtle); margin-bottom: 2rem; font-size: 0.8rem;">
+            <span style="color: var(--text-muted);">Amount in Words:</span>
+            <span style="font-weight: 700; color: var(--text-main); margin-left: 0.25rem;">
+                Bangladeshi Taka {{ number_format($payment->amount, 2) }} Only
+            </span>
+        </div>
+
+        <!-- Treasury Footer Signature -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; padding-top: 1.5rem; border-top: 2px solid var(--border-subtle);">
+            <div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; font-family: monospace; color: var(--accent-success); margin-bottom: 0.25rem;">
+                    <i data-lucide="shield-check" style="width: 16px; height: 16px;"></i>
+                    <span>DIGITALLY VERIFIED TREASURY RECEIPT</span>
+                </div>
+                <p style="font-size: 0.7rem; color: var(--text-muted);">
+                    Generated by Twin Campus Automated Central Finance Engine
+                </p>
             </div>
-            <div class="p-2 bg-white rounded-lg border shadow-sm">
-                {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(64)->generate(route('finance.receipt', $payment)) !!}
+
+            <div style="text-align: center;">
+                <div style="width: 140px; border-bottom: 1px solid var(--text-muted); margin-bottom: 0.25rem;"></div>
+                <p style="font-size: 0.75rem; font-weight: 700; color: var(--text-main);">Treasurer / Accounts Officer</p>
+                <p style="font-size: 0.7rem; color: var(--text-muted);">Twin Campus Central Accounts</p>
             </div>
         </div>
     </div>
 </div>
-
-<style>
-@media print {
-    .no-print, header, aside, .sidebar, .topbar {
-        display: none !important;
-    }
-    body {
-        background: #fff !important;
-        color: #000 !important;
-    }
-    .tc-card {
-        border: none !important;
-        box-shadow: none !important;
-    }
-}
-</style>
 @endsection
-
