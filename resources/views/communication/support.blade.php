@@ -40,7 +40,7 @@
                     <span>Submit Helpdesk Ticket</span>
                 </h2>
 
-                <form action="{{ route('support.tickets.store') }}" method="POST" class="space-y-4">
+                <form action="{{ route('support.ticket') }}" method="POST" class="space-y-4">
                     @csrf
                     <div>
                         <label class="form-label">Category</label>
@@ -143,7 +143,7 @@
                     Grievances are directed strictly to the university ombudsman committee for confidential dispute resolution.
                 </p>
 
-                <form action="{{ route('support.grievances.store') }}" method="POST" class="space-y-4">
+                <form action="{{ route('support.grievance') }}" method="POST" class="space-y-4">
                     @csrf
                     <div>
                         <label class="form-label">Category</label>
