@@ -139,7 +139,7 @@
                                     $firstSection = \App\Models\Section::where('course_id', $course->id)->first();
                                 @endphp
                                 @if($firstSection)
-                                    <form action="{{ route('academic.register-course') }}" method="POST" class="w-full">
+                                    <form action="{{ route('courses.register') }}" method="POST" class="w-full">
                                         @csrf
                                         <input type="hidden" name="course_id" value="{{ $course->id }}">
                                         <input type="hidden" name="section_id" value="{{ $firstSection->id }}">
