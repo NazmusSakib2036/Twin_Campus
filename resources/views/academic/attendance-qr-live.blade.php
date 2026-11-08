@@ -7,7 +7,7 @@
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
             <div class="flex items-center gap-2 text-sm" style="color: var(--text-muted);">
-                <a href="{{ route('academic.attendance') }}" class="hover:underline">Attendance Portal</a>
+                <a href="{{ route('attendance.index') }}" class="hover:underline">Attendance Portal</a>
                 <i data-lucide="chevron-right" class="w-4 h-4"></i>
                 <span>Live Session Projector</span>
             </div>
@@ -23,7 +23,7 @@
                 <i data-lucide="maximize" class="w-4 h-4"></i>
                 <span>Fullscreen Display</span>
             </button>
-            <a href="{{ route('academic.attendance') }}" class="btn btn-secondary flex items-center gap-2">
+            <a href="{{ route('attendance.index') }}" class="btn btn-secondary flex items-center gap-2">
                 <i data-lucide="x-circle" class="w-4 h-4"></i>
                 <span>Close Session</span>
             </a>
