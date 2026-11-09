@@ -333,7 +333,7 @@
 }
 
 /* =========================================================
-   BACK FACE (Top Gap, QR above Address as Requested)
+   BACK FACE (Notice above QR, QR above Address - Matched to media_1794252597322_bd3d467d)
    ========================================================= */
 .tc-idcard-face-back {
     color: #0F172A;
@@ -368,12 +368,25 @@
     text-transform: uppercase;
 }
 
-/* Verification QR Code in Upper Section (Swapped above Address) */
+/* Short One-Line Notice in Upper Section (Right below Header Divider as marked in media_1794252597322_bd3d467d) */
+.tc-id-back-notice {
+    position: relative;
+    z-index: 2;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: #101C3A;
+    text-align: center;
+    letter-spacing: 0.3px;
+    margin: 12px 0 6px;
+    text-transform: uppercase;
+}
+
+/* Verification QR Code in Middle Section (Directly below Notice as marked in media_1794252597322_bd3d467d) */
 .tc-id-back-qr-wrap {
     position: relative;
     z-index: 2;
     text-align: center;
-    margin: 12px 0 6px;
+    margin: 6px 0 10px;
 }
 
 .tc-id-back-qr-card {
@@ -393,20 +406,7 @@
     margin-top: 4px;
 }
 
-/* Short One-Line Notice */
-.tc-id-back-notice {
-    position: relative;
-    z-index: 2;
-    font-size: 0.76rem;
-    font-weight: 800;
-    color: #101C3A;
-    text-align: center;
-    letter-spacing: 0.2px;
-    margin: 8px 0 4px;
-    text-transform: uppercase;
-}
-
-/* Address Box in Lower Section (Swapped below QR) */
+/* Address Box in Lower Section (Directly below QR code) */
 .tc-id-back-contacts {
     position: relative;
     z-index: 2;
@@ -607,7 +607,7 @@
         </div>
 
         <!-- ========================================================
-             BACK FACE (Prominent Top Gap, QR above Address)
+             BACK FACE (Notice first, then QR code, then Address - Matched to media_1794252597322_bd3d467d)
              ======================================================== -->
         <div class="tc-idcard-face tc-idcard-face-back">
             <!-- Top & Bottom Institutional Accent Lines -->
@@ -642,7 +642,12 @@
                 <div class="tc-id-back-badge">Official Credential</div>
             </div>
 
-            <!-- Central Verification QR Code (Positioned above Address as marked in media_1794251585663_f46440cb) -->
+            <!-- Clean One-Line Return Notice (Positioned at the upper red box location right below header) -->
+            <div class="tc-id-back-notice">
+                If Lost Return to the Address Below
+            </div>
+
+            <!-- Central Verification QR Code (Positioned at the middle red box location directly below notice) -->
             <div class="tc-id-back-qr-wrap">
                 <div class="tc-id-back-qr-card">
                     {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(74)->generate($verifyUrl) !!}
@@ -652,12 +657,7 @@
                 </div>
             </div>
 
-            <!-- Clean One-Line Return Notice -->
-            <div class="tc-id-back-notice">
-                If Lost Return to the Address Below
-            </div>
-
-            <!-- Campus Emergency Contacts Box (Positioned below QR as marked in media_1794251585663_f46440cb) -->
+            <!-- Campus Emergency Contacts Box (Positioned directly below the QR code) -->
             <div class="tc-id-back-contacts">
                 <div><strong>Main Campus:</strong> Plot 12, Academic Avenue, Tech Park, Dhaka - 1230</div>
                 <div style="margin-top: 3px;"><strong>Emergency Hotline:</strong> +880 (02) 987-6543 / 16222</div>

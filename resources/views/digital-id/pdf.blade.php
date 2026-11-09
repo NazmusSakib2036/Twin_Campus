@@ -90,7 +90,7 @@
             font-weight: bold;
             margin-top: 1.5pt;
         }
-        /* Photo Box: Clean Rounded Rectangle as in media_1794251712219_2c1c0b17 */
+        /* Photo Box: Clean Rounded Rectangle */
         .photo-box {
             width: 70pt;
             height: 84pt;
@@ -193,16 +193,6 @@
             padding-bottom: 6pt;
             margin-bottom: 8pt;
         }
-        .back-qr {
-            text-align: center;
-            margin: 6pt 0 4pt;
-        }
-        .back-qr-inner {
-            background: #FFFFFF;
-            border: 0.5pt solid #CBD5E1;
-            padding: 3pt;
-            display: inline-block;
-        }
         .back-notice {
             font-size: 6.8pt;
             font-weight: bold;
@@ -211,6 +201,16 @@
             text-transform: uppercase;
             letter-spacing: 0.3pt;
             margin: 6pt 0 4pt;
+        }
+        .back-qr {
+            text-align: center;
+            margin: 4pt 0 6pt;
+        }
+        .back-qr-inner {
+            background: #FFFFFF;
+            border: 0.5pt solid #CBD5E1;
+            padding: 3pt;
+            display: inline-block;
         }
         .back-contacts {
             background: #F8FAFC;
@@ -390,7 +390,7 @@
         </div>
     </div>
 
-    <!-- BACK PAGE (Prominent Top Gap, QR above Address) -->
+    <!-- BACK PAGE (Notice first, then QR code, then Address) -->
     <div class="page page-back">
         <div class="accent-top"></div>
         <div class="accent-bottom"></div>
@@ -410,7 +410,12 @@
                 </tr>
             </table>
 
-            <!-- Central Verification QR Code (Positioned above Address as requested) -->
+            <!-- Short One-Line Notice in Upper Section -->
+            <div class="back-notice">
+                If Lost Return to the Address Below
+            </div>
+
+            <!-- Central Verification QR Code in Middle Section -->
             <div class="back-qr">
                 <div class="back-qr-inner">
                     <img src="data:image/svg+xml;base64,{{ $qrLargeSvgData }}" width="60" height="60" />
@@ -420,12 +425,7 @@
                 </div>
             </div>
 
-            <!-- Short One-Line Notice -->
-            <div class="back-notice">
-                If Lost Return to the Address Below
-            </div>
-
-            <!-- Campus Emergency Contacts Box (Positioned below QR as requested) -->
+            <!-- Campus Emergency Contacts Box in Lower Section -->
             <div class="back-contacts">
                 <div><strong>Main Campus:</strong> Plot 12, Academic Avenue, Tech Park, Dhaka - 1230</div>
                 <div style="margin-top: 2pt;"><strong>Emergency Hotline:</strong> +880 (02) 987-6543 / 16222</div>
