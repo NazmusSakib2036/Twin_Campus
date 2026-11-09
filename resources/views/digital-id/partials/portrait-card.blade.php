@@ -24,8 +24,8 @@
     position: relative;
     transform-style: preserve-3d;
     transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
-    border-radius: 18px;
-    box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.08);
+    border-radius: 16px;
+    box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.08);
     user-select: none;
     margin: 0 auto;
 }
@@ -40,80 +40,87 @@
     left: 0;
     width: 100%;
     height: 100%;
-    border-radius: 18px;
+    border-radius: 16px;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
     overflow: hidden;
     box-sizing: border-box;
+    background: #FFFFFF;
 }
 
-/* FRONT FACE (White/Light modern canvas matching user reference) */
+/* Subtle Low-Opacity Central Seal Watermark (Both Front & Back) */
+.tc-idcard-watermark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 230px;
+    height: 230px;
+    opacity: 0.045;
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Subtle Top & Bottom Institutional Accent Bands (Shared on Both Sides) */
+.tc-id-accent-top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, #101C3A 0%, #2563EB 60%, #10B981 100%);
+    z-index: 5;
+}
+
+.tc-id-accent-bottom {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #10B981 0%, #2563EB 40%, #101C3A 100%);
+    z-index: 5;
+}
+
+/* =========================================================
+   FRONT FACE (Simple, Clean, Prestigious Light Institutional Theme)
+   ========================================================= */
 .tc-idcard-face-front {
-    background: #FFFFFF;
     color: #0F172A;
     z-index: 2;
     transform: rotateY(0deg);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 18px 20px 16px;
-    box-shadow: inset 0 0 60px rgba(241, 245, 249, 0.6);
+    padding: 14px 18px 12px;
 }
 
-/* Subtle Geometric Facets / Prism Watermark Background */
-.tc-idcard-watermark {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0.04;
-    pointer-events: none;
-    background-image: radial-gradient(#101C3A 1px, transparent 1px);
-    background-size: 16px 16px;
-    z-index: 0;
-}
-
-/* TOP-LEFT CORNER ANGULAR GEOMETRIC ACCENT (Reference match) */
-.tc-corner-geom-top {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 140px;
-    height: 140px;
-    pointer-events: none;
-    z-index: 1;
-}
-
-/* BOTTOM-RIGHT CORNER ANGULAR GEOMETRIC ACCENT (Reference match) */
-.tc-corner-geom-bottom {
-    position: absolute;
-    bottom: 0;
-    right: 0;
-    width: 130px;
-    height: 130px;
-    pointer-events: none;
-    z-index: 1;
-}
-
-/* FRONT HEADER */
-.tc-id-header {
+/* Header: Logo + Title + Top-Right Micro QR */
+.tc-id-front-header {
     position: relative;
     z-index: 2;
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-top: 4px;
-    padding-left: 18px; /* space cleared by corner ribbon */
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1.5px solid #E2E8F0;
+    margin-top: 2px;
+}
+
+.tc-id-brand-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .tc-id-logo-emblem {
-    width: 48px;
-    height: 48px;
+    width: 42px;
+    height: 42px;
     border-radius: 50%;
     background: #FFFFFF;
     border: 2px solid #2563EB;
-    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -125,7 +132,7 @@
 }
 
 .tc-id-title-main {
-    font-size: 1.15rem;
+    font-size: 1.05rem;
     font-weight: 900;
     letter-spacing: -0.3px;
     color: #101C3A;
@@ -133,7 +140,7 @@
 }
 
 .tc-id-title-sub {
-    font-size: 1.05rem;
+    font-size: 0.95rem;
     font-weight: 800;
     letter-spacing: 0.5px;
     color: #2563EB;
@@ -141,43 +148,68 @@
 }
 
 .tc-id-motto {
-    font-size: 0.62rem;
+    font-size: 0.58rem;
     font-weight: 600;
     color: #059669;
     letter-spacing: 0.2px;
     margin-top: 2px;
 }
 
-/* PHOTO SECTION */
+/* Top-Right Micro QR Code */
+.tc-id-top-qr-box {
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.tc-id-top-qr-inner {
+    background: #FFFFFF;
+    padding: 3px;
+    border-radius: 6px;
+    border: 1px solid #CBD5E1;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    display: inline-block;
+    line-height: 0;
+}
+
+.tc-id-top-qr-label {
+    font-size: 0.52rem;
+    font-weight: 800;
+    color: #64748B;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-top: 2px;
+}
+
+/* Photo Section */
 .tc-id-photo-area {
     position: relative;
     z-index: 2;
     text-align: center;
-    margin: 8px auto 0;
+    margin: 6px auto 0;
 }
 
 .tc-id-photo-img {
-    width: 125px;
-    height: 150px;
-    border-radius: 14px;
+    width: 112px;
+    height: 135px;
+    border-radius: 10px;
     object-fit: cover;
     object-position: top center;
     border: 3px solid #FFFFFF;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.08);
     display: block;
     margin: 0 auto;
-    background: #F1F5F9;
+    background: #F8FAFC;
 }
 
 .tc-id-photo-placeholder {
-    width: 125px;
-    height: 150px;
-    border-radius: 14px;
+    width: 112px;
+    height: 135px;
+    border-radius: 10px;
     border: 3px solid #FFFFFF;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.08);
     background: linear-gradient(135deg, #2563EB, #101C3A);
     color: #FFFFFF;
-    font-size: 2.2rem;
+    font-size: 2rem;
     font-weight: 800;
     display: flex;
     align-items: center;
@@ -185,16 +217,16 @@
     margin: 0 auto;
 }
 
-/* STUDENT NAME & BLOOD GROUP */
+/* Name & Blood Group */
 .tc-id-name {
     position: relative;
     z-index: 2;
     text-align: center;
-    font-size: 1.25rem;
+    font-size: 1.18rem;
     font-weight: 800;
     color: #0F172A;
     letter-spacing: -0.2px;
-    margin-top: 8px;
+    margin-top: 6px;
     line-height: 1.2;
 }
 
@@ -202,24 +234,24 @@
     position: relative;
     z-index: 2;
     text-align: center;
-    font-size: 0.95rem;
+    font-size: 0.88rem;
     font-weight: 800;
     color: #0F172A;
-    margin: 3px 0 8px;
+    margin: 2px 0 6px;
 }
 
-/* DETAILS TABLE */
+/* Details Table */
 .tc-id-details-box {
     position: relative;
     z-index: 2;
-    width: 90%;
+    width: 94%;
     margin: 0 auto;
 }
 
 .tc-id-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     line-height: 1.45;
 }
 
@@ -254,164 +286,170 @@
     color: #101C3A;
 }
 
-/* FOOTER: SIGNATURE & MINI QR */
-.tc-id-front-footer {
+/* Front Footer: Authorised Signature Centered in the Middle at Bottom */
+.tc-id-front-footer-centered {
     position: relative;
     z-index: 2;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    margin-top: 6px;
-    padding-top: 4px;
-}
-
-.tc-id-mini-qr {
-    background: #FFFFFF;
-    padding: 3px;
-    border-radius: 6px;
-    border: 1px solid #E2E8F0;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-    display: inline-block;
-}
-
-.tc-id-sign-block {
     text-align: center;
-    width: 135px;
-    margin-left: auto;
+    margin: 4px auto 0 auto;
+    width: 100%;
 }
 
-.tc-id-sign-script {
-    font-family: 'Brush Script MT', 'Dancing Script', 'Caveat', cursive;
-    font-size: 1.4rem;
-    font-weight: 700;
-    color: #101C3A;
-    line-height: 1;
-    transform: rotate(-3deg);
-    margin-bottom: 2px;
+.tc-id-sign-img {
+    height: 36px;
+    width: auto;
+    max-width: 140px;
+    display: block;
+    margin: 0 auto;
+    mix-blend-mode: multiply;
 }
 
 .tc-id-sign-rule {
     height: 1.5px;
-    background: #101C3A;
-    width: 100%;
-    margin: 0 auto 3px;
+    background: #0F172A;
+    width: 140px;
+    margin: 2px auto 3px auto;
 }
 
 .tc-id-sign-text {
     font-size: 0.68rem;
-    font-weight: 700;
+    font-weight: 800;
     color: #334155;
-    letter-spacing: 0.2px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
 }
 
 /* =========================================================
-   BACK FACE (Rich Institutional Slate/Navy Theme)
+   BACK FACE (Matching Clean Light Institutional Theme)
    ========================================================= */
 .tc-idcard-face-back {
-    background: #0E1626;
-    color: #F8FAFC;
+    color: #0F172A;
     transform: rotateY(180deg);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 0;
+    padding: 14px 18px 12px;
 }
 
-.tc-id-back-magstripe {
-    width: 100%;
-    height: 42px;
-    background: linear-gradient(90deg, #020617 0%, #1E293B 50%, #020617 100%);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    margin-top: 18px;
-}
-
-.tc-id-back-body {
-    padding: 14px 20px 18px;
+.tc-id-back-header {
+    position: relative;
+    z-index: 2;
     display: flex;
-    flex-direction: column;
+    align-items: center;
     justify-content: space-between;
-    flex: 1;
+    padding-bottom: 8px;
+    border-bottom: 1.5px solid #E2E8F0;
+    margin-top: 2px;
 }
 
-.tc-id-back-inst-title {
-    font-size: 0.72rem;
+.tc-id-back-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 6px;
+    font-size: 0.62rem;
     font-weight: 800;
-    text-transform: uppercase;
+    color: #2563EB;
     letter-spacing: 0.5px;
-    color: #60A5FA;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-    padding-bottom: 5px;
-    margin-bottom: 8px;
+    text-transform: uppercase;
 }
 
 .tc-id-back-rules {
-    font-size: 0.64rem;
+    position: relative;
+    z-index: 2;
+    font-size: 0.68rem;
     line-height: 1.45;
-    color: #CBD5E1;
+    color: #334155;
+    margin-top: 6px;
 }
 
 .tc-id-back-rules p {
-    margin-bottom: 5px;
+    margin-bottom: 4px;
+}
+
+.tc-id-back-rules strong {
+    color: #0F172A;
 }
 
 .tc-id-back-contacts {
-    font-size: 0.63rem;
+    position: relative;
+    z-index: 2;
+    font-size: 0.65rem;
     line-height: 1.4;
-    color: #94A3B8;
-    background: rgba(255, 255, 255, 0.04);
-    padding: 8px 10px;
+    color: #475569;
+    background: #F8FAFC;
+    padding: 7px 10px;
     border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    margin: 8px 0;
+    border: 1px solid #E2E8F0;
+    margin: 6px 0;
+}
+
+.tc-id-back-contacts strong {
+    color: #101C3A;
 }
 
 .tc-id-back-qr-wrap {
+    position: relative;
+    z-index: 2;
     text-align: center;
-    margin: 6px 0;
+    margin: 4px 0;
 }
 
 .tc-id-back-qr-card {
     background: #FFFFFF;
     display: inline-block;
-    padding: 7px;
-    border-radius: 10px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+    padding: 6px;
+    border-radius: 8px;
+    border: 1px solid #CBD5E1;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+    line-height: 0;
+}
+
+.tc-id-back-qr-caption {
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: #64748B;
+    margin-top: 3px;
 }
 
 .tc-id-back-barcode-box {
+    position: relative;
+    z-index: 2;
     text-align: center;
-    padding-top: 6px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding-top: 5px;
+    border-top: 1px solid #E2E8F0;
 }
 
 .tc-id-barcode-lines {
-    height: 22px;
-    width: 80%;
+    height: 20px;
+    width: 78%;
     margin: 0 auto;
     background: repeating-linear-gradient(
         90deg,
-        #FFFFFF 0px,
-        #FFFFFF 2px,
+        #0F172A 0px,
+        #0F172A 2px,
         transparent 2px,
         transparent 4px,
-        #FFFFFF 4px,
-        #FFFFFF 7px,
+        #0F172A 4px,
+        #0F172A 7px,
         transparent 7px,
         transparent 9px,
-        #FFFFFF 9px,
-        #FFFFFF 10px,
+        #0F172A 9px,
+        #0F172A 10px,
         transparent 10px,
         transparent 13px
     );
-    opacity: 0.9;
+    opacity: 0.85;
 }
 
 .tc-id-barcode-code {
     font-family: monospace;
     font-size: 0.65rem;
+    font-weight: 700;
     letter-spacing: 2px;
-    color: #94A3B8;
-    margin-top: 3px;
+    color: #475569;
+    margin-top: 2px;
 }
 </style>
 
@@ -424,45 +462,45 @@
          title="Click card to flip between Front and Back">
         
         <!-- ========================================================
-             FRONT FACE (Matched to User's Reference Physical ID Card)
+             FRONT FACE (Simple, Clean, Light-Themed Institutional ID)
              ======================================================== -->
         <div class="tc-idcard-face tc-idcard-face-front">
-            <!-- Subtle Watermark Texture -->
-            <div class="tc-idcard-watermark"></div>
+            <!-- Top & Bottom Institutional Accent Lines -->
+            <div class="tc-id-accent-top"></div>
+            <div class="tc-id-accent-bottom"></div>
 
-            <!-- TOP-LEFT CORNER ANGULAR GEOMETRIC ACCENTS (Navy & Emerald Green Ribbons) -->
-            <svg class="tc-corner-geom-top" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 140px; height: 140px; position: absolute; top: 0; left: 0;">
-                <!-- Main Navy Diagonal Triangle -->
-                <polygon points="0,0 140,0 0,95" fill="#101C3A"/>
-                <!-- Royal Blue Middle Accent -->
-                <polygon points="0,80 115,0 85,0 0,60" fill="#2563EB"/>
-                <!-- Emerald Green Diagonal Ribbon (Reference Match) -->
-                <polygon points="0,105 75,0 52,0 0,82" fill="#10B981"/>
+            <!-- Low-Opacity University Crest Watermark -->
+            <svg class="tc-idcard-watermark" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="46" stroke="#101C3A" stroke-width="2" stroke-dasharray="3 3"/>
+                <circle cx="50" cy="50" r="40" stroke="#101C3A" stroke-width="1.5"/>
+                <path d="M50 20L25 32L50 44L75 32L50 20Z" fill="#101C3A"/>
+                <path d="M32 40V56C32 65 40 73 50 75C60 73 68 65 68 56V40L50 48L32 40Z" fill="#101C3A"/>
+                <circle cx="50" cy="58" r="5" fill="#101C3A"/>
             </svg>
 
-            <!-- BOTTOM-RIGHT CORNER ANGULAR GEOMETRIC ACCENTS -->
-            <svg class="tc-corner-geom-bottom" viewBox="0 0 130 130" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 130px; height: 130px; position: absolute; bottom: 0; right: 0;">
-                <!-- Navy Base Triangle -->
-                <polygon points="130,130 0,130 130,40" fill="#101C3A"/>
-                <!-- Royal Blue Middle Ribbon -->
-                <polygon points="130,55 18,130 45,130 130,75" fill="#2563EB"/>
-                <!-- Emerald Green Accent Ribbon -->
-                <polygon points="130,30 0,112 0,122 130,45" fill="#10B981"/>
-            </svg>
-
-            <!-- Top Header: University Crest & Name -->
-            <div class="tc-id-header">
-                <div class="tc-id-logo-emblem">
-                    <svg viewBox="0 0 36 36" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M18 3L4 9L18 15L32 9L18 3Z" fill="#2563EB"/>
-                        <path d="M8 14V22C8 27.5 12.3 32 18 33C23.7 32 28 27.5 28 22V14L18 18.5L8 14Z" fill="#101C3A"/>
-                        <circle cx="18" cy="21" r="3" fill="#10B981"/>
-                    </svg>
+            <!-- Front Header: Logo + Title + Top-Right Micro QR -->
+            <div class="tc-id-front-header">
+                <div class="tc-id-brand-group">
+                    <div class="tc-id-logo-emblem">
+                        <svg viewBox="0 0 36 36" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M18 3L4 9L18 15L32 9L18 3Z" fill="#2563EB"/>
+                            <path d="M8 14V22C8 27.5 12.3 32 18 33C23.7 32 28 27.5 28 22V14L18 18.5L8 14Z" fill="#101C3A"/>
+                            <circle cx="18" cy="21" r="3" fill="#10B981"/>
+                        </svg>
+                    </div>
+                    <div class="tc-id-titles">
+                        <div class="tc-id-title-main">TWIN CAMPUS</div>
+                        <div class="tc-id-title-sub">UNIVERSITY</div>
+                        <div class="tc-id-motto">Knowledge &bull; Innovation &bull; Integrity</div>
+                    </div>
                 </div>
-                <div class="tc-id-titles">
-                    <div class="tc-id-title-main">TWIN CAMPUS</div>
-                    <div class="tc-id-title-sub">UNIVERSITY</div>
-                    <div class="tc-id-motto">Knowledge &bull; Innovation &bull; Integrity</div>
+
+                <!-- Small Verification QR Code in Top-Right Position -->
+                <div class="tc-id-top-qr-box" title="Scan to verify online">
+                    <div class="tc-id-top-qr-inner">
+                        {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(38)->generate($verifyUrl) !!}
+                    </div>
+                    <div class="tc-id-top-qr-label">VERIFY</div>
                 </div>
             </div>
 
@@ -471,10 +509,9 @@
                 @if($user->avatar_url)
                     <img src="{{ asset($user->avatar_url) }}" 
                          alt="{{ $user->name }}" 
-                         class="tc-id-photo-img" 
-                         style="width: 125px; height: 150px; object-fit: cover; display: block; margin: 0 auto; border-radius: 14px; border: 3px solid #FFF;">
+                         class="tc-id-photo-img">
                 @else
-                    <div class="tc-id-photo-placeholder" style="width: 125px; height: 150px; margin: 0 auto;">
+                    <div class="tc-id-photo-placeholder">
                         {{ strtoupper(substr($user->name, 0, 2)) }}
                     </div>
                 @endif
@@ -485,7 +522,7 @@
                 <div class="tc-id-name">{{ $profile?->full_legal_name ?? $user->name }}</div>
                 <div class="tc-id-blood">Blood Group: {{ $bloodGroup }}</div>
 
-                <!-- Aligned Details Table (Exact Format from Reference) -->
+                <!-- Aligned Details Table -->
                 <div class="tc-id-details-box">
                     <table class="tc-id-table">
                         @if($user->isStudent())
@@ -561,64 +598,81 @@
                 </div>
             </div>
 
-            <!-- Front Footer: Authorised Signature & Mini Verification QR -->
-            <div class="tc-id-front-footer">
-                <div class="tc-id-mini-qr" title="Scan to verify online">
-                    {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(42)->generate($verifyUrl) !!}
-                </div>
-
-                <div class="tc-id-sign-block">
-                    <div class="tc-id-sign-script">T. Alam</div>
-                    <div class="tc-id-sign-rule"></div>
-                    <div class="tc-id-sign-text">Authorised Signature</div>
-                </div>
+            <!-- Front Footer: Authorised Signature Centered in the Middle at Bottom -->
+            <div class="tc-id-front-footer-centered">
+                <img src="{{ asset('images/auth-signature.png') }}" 
+                     alt="Authorised Signature" 
+                     class="tc-id-sign-img">
+                <div class="tc-id-sign-rule"></div>
+                <div class="tc-id-sign-text">Authorised Signature</div>
             </div>
         </div>
 
         <!-- ========================================================
-             BACK FACE (University Information, Rules & Large QR Code)
+             BACK FACE (Unified Light Theme - Matching Color Palette)
              ======================================================== -->
         <div class="tc-idcard-face tc-idcard-face-back">
-            <!-- Magnetic Security Stripe -->
-            <div class="tc-id-back-magstripe"></div>
+            <!-- Top & Bottom Institutional Accent Lines -->
+            <div class="tc-id-accent-top"></div>
+            <div class="tc-id-accent-bottom"></div>
 
-            <div class="tc-id-back-body">
-                <div>
-                    <div class="tc-id-back-inst-title">
-                        Twin Campus University &bull; Institutional Credential
+            <!-- Matching Low-Opacity University Crest Watermark -->
+            <svg class="tc-idcard-watermark" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="46" stroke="#101C3A" stroke-width="2" stroke-dasharray="3 3"/>
+                <circle cx="50" cy="50" r="40" stroke="#101C3A" stroke-width="1.5"/>
+                <path d="M50 20L25 32L50 44L75 32L50 20Z" fill="#101C3A"/>
+                <path d="M32 40V56C32 65 40 73 50 75C60 73 68 65 68 56V40L50 48L32 40Z" fill="#101C3A"/>
+                <circle cx="50" cy="58" r="5" fill="#101C3A"/>
+            </svg>
+
+            <!-- Back Header: University Identity & Official Credential Badge -->
+            <div class="tc-id-back-header">
+                <div class="tc-id-brand-group">
+                    <div class="tc-id-logo-emblem" style="width: 36px; height: 36px;">
+                        <svg viewBox="0 0 36 36" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M18 3L4 9L18 15L32 9L18 3Z" fill="#2563EB"/>
+                            <path d="M8 14V22C8 27.5 12.3 32 18 33C23.7 32 28 27.5 28 22V14L18 18.5L8 14Z" fill="#101C3A"/>
+                            <circle cx="18" cy="21" r="3" fill="#10B981"/>
+                        </svg>
                     </div>
-
-                    <!-- Terms & Conditions -->
-                    <div class="tc-id-back-rules">
-                        <p><strong>1.</strong> This credential remains the property of Twin Campus University. It is strictly non-transferable and must be presented upon request.</p>
-                        <p><strong>2.</strong> Provides automated biometric gate access, electronic library borrowing, and semester examination clearance.</p>
-                        <p><strong>3.</strong> If found, please return to: <strong>Office of the Registrar, Twin Campus Central HQ</strong> or drop in any postal drop-box.</p>
-                    </div>
-
-                    <!-- Campus Emergency Contacts -->
-                    <div class="tc-id-back-contacts">
-                        <div><strong>Main Campus:</strong> Plot 12, Academic Avenue, Tech Park, Dhaka</div>
-                        <div style="margin-top: 2px;"><strong>Emergency Hotline:</strong> +880 (02) 987-6543 / 16222</div>
-                        <div style="margin-top: 2px;"><strong>Web Verification:</strong> www.twincampus.edu/verify</div>
+                    <div class="tc-id-titles">
+                        <div class="tc-id-title-main" style="font-size: 0.95rem;">TWIN CAMPUS</div>
+                        <div class="tc-id-title-sub" style="font-size: 0.85rem;">UNIVERSITY</div>
                     </div>
                 </div>
 
-                <!-- High-Resolution Central Verification QR Box -->
-                <div class="tc-id-back-qr-wrap">
-                    <div class="tc-id-back-qr-card">
-                        {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(80)->generate($verifyUrl) !!}
-                    </div>
-                    <div style="font-size: 0.65rem; color: #94A3B8; margin-top: 4px;">
-                        Scan QR with smartphone camera to verify identity
-                    </div>
-                </div>
+                <div class="tc-id-back-badge">Official Credential</div>
+            </div>
 
-                <!-- Barcode with Unique Card UUID -->
-                <div class="tc-id-back-barcode-box">
-                    <div class="tc-id-barcode-lines"></div>
-                    <div class="tc-id-barcode-code">
-                        {{ strtoupper(substr($card->card_uuid ?? $user->system_id, 0, 18)) }}
-                    </div>
+            <!-- Terms & Conditions in Clean Dark Typography -->
+            <div class="tc-id-back-rules">
+                <p><strong>1.</strong> This credential remains official property of Twin Campus University. It is strictly non-transferable and must be presented on demand by university authorities.</p>
+                <p><strong>2.</strong> Grants authorized cardholder campus facility access, digital library borrowing, and automated semester examination clearance.</p>
+                <p><strong>3.</strong> If found, please return to: <strong>Office of the Registrar, Twin Campus Central HQ</strong> or deposit in any postal drop-box.</p>
+            </div>
+
+            <!-- Campus Emergency Contacts Box -->
+            <div class="tc-id-back-contacts">
+                <div><strong>Main Campus:</strong> Plot 12, Academic Avenue, Tech Park, Dhaka - 1230</div>
+                <div style="margin-top: 2px;"><strong>Emergency Hotline:</strong> +880 (02) 987-6543 / 16222</div>
+                <div style="margin-top: 2px;"><strong>Web Registry:</strong> www.twincampus.edu &bull; verify@twincampus.edu</div>
+            </div>
+
+            <!-- Central Verification QR Code Box -->
+            <div class="tc-id-back-qr-wrap">
+                <div class="tc-id-back-qr-card">
+                    {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(72)->generate($verifyUrl) !!}
+                </div>
+                <div class="tc-id-back-qr-caption">
+                    Scan with smartphone camera to verify identity online
+                </div>
+            </div>
+
+            <!-- Barcode with Unique Card UUID -->
+            <div class="tc-id-back-barcode-box">
+                <div class="tc-id-barcode-lines"></div>
+                <div class="tc-id-barcode-code">
+                    {{ strtoupper(substr($card->card_uuid ?? $user->system_id, 0, 18)) }}
                 </div>
             </div>
         </div>

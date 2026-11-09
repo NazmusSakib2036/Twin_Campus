@@ -26,222 +26,242 @@
         }
         .page-back {
             page-break-before: always;
-            background: #0E1626;
-            color: #FFFFFF;
+            background: #FFFFFF;
+            color: #0F172A;
         }
-        /* Corner geometric ribbons */
-        .corner-ribbon-tl {
+        /* Top & Bottom Accent Stripes */
+        .accent-top {
             position: absolute;
             top: 0;
             left: 0;
-            width: 90pt;
-            height: 60pt;
-            background: #101C3A;
-        }
-        .corner-ribbon-blue {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 75pt;
-            height: 45pt;
+            width: 240pt;
+            height: 4pt;
             background: #2563EB;
         }
-        .corner-ribbon-green {
+        .accent-bottom {
             position: absolute;
-            top: 0;
+            bottom: 0;
             left: 0;
-            width: 50pt;
-            height: 30pt;
-            background: #10B981;
+            width: 240pt;
+            height: 3pt;
+            background: #101C3A;
         }
         .content {
-            padding: 12pt;
+            padding: 10pt 14pt 8pt;
             position: relative;
             z-index: 10;
-            height: 356pt;
+            height: 380pt;
             box-sizing: border-box;
         }
-        .header {
-            text-align: center;
-            margin-bottom: 8pt;
-            padding-left: 20pt;
+        /* Header Table */
+        .header-table {
+            width: 100%;
+            border-bottom: 0.75pt solid #E2E8F0;
+            padding-bottom: 4pt;
+            margin-bottom: 5pt;
         }
         .logo-box {
-            font-size: 11pt;
+            font-size: 10pt;
             font-weight: bold;
             color: #101C3A;
-            letter-spacing: -0.3pt;
+            letter-spacing: -0.2pt;
+            line-height: 1.1;
         }
         .sub-header {
-            font-size: 9pt;
+            font-size: 8.5pt;
             font-weight: bold;
             color: #2563EB;
-            letter-spacing: 0.3pt;
+            letter-spacing: 0.2pt;
+            line-height: 1.1;
         }
         .motto {
-            font-size: 5pt;
+            font-size: 4.8pt;
             color: #059669;
             font-weight: bold;
             margin-top: 1pt;
         }
+        /* Photo Box */
         .photo-box {
-            width: 72pt;
-            height: 86pt;
-            background-color: #F1F5F9;
-            border: 2pt solid #FFFFFF;
-            box-shadow: 0 2pt 6pt rgba(0,0,0,0.2);
+            width: 68pt;
+            height: 82pt;
+            background-color: #F8FAFC;
+            border: 1.5pt solid #E2E8F0;
             text-align: center;
-            line-height: 86pt;
-            font-size: 20pt;
+            line-height: 82pt;
+            font-size: 18pt;
             color: #2563EB;
             font-weight: bold;
-            margin: 0 auto 6pt;
+            margin: 0 auto 4pt;
             overflow: hidden;
         }
         .photo-img {
-            width: 72pt;
-            height: 86pt;
-            object-fit: cover;
+            width: 68pt;
+            height: 82pt;
         }
         .name {
-            font-size: 11pt;
+            font-size: 10.5pt;
             font-weight: bold;
             text-align: center;
             color: #0F172A;
             margin-bottom: 1pt;
+            line-height: 1.15;
         }
         .blood {
-            font-size: 7.5pt;
+            font-size: 7.2pt;
             font-weight: bold;
-            color: #DC2626;
+            color: #0F172A;
             text-align: center;
-            margin-bottom: 6pt;
+            margin-bottom: 5pt;
         }
+        /* Details Table */
         .info-table {
             width: 100%;
             font-size: 6.8pt;
             line-height: 1.35;
-            margin-bottom: 6pt;
+            margin-bottom: 4pt;
         }
         .info-table td {
-            padding: 1.5pt 0;
+            padding: 1.2pt 0;
             vertical-align: top;
         }
         .lbl {
             font-weight: bold;
-            color: #1E293B;
-            width: 45%;
+            color: #0F172A;
+            width: 44%;
+            white-space: nowrap;
         }
         .col {
             width: 4%;
             text-align: center;
+            font-weight: bold;
+            color: #0F172A;
         }
         .val {
             font-weight: 600;
             color: #0F172A;
-            width: 51%;
+            width: 52%;
         }
         .val-id {
             font-family: 'Courier', monospace;
             font-weight: bold;
-            color: #2563EB;
+            color: #101C3A;
         }
-        .footer-table {
-            width: 100%;
+        /* Centered Signature in Footer */
+        .signature-center-box {
+            text-align: center;
             margin-top: 4pt;
-            border-top: 0.5pt dashed #CBD5E1;
-            padding-top: 4pt;
+            padding-top: 2pt;
         }
-        .sign-text {
-            font-family: 'Brush Script MT', 'cursive', sans-serif;
-            font-size: 14pt;
-            color: #0F172A;
-            text-align: right;
-            line-height: 1;
+        .sign-img {
+            height: 24pt;
+            max-width: 90pt;
+            display: block;
+            margin: 0 auto;
         }
         .sign-line {
+            width: 100pt;
             border-bottom: 1pt solid #0F172A;
-            margin-top: 1pt;
-            margin-bottom: 2pt;
+            margin: 2pt auto;
         }
         .sign-lbl {
             font-size: 5.5pt;
             color: #475569;
-            text-align: right;
+            text-align: center;
             font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.3pt;
         }
         /* BACK PAGE STYLES */
-        .magstrip {
+        .back-header-table {
             width: 100%;
-            height: 24pt;
-            background: #020617;
-            margin-top: 12pt;
-            margin-bottom: 8pt;
-        }
-        .back-content {
-            padding: 10pt 14pt;
-            font-size: 6pt;
-            color: #94A3B8;
-            line-height: 1.3;
-        }
-        .back-title {
-            font-size: 7.5pt;
-            font-weight: bold;
-            color: #60A5FA;
-            text-align: center;
-            text-transform: uppercase;
-            border-bottom: 0.5pt solid rgba(255,255,255,0.15);
-            padding-bottom: 3pt;
+            border-bottom: 0.75pt solid #E2E8F0;
+            padding-bottom: 4pt;
             margin-bottom: 6pt;
         }
-        .back-contacts {
-            background: rgba(255,255,255,0.05);
-            border: 0.5pt solid rgba(255,255,255,0.1);
-            padding: 6pt;
-            margin: 6pt 0;
+        .back-rules {
             font-size: 5.8pt;
-            color: #CBD5E1;
+            line-height: 1.35;
+            color: #334155;
+            margin-bottom: 5pt;
+        }
+        .back-rules p {
+            margin: 0 0 3pt 0;
+        }
+        .back-rules strong {
+            color: #0F172A;
+        }
+        .back-contacts {
+            background: #F8FAFC;
+            border: 0.5pt solid #E2E8F0;
+            padding: 5pt 7pt;
+            margin: 4pt 0;
+            font-size: 5.5pt;
+            color: #475569;
+            line-height: 1.3;
         }
         .back-contacts strong {
-            color: #93C5FD;
+            color: #101C3A;
         }
         .back-qr {
             text-align: center;
-            margin: 6pt 0;
+            margin: 5pt 0;
         }
-        .barcode {
+        .back-qr-inner {
+            background: #FFFFFF;
+            border: 0.5pt solid #CBD5E1;
+            padding: 3pt;
+            display: inline-block;
+        }
+        .barcode-box {
             text-align: center;
+            border-top: 0.5pt solid #E2E8F0;
+            padding-top: 3pt;
+            margin-top: 5pt;
+        }
+        .barcode-text {
             font-family: 'Courier', monospace;
-            font-size: 5pt;
-            letter-spacing: 1pt;
-            color: #94A3B8;
-            border-top: 0.5pt solid rgba(255,255,255,0.1);
-            padding-top: 4pt;
-            margin-top: 6pt;
+            font-size: 5.5pt;
+            font-weight: bold;
+            letter-spacing: 1.5pt;
+            color: #475569;
+            margin-top: 2pt;
         }
     </style>
 </head>
 <body>
     @php
         $profile = $user->active_profile;
-        $qrSvgData = base64_encode(\SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(45)->generate(route('digital-id.verify-public', $card->qr_token)));
-        $qrLargeSvgData = base64_encode(\SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(70)->generate(route('digital-id.verify-public', $card->qr_token)));
+        $verifyUrl = route('digital-id.verify-public', $card->qr_token);
+        $qrSvgData = base64_encode(\SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(36)->generate($verifyUrl));
+        $qrLargeSvgData = base64_encode(\SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(65)->generate($verifyUrl));
+        $sigPath = public_path('images/auth-signature.png');
+        $hasSig = file_exists($sigPath);
     @endphp
 
-    <!-- FRONT PAGE -->
+    <!-- FRONT PAGE (Simple, Clean, Light-Themed Institutional ID) -->
     <div class="page">
-        <!-- Corner Graphics -->
-        <div class="corner-ribbon-tl"></div>
-        <div class="corner-ribbon-blue"></div>
-        <div class="corner-ribbon-green"></div>
+        <div class="accent-top"></div>
+        <div class="accent-bottom"></div>
 
         <div class="content">
-            <div class="header">
-                <div class="logo-box">TWIN CAMPUS</div>
-                <div class="sub-header">UNIVERSITY</div>
-                <div class="motto">Knowledge & Innovation for Digital Future</div>
-            </div>
+            <!-- Header Table: Logo + Title + Top-Right Micro QR -->
+            <table class="header-table" cellpadding="0" cellspacing="0">
+                <tr>
+                    <td style="vertical-align: middle;">
+                        <div class="logo-box">TWIN CAMPUS</div>
+                        <div class="sub-header">UNIVERSITY</div>
+                        <div class="motto">Knowledge &bull; Innovation &bull; Integrity</div>
+                    </td>
+                    <td style="text-align: right; vertical-align: middle; width: 42pt;">
+                        <div style="display: inline-block; text-align: center;">
+                            <img src="data:image/svg+xml;base64,{{ $qrSvgData }}" width="32" height="32" style="border: 0.5pt solid #CBD5E1; padding: 1pt; background: #FFFFFF;" />
+                            <div style="font-size: 4.5pt; color: #64748B; font-weight: bold; text-align: center; margin-top: 1pt;">VERIFY</div>
+                        </div>
+                    </td>
+                </tr>
+            </table>
 
+            <!-- Photo Section -->
             <div class="photo-box">
                 @if($user->avatar_url && file_exists(public_path($user->avatar_url)))
                     <img src="{{ public_path($user->avatar_url) }}" class="photo-img" />
@@ -250,9 +270,11 @@
                 @endif
             </div>
 
+            <!-- Name & Blood Group -->
             <div class="name">{{ $profile?->full_legal_name ?? $user->name }}</div>
             <div class="blood">Blood Group: {{ $profile?->blood_group ?? 'O+' }}</div>
 
+            <!-- Details Table -->
             <table class="info-table" cellpadding="0" cellspacing="0">
                 @if($user->isStudent())
                     <tr>
@@ -325,51 +347,65 @@
                 @endif
             </table>
 
-            <table class="footer-table" cellpadding="0" cellspacing="0">
-                <tr>
-                    <td style="vertical-align: bottom;">
-                        <img src="data:image/svg+xml;base64,{{ $qrSvgData }}" width="45" height="45" />
-                    </td>
-                    <td style="text-align: right; vertical-align: bottom; width: 100pt;">
-                        <div class="sign-text">T. Alam</div>
-                        <div class="sign-line"></div>
-                        <div class="sign-lbl">Authorised Signature</div>
-                    </td>
-                </tr>
-            </table>
+            <!-- Centered Authorised Signature at the Bottom -->
+            <div class="signature-center-box">
+                @if($hasSig)
+                    <img src="{{ $sigPath }}" class="sign-img" />
+                @else
+                    <div style="font-size: 11pt; font-family: cursive; color: #0F172A;">T. Alam</div>
+                @endif
+                <div class="sign-line"></div>
+                <div class="sign-lbl">Authorised Signature</div>
+            </div>
         </div>
     </div>
 
-    <!-- BACK PAGE -->
+    <!-- BACK PAGE (Unified Matching Light Institutional Theme) -->
     <div class="page page-back">
-        <div class="magstrip"></div>
+        <div class="accent-top"></div>
+        <div class="accent-bottom"></div>
 
-        <div class="back-content">
-            <div class="back-title">
-                Twin Campus University &bull; Official Credential
+        <div class="content">
+            <table class="back-header-table" cellpadding="0" cellspacing="0">
+                <tr>
+                    <td style="vertical-align: middle;">
+                        <div style="font-size: 8pt; font-weight: bold; color: #101C3A; text-transform: uppercase;">TWIN CAMPUS UNIVERSITY</div>
+                        <div style="font-size: 5pt; color: #64748B;">Knowledge &bull; Innovation &bull; Integrity</div>
+                    </td>
+                    <td style="text-align: right; vertical-align: middle;">
+                        <span style="font-size: 5.5pt; font-weight: bold; color: #2563EB; background: #EFF6FF; border: 0.5pt solid #BFDBFE; padding: 2pt 4pt; border-radius: 2pt;">
+                            OFFICIAL CREDENTIAL
+                        </span>
+                    </td>
+                </tr>
+            </table>
+
+            <div class="back-rules">
+                <p><strong>1.</strong> This card remains official property of Twin Campus University and is strictly non-transferable.</p>
+                <p><strong>2.</strong> The cardholder is granted campus gate access, electronic library borrowing, and automated semester examination clearance.</p>
+                <p><strong>3.</strong> If found, please return to: <strong>Office of the Registrar, Central Campus HQ</strong> or drop into any postal post box.</p>
             </div>
 
-            <p>1. This card is official property of Twin Campus University and is strictly non-transferable.</p>
-            <p>2. The cardholder is granted full campus access, electronic library borrowing, and automated exam clearance.</p>
-            <p>3. If found, please return to: Office of the Registrar, Central Campus HQ or drop into any post box.</p>
-
             <div class="back-contacts">
-                <div><strong>Tech Campus:</strong> Plot 12, Academic Avenue, Tech Park, Dhaka - 1230</div>
-                <div style="margin-top: 2pt;"><strong>Hotline:</strong> +880 (02) 987-6543 / 16222</div>
-                <div style="margin-top: 2pt;"><strong>Web:</strong> www.twincampus.edu &bull; info@twincampus.edu</div>
+                <div><strong>Main Campus:</strong> Plot 12, Academic Avenue, Tech Park, Dhaka - 1230</div>
+                <div style="margin-top: 1.5pt;"><strong>Hotline:</strong> +880 (02) 987-6543 / 16222</div>
+                <div style="margin-top: 1.5pt;"><strong>Web Registry:</strong> www.twincampus.edu &bull; verify@twincampus.edu</div>
             </div>
 
             <div class="back-qr">
-                <div style="background: #FFFFFF; display: inline-block; padding: 4pt; border-radius: 4pt;">
-                    <img src="data:image/svg+xml;base64,{{ $qrLargeSvgData }}" width="70" height="70" />
+                <div class="back-qr-inner">
+                    <img src="data:image/svg+xml;base64,{{ $qrLargeSvgData }}" width="60" height="60" />
                 </div>
-                <div style="font-size: 5pt; color: #94A3B8; margin-top: 2pt;">
-                    Scan with smartphone camera to verify identity online
+                <div style="font-size: 5pt; color: #64748B; margin-top: 2pt;">
+                    Scan with camera to verify identity online
                 </div>
             </div>
 
-            <div class="barcode">
-                {{ strtoupper(substr($card->card_uuid ?? $user->system_id, 0, 18)) }}
+            <div class="barcode-box">
+                <div style="height: 14pt; background: repeating-linear-gradient(90deg, #0F172A 0px, #0F172A 1.5px, transparent 1.5px, transparent 3px); width: 75%; margin: 0 auto;"></div>
+                <div class="barcode-text">
+                    {{ strtoupper(substr($card->card_uuid ?? $user->system_id, 0, 18)) }}
+                </div>
             </div>
         </div>
     </div>
