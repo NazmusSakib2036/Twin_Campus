@@ -130,7 +130,7 @@
     padding: 24px 20px 20px;
 }
 
-/* Front Header: Centered Brand Group with Generous Top/Bottom Gap (No QR on Front) */
+/* Front Header: Centered Brand Group with Comfortable Top Gap */
 .tc-id-front-header {
     position: relative;
     z-index: 2;
@@ -191,33 +191,41 @@
     margin-top: 2px;
 }
 
-/* Photo Section */
+/* Hexagonal Cut Photo Frame matching User's Specification */
 .tc-id-photo-area {
     position: relative;
     z-index: 2;
     text-align: center;
     margin: 8px auto 0;
+    display: flex;
+    justify-content: center;
+}
+
+.tc-id-photo-frame {
+    width: 120px;
+    height: 140px;
+    padding: 3.5px;
+    background: #FFFFFF;
+    box-sizing: border-box;
+    clip-path: polygon(22% 0%, 78% 0%, 100% 48%, 78% 100%, 22% 100%, 0% 48%);
+    filter: drop-shadow(0 6px 14px rgba(16, 28, 58, 0.2)) drop-shadow(0 0 1px rgba(16, 28, 58, 0.25));
+    display: inline-block;
 }
 
 .tc-id-photo-img {
-    width: 112px;
-    height: 132px;
-    border-radius: 10px;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
     object-position: top center;
-    border: 3px solid #FFFFFF;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.08);
     display: block;
-    margin: 0 auto;
+    clip-path: polygon(22% 0%, 78% 0%, 100% 48%, 78% 100%, 22% 100%, 0% 48%);
     background: #F8FAFC;
 }
 
 .tc-id-photo-placeholder {
-    width: 112px;
-    height: 132px;
-    border-radius: 10px;
-    border: 3px solid #FFFFFF;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.08);
+    width: 100%;
+    height: 100%;
+    clip-path: polygon(22% 0%, 78% 0%, 100% 48%, 78% 100%, 22% 100%, 0% 48%);
     background: linear-gradient(135deg, #2563EB, #101C3A);
     color: #FFFFFF;
     font-size: 2rem;
@@ -225,7 +233,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: 0 auto;
 }
 
 /* Name & Blood Group */
@@ -297,7 +304,7 @@
     color: #101C3A;
 }
 
-/* Front Footer: Centered Authorised Signature with Proper Bottom Breathing Room */
+/* Front Footer: Centered Authorised Signature */
 .tc-id-front-footer-centered {
     position: relative;
     z-index: 2;
@@ -331,7 +338,7 @@
 }
 
 /* =========================================================
-   BACK FACE (Matching Clean Light Institutional Theme + Gaps)
+   BACK FACE (Clean, Spacious Light Institutional Theme)
    ========================================================= */
 .tc-idcard-face-back {
     color: #0F172A;
@@ -339,7 +346,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 24px 20px 20px;
+    padding: 28px 20px 22px;
 }
 
 .tc-id-back-header {
@@ -350,7 +357,7 @@
     justify-content: space-between;
     padding-bottom: 10px;
     border-bottom: 1.5px solid #E2E8F0;
-    margin-top: 2px;
+    margin-top: 4px;
 }
 
 .tc-id-back-badge {
@@ -366,34 +373,30 @@
     text-transform: uppercase;
 }
 
-.tc-id-back-rules {
+/* Short One-Line Notice */
+.tc-id-back-notice {
     position: relative;
     z-index: 2;
-    font-size: 0.68rem;
-    line-height: 1.45;
-    color: #334155;
-    margin-top: 6px;
-}
-
-.tc-id-back-rules p {
-    margin-bottom: 4px;
-}
-
-.tc-id-back-rules strong {
-    color: #0F172A;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: #101C3A;
+    text-align: center;
+    letter-spacing: 0.2px;
+    margin: 12px 0 4px;
+    text-transform: uppercase;
 }
 
 .tc-id-back-contacts {
     position: relative;
     z-index: 2;
-    font-size: 0.65rem;
-    line-height: 1.4;
+    font-size: 0.68rem;
+    line-height: 1.45;
     color: #475569;
     background: #F8FAFC;
-    padding: 7px 10px;
+    padding: 9px 12px;
     border-radius: 8px;
     border: 1px solid #E2E8F0;
-    margin: 6px 0;
+    margin: 6px 0 10px;
 }
 
 .tc-id-back-contacts strong {
@@ -404,13 +407,13 @@
     position: relative;
     z-index: 2;
     text-align: center;
-    margin: 4px 0;
+    margin: 6px 0;
 }
 
 .tc-id-back-qr-card {
     background: #FFFFFF;
     display: inline-block;
-    padding: 6px;
+    padding: 7px;
     border-radius: 8px;
     border: 1px solid #CBD5E1;
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
@@ -418,10 +421,10 @@
 }
 
 .tc-id-back-qr-caption {
-    font-size: 0.62rem;
+    font-size: 0.64rem;
     font-weight: 600;
     color: #64748B;
-    margin-top: 3px;
+    margin-top: 4px;
 }
 
 .tc-id-back-barcode-box {
@@ -489,7 +492,7 @@
                 <circle cx="50" cy="58" r="5" fill="#101C3A"/>
             </svg>
 
-            <!-- Front Header: Centered Brand Group with comfortable top gap (No QR code) -->
+            <!-- Front Header: Centered Brand Group with comfortable top gap -->
             <div class="tc-id-front-header">
                 <div class="tc-id-brand-group">
                     <div class="tc-id-logo-emblem">
@@ -507,17 +510,19 @@
                 </div>
             </div>
 
-            <!-- Student Photograph -->
+            <!-- Student Photograph (Hexagonal Beveled Cut Frame) -->
             <div class="tc-id-photo-area">
-                @if($user->avatar_url)
-                    <img src="{{ asset($user->avatar_url) }}" 
-                         alt="{{ $user->name }}" 
-                         class="tc-id-photo-img">
-                @else
-                    <div class="tc-id-photo-placeholder">
-                        {{ strtoupper(substr($user->name, 0, 2)) }}
-                    </div>
-                @endif
+                <div class="tc-id-photo-frame">
+                    @if($user->avatar_url)
+                        <img src="{{ asset($user->avatar_url) }}" 
+                             alt="{{ $user->name }}" 
+                             class="tc-id-photo-img">
+                    @else
+                        <div class="tc-id-photo-placeholder">
+                            {{ strtoupper(substr($user->name, 0, 2)) }}
+                        </div>
+                    @endif
+                </div>
             </div>
 
             <!-- Student Name & Blood Group -->
@@ -642,18 +647,16 @@
                 <div class="tc-id-back-badge">Official Credential</div>
             </div>
 
-            <!-- Terms & Conditions in Clean Dark Typography -->
-            <div class="tc-id-back-rules">
-                <p><strong>1.</strong> This credential remains official property of Twin Campus University. It is strictly non-transferable and must be presented on demand by university authorities.</p>
-                <p><strong>2.</strong> Grants authorized cardholder campus facility access, digital library borrowing, and automated semester examination clearance.</p>
-                <p><strong>3.</strong> If found, please return to: <strong>Office of the Registrar, Twin Campus Central HQ</strong> or deposit in any postal drop-box.</p>
+            <!-- Clean One-Line Return Notice -->
+            <div class="tc-id-back-notice">
+                If Lost Return to the Address Below
             </div>
 
             <!-- Campus Emergency Contacts Box -->
             <div class="tc-id-back-contacts">
                 <div><strong>Main Campus:</strong> Plot 12, Academic Avenue, Tech Park, Dhaka - 1230</div>
-                <div style="margin-top: 2px;"><strong>Emergency Hotline:</strong> +880 (02) 987-6543 / 16222</div>
-                <div style="margin-top: 2px;"><strong>Web Registry:</strong> www.twincampus.edu &bull; verify@twincampus.edu</div>
+                <div style="margin-top: 3px;"><strong>Emergency Hotline:</strong> +880 (02) 987-6543 / 16222</div>
+                <div style="margin-top: 3px;"><strong>Web Registry:</strong> www.twincampus.edu &bull; verify@twincampus.edu</div>
             </div>
 
             <!-- Central Verification QR Code Box -->

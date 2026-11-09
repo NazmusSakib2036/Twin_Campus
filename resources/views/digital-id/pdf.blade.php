@@ -53,6 +53,13 @@
             height: 380pt;
             box-sizing: border-box;
         }
+        .content-back {
+            padding: 22pt 16pt 14pt;
+            position: relative;
+            z-index: 10;
+            height: 380pt;
+            box-sizing: border-box;
+        }
         /* Header Table */
         .header-table {
             width: 100%;
@@ -88,7 +95,8 @@
             width: 68pt;
             height: 82pt;
             background-color: #F8FAFC;
-            border: 1.5pt solid #E2E8F0;
+            border: 1.5pt solid #2563EB;
+            border-radius: 6pt;
             text-align: center;
             line-height: 82pt;
             font-size: 18pt;
@@ -183,35 +191,32 @@
             width: 100%;
             border-bottom: 0.75pt solid #E2E8F0;
             padding-bottom: 6pt;
-            margin-bottom: 7pt;
+            margin-bottom: 8pt;
         }
-        .back-rules {
-            font-size: 6pt;
-            line-height: 1.4;
-            color: #334155;
+        .back-notice {
+            font-size: 6.8pt;
+            font-weight: bold;
+            color: #101C3A;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.3pt;
             margin-bottom: 6pt;
-        }
-        .back-rules p {
-            margin: 0 0 3.5pt 0;
-        }
-        .back-rules strong {
-            color: #0F172A;
         }
         .back-contacts {
             background: #F8FAFC;
             border: 0.5pt solid #E2E8F0;
-            padding: 5pt 8pt;
-            margin: 5pt 0;
-            font-size: 5.6pt;
+            padding: 6pt 8pt;
+            margin: 6pt 0 10pt;
+            font-size: 5.8pt;
             color: #475569;
-            line-height: 1.35;
+            line-height: 1.4;
         }
         .back-contacts strong {
             color: #101C3A;
         }
         .back-qr {
             text-align: center;
-            margin: 6pt 0;
+            margin: 8pt 0;
         }
         .back-qr-inner {
             background: #FFFFFF;
@@ -222,8 +227,8 @@
         .barcode-box {
             text-align: center;
             border-top: 0.5pt solid #E2E8F0;
-            padding-top: 4pt;
-            margin-top: 6pt;
+            padding-top: 6pt;
+            margin-top: 8pt;
         }
         .barcode-text {
             font-family: 'Courier', monospace;
@@ -280,7 +285,7 @@
         <div class="accent-bottom"></div>
 
         <div class="content">
-            <!-- Header Table: Clean Centered Title (No QR on Front) -->
+            <!-- Header Table: Clean Centered Title -->
             <table class="header-table" cellpadding="0" cellspacing="0">
                 <tr>
                     <td style="text-align: center; vertical-align: middle;">
@@ -385,12 +390,12 @@
         </div>
     </div>
 
-    <!-- BACK PAGE (Unified Matching Light Institutional Theme + Gaps) -->
+    <!-- BACK PAGE (Clean, Spacious Light Institutional Theme + Gaps) -->
     <div class="page page-back">
         <div class="accent-top"></div>
         <div class="accent-bottom"></div>
 
-        <div class="content">
+        <div class="content-back">
             <table class="back-header-table" cellpadding="0" cellspacing="0">
                 <tr>
                     <td style="vertical-align: middle;">
@@ -405,18 +410,19 @@
                 </tr>
             </table>
 
-            <div class="back-rules">
-                <p><strong>1.</strong> This card remains official property of Twin Campus University and is strictly non-transferable.</p>
-                <p><strong>2.</strong> The cardholder is granted campus gate access, electronic library borrowing, and automated semester examination clearance.</p>
-                <p><strong>3.</strong> If found, please return to: <strong>Office of the Registrar, Central Campus HQ</strong> or drop into any postal post box.</p>
+            <!-- Short One-Line Notice -->
+            <div class="back-notice">
+                If Lost Return to the Address Below
             </div>
 
+            <!-- Campus Emergency Contacts Box -->
             <div class="back-contacts">
                 <div><strong>Main Campus:</strong> Plot 12, Academic Avenue, Tech Park, Dhaka - 1230</div>
-                <div style="margin-top: 1.5pt;"><strong>Hotline:</strong> +880 (02) 987-6543 / 16222</div>
-                <div style="margin-top: 1.5pt;"><strong>Web Registry:</strong> www.twincampus.edu &bull; verify@twincampus.edu</div>
+                <div style="margin-top: 2pt;"><strong>Emergency Hotline:</strong> +880 (02) 987-6543 / 16222</div>
+                <div style="margin-top: 2pt;"><strong>Web Registry:</strong> www.twincampus.edu &bull; verify@twincampus.edu</div>
             </div>
 
+            <!-- Central Verification QR Code Box -->
             <div class="back-qr">
                 <div class="back-qr-inner">
                     <img src="data:image/svg+xml;base64,{{ $qrLargeSvgData }}" width="60" height="60" />
@@ -426,6 +432,7 @@
                 </div>
             </div>
 
+            <!-- Barcode with Unique Card UUID -->
             <div class="barcode-box">
                 <div style="height: 14pt; background: repeating-linear-gradient(90deg, #0F172A 0px, #0F172A 1.5px, transparent 1.5px, transparent 3px); width: 75%; margin: 0 auto;"></div>
                 <div class="barcode-text">
