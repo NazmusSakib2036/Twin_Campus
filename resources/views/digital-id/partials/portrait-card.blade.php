@@ -118,7 +118,7 @@
 }
 
 /* =========================================================
-   FRONT FACE (Spacious, Clean, Light-Themed Institutional ID)
+   FRONT FACE (Generous Top Gap, Clean Rounded Photo, Spacious)
    ========================================================= */
 .tc-idcard-face-front {
     color: #0F172A;
@@ -127,10 +127,10 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 24px 20px 20px;
+    padding: 36px 20px 22px;
 }
 
-/* Front Header: Centered Brand Group with Comfortable Top Gap */
+/* Front Header: Centered Brand Group with prominent top gap */
 .tc-id-front-header {
     position: relative;
     z-index: 2;
@@ -140,7 +140,7 @@
     gap: 12px;
     padding-bottom: 10px;
     border-bottom: 1.5px solid #E2E8F0;
-    margin-top: 2px;
+    margin-top: 4px;
 }
 
 .tc-id-brand-group {
@@ -191,7 +191,7 @@
     margin-top: 2px;
 }
 
-/* Hexagonal Cut Photo Frame matching User's Specification */
+/* Photo Section: Clean Rounded Rectangle (as in User's Screenshot media_1794251712219_2c1c0b17) */
 .tc-id-photo-area {
     position: relative;
     z-index: 2;
@@ -201,31 +201,25 @@
     justify-content: center;
 }
 
-.tc-id-photo-frame {
-    width: 120px;
-    height: 140px;
-    padding: 3.5px;
-    background: #FFFFFF;
-    box-sizing: border-box;
-    clip-path: polygon(22% 0%, 78% 0%, 100% 48%, 78% 100%, 22% 100%, 0% 48%);
-    filter: drop-shadow(0 6px 14px rgba(16, 28, 58, 0.2)) drop-shadow(0 0 1px rgba(16, 28, 58, 0.25));
-    display: inline-block;
-}
-
 .tc-id-photo-img {
-    width: 100%;
-    height: 100%;
+    width: 116px;
+    height: 138px;
+    border-radius: 14px;
     object-fit: cover;
     object-position: top center;
+    border: 3px solid #FFFFFF;
+    box-shadow: 0 6px 18px rgba(16, 28, 58, 0.16), 0 0 0 1px rgba(16, 28, 58, 0.08);
     display: block;
-    clip-path: polygon(22% 0%, 78% 0%, 100% 48%, 78% 100%, 22% 100%, 0% 48%);
+    margin: 0 auto;
     background: #F8FAFC;
 }
 
 .tc-id-photo-placeholder {
-    width: 100%;
-    height: 100%;
-    clip-path: polygon(22% 0%, 78% 0%, 100% 48%, 78% 100%, 22% 100%, 0% 48%);
+    width: 116px;
+    height: 138px;
+    border-radius: 14px;
+    border: 3px solid #FFFFFF;
+    box-shadow: 0 6px 18px rgba(16, 28, 58, 0.16), 0 0 0 1px rgba(16, 28, 58, 0.08);
     background: linear-gradient(135deg, #2563EB, #101C3A);
     color: #FFFFFF;
     font-size: 2rem;
@@ -233,6 +227,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    margin: 0 auto;
 }
 
 /* Name & Blood Group */
@@ -304,7 +299,7 @@
     color: #101C3A;
 }
 
-/* Front Footer: Centered Authorised Signature */
+/* Front Footer: Centered Authorised Signature with Generous Bottom Gap */
 .tc-id-front-footer-centered {
     position: relative;
     z-index: 2;
@@ -338,7 +333,7 @@
 }
 
 /* =========================================================
-   BACK FACE (Clean, Spacious Light Institutional Theme)
+   BACK FACE (Top Gap, QR above Address as Requested)
    ========================================================= */
 .tc-idcard-face-back {
     color: #0F172A;
@@ -346,7 +341,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 28px 20px 22px;
+    padding: 36px 20px 22px;
 }
 
 .tc-id-back-header {
@@ -373,41 +368,12 @@
     text-transform: uppercase;
 }
 
-/* Short One-Line Notice */
-.tc-id-back-notice {
-    position: relative;
-    z-index: 2;
-    font-size: 0.76rem;
-    font-weight: 800;
-    color: #101C3A;
-    text-align: center;
-    letter-spacing: 0.2px;
-    margin: 12px 0 4px;
-    text-transform: uppercase;
-}
-
-.tc-id-back-contacts {
-    position: relative;
-    z-index: 2;
-    font-size: 0.68rem;
-    line-height: 1.45;
-    color: #475569;
-    background: #F8FAFC;
-    padding: 9px 12px;
-    border-radius: 8px;
-    border: 1px solid #E2E8F0;
-    margin: 6px 0 10px;
-}
-
-.tc-id-back-contacts strong {
-    color: #101C3A;
-}
-
+/* Verification QR Code in Upper Section (Swapped above Address) */
 .tc-id-back-qr-wrap {
     position: relative;
     z-index: 2;
     text-align: center;
-    margin: 6px 0;
+    margin: 12px 0 6px;
 }
 
 .tc-id-back-qr-card {
@@ -425,6 +391,37 @@
     font-weight: 600;
     color: #64748B;
     margin-top: 4px;
+}
+
+/* Short One-Line Notice */
+.tc-id-back-notice {
+    position: relative;
+    z-index: 2;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: #101C3A;
+    text-align: center;
+    letter-spacing: 0.2px;
+    margin: 8px 0 4px;
+    text-transform: uppercase;
+}
+
+/* Address Box in Lower Section (Swapped below QR) */
+.tc-id-back-contacts {
+    position: relative;
+    z-index: 2;
+    font-size: 0.68rem;
+    line-height: 1.45;
+    color: #475569;
+    background: #F8FAFC;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid #E2E8F0;
+    margin: 4px 0 8px;
+}
+
+.tc-id-back-contacts strong {
+    color: #101C3A;
 }
 
 .tc-id-back-barcode-box {
@@ -476,7 +473,7 @@
          title="Click card to flip between Front and Back">
         
         <!-- ========================================================
-             FRONT FACE (Simple, Clean, Spacious Light Institutional ID)
+             FRONT FACE (Generous Top Gap, Clean Rounded Photo, Spacious)
              ======================================================== -->
         <div class="tc-idcard-face tc-idcard-face-front">
             <!-- Top & Bottom Institutional Accent Lines -->
@@ -492,7 +489,7 @@
                 <circle cx="50" cy="58" r="5" fill="#101C3A"/>
             </svg>
 
-            <!-- Front Header: Centered Brand Group with comfortable top gap -->
+            <!-- Front Header: Centered Brand Group with prominent top gap -->
             <div class="tc-id-front-header">
                 <div class="tc-id-brand-group">
                     <div class="tc-id-logo-emblem">
@@ -510,19 +507,17 @@
                 </div>
             </div>
 
-            <!-- Student Photograph (Hexagonal Beveled Cut Frame) -->
+            <!-- Student Photograph: Clean Rounded Frame as Requested in media_1794251712219_2c1c0b17 -->
             <div class="tc-id-photo-area">
-                <div class="tc-id-photo-frame">
-                    @if($user->avatar_url)
-                        <img src="{{ asset($user->avatar_url) }}" 
-                             alt="{{ $user->name }}" 
-                             class="tc-id-photo-img">
-                    @else
-                        <div class="tc-id-photo-placeholder">
-                            {{ strtoupper(substr($user->name, 0, 2)) }}
-                        </div>
-                    @endif
-                </div>
+                @if($user->avatar_url)
+                    <img src="{{ asset($user->avatar_url) }}" 
+                         alt="{{ $user->name }}" 
+                         class="tc-id-photo-img">
+                @else
+                    <div class="tc-id-photo-placeholder">
+                        {{ strtoupper(substr($user->name, 0, 2)) }}
+                    </div>
+                @endif
             </div>
 
             <!-- Student Name & Blood Group -->
@@ -612,7 +607,7 @@
         </div>
 
         <!-- ========================================================
-             BACK FACE (Unified Light Theme - Matching Color Palette + Gaps)
+             BACK FACE (Prominent Top Gap, QR above Address)
              ======================================================== -->
         <div class="tc-idcard-face tc-idcard-face-back">
             <!-- Top & Bottom Institutional Accent Lines -->
@@ -628,7 +623,7 @@
                 <circle cx="50" cy="58" r="5" fill="#101C3A"/>
             </svg>
 
-            <!-- Back Header: University Identity & Official Credential Badge with Top Gap -->
+            <!-- Back Header: University Identity & Official Credential Badge with prominent top gap -->
             <div class="tc-id-back-header">
                 <div class="tc-id-brand-group">
                     <div class="tc-id-logo-emblem" style="width: 38px; height: 38px;">
@@ -647,26 +642,26 @@
                 <div class="tc-id-back-badge">Official Credential</div>
             </div>
 
+            <!-- Central Verification QR Code (Positioned above Address as marked in media_1794251585663_f46440cb) -->
+            <div class="tc-id-back-qr-wrap">
+                <div class="tc-id-back-qr-card">
+                    {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(74)->generate($verifyUrl) !!}
+                </div>
+                <div class="tc-id-back-qr-caption">
+                    Scan with smartphone camera to verify identity online
+                </div>
+            </div>
+
             <!-- Clean One-Line Return Notice -->
             <div class="tc-id-back-notice">
                 If Lost Return to the Address Below
             </div>
 
-            <!-- Campus Emergency Contacts Box -->
+            <!-- Campus Emergency Contacts Box (Positioned below QR as marked in media_1794251585663_f46440cb) -->
             <div class="tc-id-back-contacts">
                 <div><strong>Main Campus:</strong> Plot 12, Academic Avenue, Tech Park, Dhaka - 1230</div>
                 <div style="margin-top: 3px;"><strong>Emergency Hotline:</strong> +880 (02) 987-6543 / 16222</div>
                 <div style="margin-top: 3px;"><strong>Web Registry:</strong> www.twincampus.edu &bull; verify@twincampus.edu</div>
-            </div>
-
-            <!-- Central Verification QR Code Box -->
-            <div class="tc-id-back-qr-wrap">
-                <div class="tc-id-back-qr-card">
-                    {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(70)->generate($verifyUrl) !!}
-                </div>
-                <div class="tc-id-back-qr-caption">
-                    Scan with smartphone camera to verify identity online
-                </div>
             </div>
 
             <!-- Barcode with Unique Card UUID -->

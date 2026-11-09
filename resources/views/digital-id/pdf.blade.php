@@ -47,7 +47,7 @@
             background: #101C3A;
         }
         .content {
-            padding: 16pt 16pt 14pt;
+            padding: 20pt 16pt 14pt;
             position: relative;
             z-index: 10;
             height: 380pt;
@@ -90,15 +90,15 @@
             font-weight: bold;
             margin-top: 1.5pt;
         }
-        /* Photo Box */
+        /* Photo Box: Clean Rounded Rectangle as in media_1794251712219_2c1c0b17 */
         .photo-box {
-            width: 68pt;
-            height: 82pt;
+            width: 70pt;
+            height: 84pt;
             background-color: #F8FAFC;
-            border: 1.5pt solid #2563EB;
+            border: 1.5pt solid #E2E8F0;
             border-radius: 6pt;
             text-align: center;
-            line-height: 82pt;
+            line-height: 84pt;
             font-size: 18pt;
             color: #2563EB;
             font-weight: bold;
@@ -106,8 +106,8 @@
             overflow: hidden;
         }
         .photo-img {
-            width: 68pt;
-            height: 82pt;
+            width: 70pt;
+            height: 84pt;
         }
         .name {
             font-size: 10.5pt;
@@ -193,30 +193,9 @@
             padding-bottom: 6pt;
             margin-bottom: 8pt;
         }
-        .back-notice {
-            font-size: 6.8pt;
-            font-weight: bold;
-            color: #101C3A;
-            text-align: center;
-            text-transform: uppercase;
-            letter-spacing: 0.3pt;
-            margin-bottom: 6pt;
-        }
-        .back-contacts {
-            background: #F8FAFC;
-            border: 0.5pt solid #E2E8F0;
-            padding: 6pt 8pt;
-            margin: 6pt 0 10pt;
-            font-size: 5.8pt;
-            color: #475569;
-            line-height: 1.4;
-        }
-        .back-contacts strong {
-            color: #101C3A;
-        }
         .back-qr {
             text-align: center;
-            margin: 8pt 0;
+            margin: 6pt 0 4pt;
         }
         .back-qr-inner {
             background: #FFFFFF;
@@ -224,11 +203,32 @@
             padding: 3pt;
             display: inline-block;
         }
+        .back-notice {
+            font-size: 6.8pt;
+            font-weight: bold;
+            color: #101C3A;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.3pt;
+            margin: 6pt 0 4pt;
+        }
+        .back-contacts {
+            background: #F8FAFC;
+            border: 0.5pt solid #E2E8F0;
+            padding: 6pt 8pt;
+            margin: 4pt 0 8pt;
+            font-size: 5.8pt;
+            color: #475569;
+            line-height: 1.4;
+        }
+        .back-contacts strong {
+            color: #101C3A;
+        }
         .barcode-box {
             text-align: center;
             border-top: 0.5pt solid #E2E8F0;
             padding-top: 6pt;
-            margin-top: 8pt;
+            margin-top: 6pt;
         }
         .barcode-text {
             font-family: 'Courier', monospace;
@@ -285,7 +285,7 @@
         <div class="accent-bottom"></div>
 
         <div class="content">
-            <!-- Header Table: Clean Centered Title -->
+            <!-- Header Table: Clean Centered Title with Top Gap -->
             <table class="header-table" cellpadding="0" cellspacing="0">
                 <tr>
                     <td style="text-align: center; vertical-align: middle;">
@@ -296,7 +296,7 @@
                 </tr>
             </table>
 
-            <!-- Photo Section -->
+            <!-- Photo Section: Clean Rounded Rectangle as in media_1794251712219_2c1c0b17 -->
             <div class="photo-box">
                 @if($user->avatar_url && file_exists(public_path($user->avatar_url)))
                     <img src="{{ public_path($user->avatar_url) }}" class="photo-img" />
@@ -390,7 +390,7 @@
         </div>
     </div>
 
-    <!-- BACK PAGE (Clean, Spacious Light Institutional Theme + Gaps) -->
+    <!-- BACK PAGE (Prominent Top Gap, QR above Address) -->
     <div class="page page-back">
         <div class="accent-top"></div>
         <div class="accent-bottom"></div>
@@ -410,19 +410,7 @@
                 </tr>
             </table>
 
-            <!-- Short One-Line Notice -->
-            <div class="back-notice">
-                If Lost Return to the Address Below
-            </div>
-
-            <!-- Campus Emergency Contacts Box -->
-            <div class="back-contacts">
-                <div><strong>Main Campus:</strong> Plot 12, Academic Avenue, Tech Park, Dhaka - 1230</div>
-                <div style="margin-top: 2pt;"><strong>Emergency Hotline:</strong> +880 (02) 987-6543 / 16222</div>
-                <div style="margin-top: 2pt;"><strong>Web Registry:</strong> www.twincampus.edu &bull; verify@twincampus.edu</div>
-            </div>
-
-            <!-- Central Verification QR Code Box -->
+            <!-- Central Verification QR Code (Positioned above Address as requested) -->
             <div class="back-qr">
                 <div class="back-qr-inner">
                     <img src="data:image/svg+xml;base64,{{ $qrLargeSvgData }}" width="60" height="60" />
@@ -430,6 +418,18 @@
                 <div style="font-size: 5pt; color: #64748B; margin-top: 2pt;">
                     Scan with camera to verify identity online
                 </div>
+            </div>
+
+            <!-- Short One-Line Notice -->
+            <div class="back-notice">
+                If Lost Return to the Address Below
+            </div>
+
+            <!-- Campus Emergency Contacts Box (Positioned below QR as requested) -->
+            <div class="back-contacts">
+                <div><strong>Main Campus:</strong> Plot 12, Academic Avenue, Tech Park, Dhaka - 1230</div>
+                <div style="margin-top: 2pt;"><strong>Emergency Hotline:</strong> +880 (02) 987-6543 / 16222</div>
+                <div style="margin-top: 2pt;"><strong>Web Registry:</strong> www.twincampus.edu &bull; verify@twincampus.edu</div>
             </div>
 
             <!-- Barcode with Unique Card UUID -->
