@@ -5,8 +5,43 @@
     $studentIdNum = $user->official_id ?? ($user->system_id ?? '41240102036');
     $semesterEnrolled = $user->studentProfile?->admissionSemester?->name ?? 'Spring 2026';
     $validUntil = $card->expiry_date ? $card->expiry_date->format('F Y') : 'Fall 2030';
-    $programCode = $user->studentProfile?->program?->code ?? ($user->studentProfile?->department?->code ?? 'CSE');
-    $deptName = $user->studentProfile?->department?->name ?? ($user->facultyProfile?->department?->name ?? 'Computer Science & Engineering');
+
+    // Resolve Program Short Name:
+    // Regular Day Shift -> CSE, EEE, BBA, etc.
+    // Diploma Holder / Evening Shift -> ECSE, EEEE, etc.
+    $category = strtolower($user->studentProfile?->student_category ?? '');
+    $isDiploma = in_array($category, ['diploma', 'evening', 'diploma_holder']) 
+        || str_contains($category, 'diploma') 
+        || str_contains($category, 'evening');
+
+    $rawCode = strtoupper(trim($user->studentProfile?->program?->code ?? ($user->studentProfile?->department?->code ?? '')));
+    $progName = strtoupper(trim($user->studentProfile?->program?->name ?? ''));
+
+    if (str_contains($rawCode, 'CSE') || str_contains($progName, 'COMPUTER SCIENCE')) {
+        $programShort = $isDiploma ? 'ECSE' : 'CSE';
+    } elseif (str_contains($rawCode, 'EEE') || str_contains($progName, 'ELECTRICAL')) {
+        $programShort = $isDiploma ? 'EEEE' : 'EEE';
+    } elseif (str_contains($rawCode, 'BBA') || str_contains($progName, 'BUSINESS ADMINISTRATION')) {
+        $programShort = 'BBA';
+    } elseif (str_contains($rawCode, 'LLB') || str_contains($progName, 'LAW')) {
+        $programShort = 'LLB';
+    } elseif (str_contains($rawCode, 'ENG') || str_contains($progName, 'ENGLISH')) {
+        $programShort = 'BA (ENG)';
+    } elseif (!empty($rawCode)) {
+        $clean = preg_replace('/^(BSC|MSC|B|M)\s*/', '', $rawCode);
+        $programShort = $clean ?: $rawCode;
+        if ($isDiploma && !str_starts_with($programShort, 'E')) {
+            $programShort = 'E' . $programShort;
+        }
+    } else {
+        $programShort = $isDiploma ? 'ECSE' : 'CSE';
+    }
+
+    // Embed authentic signature as Base64 Data URI to guarantee 100% reliable instant rendering
+    $sigPath = public_path('images/auth-signature.png');
+    $sigDataUri = file_exists($sigPath) 
+        ? 'data:image/png;base64,' . base64_encode(file_get_contents($sigPath)) 
+        : asset('images/auth-signature.png');
 @endphp
 
 <!-- Scoped & Inline-Protected Standalone Styles for Twin Campus Portrait ID Card -->
@@ -61,7 +96,7 @@
     z-index: 1;
 }
 
-/* Subtle Top & Bottom Institutional Accent Bands (Shared on Both Sides) */
+/* Top & Bottom Institutional Accent Bands */
 .tc-id-accent-top {
     position: absolute;
     top: 0;
@@ -83,7 +118,7 @@
 }
 
 /* =========================================================
-   FRONT FACE (Simple, Clean, Prestigious Light Institutional Theme)
+   FRONT FACE (Spacious, Clean, Light-Themed Institutional ID)
    ========================================================= */
 .tc-idcard-face-front {
     color: #0F172A;
@@ -92,18 +127,18 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 14px 18px 12px;
+    padding: 24px 20px 20px;
 }
 
-/* Header: Logo + Title + Top-Right Micro QR */
+/* Front Header: Centered Brand Group with Generous Top/Bottom Gap (No QR on Front) */
 .tc-id-front-header {
     position: relative;
     z-index: 2;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding-bottom: 8px;
+    justify-content: center;
+    gap: 12px;
+    padding-bottom: 10px;
     border-bottom: 1.5px solid #E2E8F0;
     margin-top: 2px;
 }
@@ -111,12 +146,12 @@
 .tc-id-brand-group {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
 }
 
 .tc-id-logo-emblem {
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     background: #FFFFFF;
     border: 2px solid #2563EB;
@@ -129,10 +164,11 @@
 
 .tc-id-titles {
     line-height: 1.15;
+    text-align: left;
 }
 
 .tc-id-title-main {
-    font-size: 1.05rem;
+    font-size: 1.15rem;
     font-weight: 900;
     letter-spacing: -0.3px;
     color: #101C3A;
@@ -140,7 +176,7 @@
 }
 
 .tc-id-title-sub {
-    font-size: 0.95rem;
+    font-size: 1.02rem;
     font-weight: 800;
     letter-spacing: 0.5px;
     color: #2563EB;
@@ -148,35 +184,10 @@
 }
 
 .tc-id-motto {
-    font-size: 0.58rem;
+    font-size: 0.6rem;
     font-weight: 600;
     color: #059669;
     letter-spacing: 0.2px;
-    margin-top: 2px;
-}
-
-/* Top-Right Micro QR Code */
-.tc-id-top-qr-box {
-    text-align: center;
-    flex-shrink: 0;
-}
-
-.tc-id-top-qr-inner {
-    background: #FFFFFF;
-    padding: 3px;
-    border-radius: 6px;
-    border: 1px solid #CBD5E1;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-    display: inline-block;
-    line-height: 0;
-}
-
-.tc-id-top-qr-label {
-    font-size: 0.52rem;
-    font-weight: 800;
-    color: #64748B;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
     margin-top: 2px;
 }
 
@@ -185,12 +196,12 @@
     position: relative;
     z-index: 2;
     text-align: center;
-    margin: 6px auto 0;
+    margin: 8px auto 0;
 }
 
 .tc-id-photo-img {
     width: 112px;
-    height: 135px;
+    height: 132px;
     border-radius: 10px;
     object-fit: cover;
     object-position: top center;
@@ -203,7 +214,7 @@
 
 .tc-id-photo-placeholder {
     width: 112px;
-    height: 135px;
+    height: 132px;
     border-radius: 10px;
     border: 3px solid #FFFFFF;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.08);
@@ -237,10 +248,10 @@
     font-size: 0.88rem;
     font-weight: 800;
     color: #0F172A;
-    margin: 2px 0 6px;
+    margin: 2px 0 8px;
 }
 
-/* Details Table */
+/* Details Table (No Department row, Clean 4 Rows) */
 .tc-id-details-box {
     position: relative;
     z-index: 2;
@@ -251,12 +262,12 @@
 .tc-id-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.78rem;
-    line-height: 1.45;
+    font-size: 0.8rem;
+    line-height: 1.5;
 }
 
 .tc-id-table td {
-    padding: 1.5px 0;
+    padding: 2px 0;
     vertical-align: top;
 }
 
@@ -286,17 +297,17 @@
     color: #101C3A;
 }
 
-/* Front Footer: Authorised Signature Centered in the Middle at Bottom */
+/* Front Footer: Centered Authorised Signature with Proper Bottom Breathing Room */
 .tc-id-front-footer-centered {
     position: relative;
     z-index: 2;
     text-align: center;
-    margin: 4px auto 0 auto;
+    margin: 6px auto 0 auto;
     width: 100%;
 }
 
 .tc-id-sign-img {
-    height: 36px;
+    height: 38px;
     width: auto;
     max-width: 140px;
     display: block;
@@ -308,11 +319,11 @@
     height: 1.5px;
     background: #0F172A;
     width: 140px;
-    margin: 2px auto 3px auto;
+    margin: 2px auto 4px auto;
 }
 
 .tc-id-sign-text {
-    font-size: 0.68rem;
+    font-size: 0.66rem;
     font-weight: 800;
     color: #334155;
     letter-spacing: 0.5px;
@@ -320,7 +331,7 @@
 }
 
 /* =========================================================
-   BACK FACE (Matching Clean Light Institutional Theme)
+   BACK FACE (Matching Clean Light Institutional Theme + Gaps)
    ========================================================= */
 .tc-idcard-face-back {
     color: #0F172A;
@@ -328,7 +339,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 14px 18px 12px;
+    padding: 24px 20px 20px;
 }
 
 .tc-id-back-header {
@@ -337,7 +348,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 8px;
+    padding-bottom: 10px;
     border-bottom: 1.5px solid #E2E8F0;
     margin-top: 2px;
 }
@@ -417,12 +428,12 @@
     position: relative;
     z-index: 2;
     text-align: center;
-    padding-top: 5px;
+    padding-top: 6px;
     border-top: 1px solid #E2E8F0;
 }
 
 .tc-id-barcode-lines {
-    height: 20px;
+    height: 18px;
     width: 78%;
     margin: 0 auto;
     background: repeating-linear-gradient(
@@ -462,7 +473,7 @@
          title="Click card to flip between Front and Back">
         
         <!-- ========================================================
-             FRONT FACE (Simple, Clean, Light-Themed Institutional ID)
+             FRONT FACE (Simple, Clean, Spacious Light Institutional ID)
              ======================================================== -->
         <div class="tc-idcard-face tc-idcard-face-front">
             <!-- Top & Bottom Institutional Accent Lines -->
@@ -478,11 +489,11 @@
                 <circle cx="50" cy="58" r="5" fill="#101C3A"/>
             </svg>
 
-            <!-- Front Header: Logo + Title + Top-Right Micro QR -->
+            <!-- Front Header: Centered Brand Group with comfortable top gap (No QR code) -->
             <div class="tc-id-front-header">
                 <div class="tc-id-brand-group">
                     <div class="tc-id-logo-emblem">
-                        <svg viewBox="0 0 36 36" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <svg viewBox="0 0 36 36" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M18 3L4 9L18 15L32 9L18 3Z" fill="#2563EB"/>
                             <path d="M8 14V22C8 27.5 12.3 32 18 33C23.7 32 28 27.5 28 22V14L18 18.5L8 14Z" fill="#101C3A"/>
                             <circle cx="18" cy="21" r="3" fill="#10B981"/>
@@ -493,14 +504,6 @@
                         <div class="tc-id-title-sub">UNIVERSITY</div>
                         <div class="tc-id-motto">Knowledge &bull; Innovation &bull; Integrity</div>
                     </div>
-                </div>
-
-                <!-- Small Verification QR Code in Top-Right Position -->
-                <div class="tc-id-top-qr-box" title="Scan to verify online">
-                    <div class="tc-id-top-qr-inner">
-                        {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(38)->generate($verifyUrl) !!}
-                    </div>
-                    <div class="tc-id-top-qr-label">VERIFY</div>
                 </div>
             </div>
 
@@ -522,7 +525,7 @@
                 <div class="tc-id-name">{{ $profile?->full_legal_name ?? $user->name }}</div>
                 <div class="tc-id-blood">Blood Group: {{ $bloodGroup }}</div>
 
-                <!-- Aligned Details Table -->
+                <!-- Aligned Details Table (No Department row, Clean Professional Format) -->
                 <div class="tc-id-details-box">
                     <table class="tc-id-table">
                         @if($user->isStudent())
@@ -544,12 +547,7 @@
                             <tr>
                                 <td class="tc-id-lbl">Program</td>
                                 <td class="tc-id-sep">:</td>
-                                <td class="tc-id-val">{{ $programCode }}</td>
-                            </tr>
-                            <tr>
-                                <td class="tc-id-lbl">Department</td>
-                                <td class="tc-id-sep">:</td>
-                                <td class="tc-id-val">{{ $deptName }}</td>
+                                <td class="tc-id-val tc-id-val-code" style="color: #2563EB;">{{ $programShort }}</td>
                             </tr>
                         @elseif($user->isFaculty())
                             <tr>
@@ -563,9 +561,9 @@
                                 <td class="tc-id-val">{{ $user->facultyProfile?->designation?->title ?? 'Faculty Member' }}</td>
                             </tr>
                             <tr>
-                                <td class="tc-id-lbl">Department</td>
+                                <td class="tc-id-lbl">Academic Discipline</td>
                                 <td class="tc-id-sep">:</td>
-                                <td class="tc-id-val">{{ $deptName }}</td>
+                                <td class="tc-id-val">{{ $user->facultyProfile?->department?->code ?? 'CSE' }}</td>
                             </tr>
                             <tr>
                                 <td class="tc-id-lbl">Valid Until</td>
@@ -598,9 +596,9 @@
                 </div>
             </div>
 
-            <!-- Front Footer: Authorised Signature Centered in the Middle at Bottom -->
+            <!-- Front Footer: Authorised Signature Centered in the Middle at Bottom with Generous Gap -->
             <div class="tc-id-front-footer-centered">
-                <img src="{{ asset('images/auth-signature.png') }}" 
+                <img src="{{ $sigDataUri }}" 
                      alt="Authorised Signature" 
                      class="tc-id-sign-img">
                 <div class="tc-id-sign-rule"></div>
@@ -609,7 +607,7 @@
         </div>
 
         <!-- ========================================================
-             BACK FACE (Unified Light Theme - Matching Color Palette)
+             BACK FACE (Unified Light Theme - Matching Color Palette + Gaps)
              ======================================================== -->
         <div class="tc-idcard-face tc-idcard-face-back">
             <!-- Top & Bottom Institutional Accent Lines -->
@@ -625,10 +623,10 @@
                 <circle cx="50" cy="58" r="5" fill="#101C3A"/>
             </svg>
 
-            <!-- Back Header: University Identity & Official Credential Badge -->
+            <!-- Back Header: University Identity & Official Credential Badge with Top Gap -->
             <div class="tc-id-back-header">
                 <div class="tc-id-brand-group">
-                    <div class="tc-id-logo-emblem" style="width: 36px; height: 36px;">
+                    <div class="tc-id-logo-emblem" style="width: 38px; height: 38px;">
                         <svg viewBox="0 0 36 36" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M18 3L4 9L18 15L32 9L18 3Z" fill="#2563EB"/>
                             <path d="M8 14V22C8 27.5 12.3 32 18 33C23.7 32 28 27.5 28 22V14L18 18.5L8 14Z" fill="#101C3A"/>
@@ -636,8 +634,8 @@
                         </svg>
                     </div>
                     <div class="tc-id-titles">
-                        <div class="tc-id-title-main" style="font-size: 0.95rem;">TWIN CAMPUS</div>
-                        <div class="tc-id-title-sub" style="font-size: 0.85rem;">UNIVERSITY</div>
+                        <div class="tc-id-title-main" style="font-size: 1rem;">TWIN CAMPUS</div>
+                        <div class="tc-id-title-sub" style="font-size: 0.9rem;">UNIVERSITY</div>
                     </div>
                 </div>
 
@@ -661,7 +659,7 @@
             <!-- Central Verification QR Code Box -->
             <div class="tc-id-back-qr-wrap">
                 <div class="tc-id-back-qr-card">
-                    {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(72)->generate($verifyUrl) !!}
+                    {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(70)->generate($verifyUrl) !!}
                 </div>
                 <div class="tc-id-back-qr-caption">
                     Scan with smartphone camera to verify identity online

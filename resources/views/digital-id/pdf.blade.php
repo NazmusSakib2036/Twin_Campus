@@ -47,7 +47,7 @@
             background: #101C3A;
         }
         .content {
-            padding: 10pt 14pt 8pt;
+            padding: 16pt 16pt 14pt;
             position: relative;
             z-index: 10;
             height: 380pt;
@@ -57,28 +57,31 @@
         .header-table {
             width: 100%;
             border-bottom: 0.75pt solid #E2E8F0;
-            padding-bottom: 4pt;
-            margin-bottom: 5pt;
+            padding-bottom: 6pt;
+            margin-bottom: 6pt;
+            text-align: center;
         }
         .logo-box {
-            font-size: 10pt;
+            font-size: 11pt;
             font-weight: bold;
             color: #101C3A;
             letter-spacing: -0.2pt;
             line-height: 1.1;
+            text-transform: uppercase;
         }
         .sub-header {
-            font-size: 8.5pt;
+            font-size: 9.5pt;
             font-weight: bold;
             color: #2563EB;
-            letter-spacing: 0.2pt;
+            letter-spacing: 0.3pt;
             line-height: 1.1;
+            text-transform: uppercase;
         }
         .motto {
-            font-size: 4.8pt;
+            font-size: 5pt;
             color: #059669;
             font-weight: bold;
-            margin-top: 1pt;
+            margin-top: 1.5pt;
         }
         /* Photo Box */
         .photo-box {
@@ -91,7 +94,7 @@
             font-size: 18pt;
             color: #2563EB;
             font-weight: bold;
-            margin: 0 auto 4pt;
+            margin: 0 auto 5pt;
             overflow: hidden;
         }
         .photo-img {
@@ -103,7 +106,7 @@
             font-weight: bold;
             text-align: center;
             color: #0F172A;
-            margin-bottom: 1pt;
+            margin-bottom: 1.5pt;
             line-height: 1.15;
         }
         .blood {
@@ -111,17 +114,17 @@
             font-weight: bold;
             color: #0F172A;
             text-align: center;
-            margin-bottom: 5pt;
+            margin-bottom: 6pt;
         }
         /* Details Table */
         .info-table {
             width: 100%;
-            font-size: 6.8pt;
-            line-height: 1.35;
-            margin-bottom: 4pt;
+            font-size: 7pt;
+            line-height: 1.4;
+            margin-bottom: 6pt;
         }
         .info-table td {
-            padding: 1.2pt 0;
+            padding: 1.5pt 0;
             vertical-align: top;
         }
         .lbl {
@@ -146,15 +149,19 @@
             font-weight: bold;
             color: #101C3A;
         }
+        .val-prog {
+            font-weight: bold;
+            color: #2563EB;
+        }
         /* Centered Signature in Footer */
         .signature-center-box {
             text-align: center;
-            margin-top: 4pt;
+            margin-top: 6pt;
             padding-top: 2pt;
         }
         .sign-img {
-            height: 24pt;
-            max-width: 90pt;
+            height: 25pt;
+            max-width: 95pt;
             display: block;
             margin: 0 auto;
         }
@@ -175,17 +182,17 @@
         .back-header-table {
             width: 100%;
             border-bottom: 0.75pt solid #E2E8F0;
-            padding-bottom: 4pt;
-            margin-bottom: 6pt;
+            padding-bottom: 6pt;
+            margin-bottom: 7pt;
         }
         .back-rules {
-            font-size: 5.8pt;
-            line-height: 1.35;
+            font-size: 6pt;
+            line-height: 1.4;
             color: #334155;
-            margin-bottom: 5pt;
+            margin-bottom: 6pt;
         }
         .back-rules p {
-            margin: 0 0 3pt 0;
+            margin: 0 0 3.5pt 0;
         }
         .back-rules strong {
             color: #0F172A;
@@ -193,18 +200,18 @@
         .back-contacts {
             background: #F8FAFC;
             border: 0.5pt solid #E2E8F0;
-            padding: 5pt 7pt;
-            margin: 4pt 0;
-            font-size: 5.5pt;
+            padding: 5pt 8pt;
+            margin: 5pt 0;
+            font-size: 5.6pt;
             color: #475569;
-            line-height: 1.3;
+            line-height: 1.35;
         }
         .back-contacts strong {
             color: #101C3A;
         }
         .back-qr {
             text-align: center;
-            margin: 5pt 0;
+            margin: 6pt 0;
         }
         .back-qr-inner {
             background: #FFFFFF;
@@ -215,8 +222,8 @@
         .barcode-box {
             text-align: center;
             border-top: 0.5pt solid #E2E8F0;
-            padding-top: 3pt;
-            margin-top: 5pt;
+            padding-top: 4pt;
+            margin-top: 6pt;
         }
         .barcode-text {
             font-family: 'Courier', monospace;
@@ -232,31 +239,54 @@
     @php
         $profile = $user->active_profile;
         $verifyUrl = route('digital-id.verify-public', $card->qr_token);
-        $qrSvgData = base64_encode(\SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(36)->generate($verifyUrl));
         $qrLargeSvgData = base64_encode(\SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(65)->generate($verifyUrl));
+
+        // Resolve Program Short Name:
+        $category = strtolower($user->studentProfile?->student_category ?? '');
+        $isDiploma = in_array($category, ['diploma', 'evening', 'diploma_holder']) 
+            || str_contains($category, 'diploma') 
+            || str_contains($category, 'evening');
+
+        $rawCode = strtoupper(trim($user->studentProfile?->program?->code ?? ($user->studentProfile?->department?->code ?? '')));
+        $progName = strtoupper(trim($user->studentProfile?->program?->name ?? ''));
+
+        if (str_contains($rawCode, 'CSE') || str_contains($progName, 'COMPUTER SCIENCE')) {
+            $programShort = $isDiploma ? 'ECSE' : 'CSE';
+        } elseif (str_contains($rawCode, 'EEE') || str_contains($progName, 'ELECTRICAL')) {
+            $programShort = $isDiploma ? 'EEEE' : 'EEE';
+        } elseif (str_contains($rawCode, 'BBA') || str_contains($progName, 'BUSINESS ADMINISTRATION')) {
+            $programShort = 'BBA';
+        } elseif (str_contains($rawCode, 'LLB') || str_contains($progName, 'LAW')) {
+            $programShort = 'LLB';
+        } elseif (str_contains($rawCode, 'ENG') || str_contains($progName, 'ENGLISH')) {
+            $programShort = 'BA (ENG)';
+        } elseif (!empty($rawCode)) {
+            $clean = preg_replace('/^(BSC|MSC|B|M)\s*/', '', $rawCode);
+            $programShort = $clean ?: $rawCode;
+            if ($isDiploma && !str_starts_with($programShort, 'E')) {
+                $programShort = 'E' . $programShort;
+            }
+        } else {
+            $programShort = $isDiploma ? 'ECSE' : 'CSE';
+        }
+
         $sigPath = public_path('images/auth-signature.png');
         $hasSig = file_exists($sigPath);
     @endphp
 
-    <!-- FRONT PAGE (Simple, Clean, Light-Themed Institutional ID) -->
+    <!-- FRONT PAGE (Simple, Clean, Spacious Light Institutional ID) -->
     <div class="page">
         <div class="accent-top"></div>
         <div class="accent-bottom"></div>
 
         <div class="content">
-            <!-- Header Table: Logo + Title + Top-Right Micro QR -->
+            <!-- Header Table: Clean Centered Title (No QR on Front) -->
             <table class="header-table" cellpadding="0" cellspacing="0">
                 <tr>
-                    <td style="vertical-align: middle;">
+                    <td style="text-align: center; vertical-align: middle;">
                         <div class="logo-box">TWIN CAMPUS</div>
                         <div class="sub-header">UNIVERSITY</div>
                         <div class="motto">Knowledge &bull; Innovation &bull; Integrity</div>
-                    </td>
-                    <td style="text-align: right; vertical-align: middle; width: 42pt;">
-                        <div style="display: inline-block; text-align: center;">
-                            <img src="data:image/svg+xml;base64,{{ $qrSvgData }}" width="32" height="32" style="border: 0.5pt solid #CBD5E1; padding: 1pt; background: #FFFFFF;" />
-                            <div style="font-size: 4.5pt; color: #64748B; font-weight: bold; text-align: center; margin-top: 1pt;">VERIFY</div>
-                        </div>
                     </td>
                 </tr>
             </table>
@@ -274,7 +304,7 @@
             <div class="name">{{ $profile?->full_legal_name ?? $user->name }}</div>
             <div class="blood">Blood Group: {{ $profile?->blood_group ?? 'O+' }}</div>
 
-            <!-- Details Table -->
+            <!-- Details Table (No Department row, Clean 4 Rows) -->
             <table class="info-table" cellpadding="0" cellspacing="0">
                 @if($user->isStudent())
                     <tr>
@@ -295,12 +325,7 @@
                     <tr>
                         <td class="lbl">Program</td>
                         <td class="col">:</td>
-                        <td class="val">{{ $user->studentProfile?->program?->code ?? 'CSE' }}</td>
-                    </tr>
-                    <tr>
-                        <td class="lbl">Department</td>
-                        <td class="col">:</td>
-                        <td class="val">{{ $user->studentProfile?->department?->name ?? 'Computer Science' }}</td>
+                        <td class="val val-prog">{{ $programShort }}</td>
                     </tr>
                 @elseif($user->isFaculty())
                     <tr>
@@ -314,9 +339,9 @@
                         <td class="val">{{ $user->facultyProfile?->designation?->title ?? 'Faculty Member' }}</td>
                     </tr>
                     <tr>
-                        <td class="lbl">Department</td>
+                        <td class="lbl">Academic Discipline</td>
                         <td class="col">:</td>
-                        <td class="val">{{ $user->facultyProfile?->department?->name ?? 'Computer Science' }}</td>
+                        <td class="val">{{ $user->facultyProfile?->department?->code ?? 'CSE' }}</td>
                     </tr>
                     <tr>
                         <td class="lbl">Valid Until</td>
@@ -347,7 +372,7 @@
                 @endif
             </table>
 
-            <!-- Centered Authorised Signature at the Bottom -->
+            <!-- Centered Authorised Signature with Proper Bottom Gap -->
             <div class="signature-center-box">
                 @if($hasSig)
                     <img src="{{ $sigPath }}" class="sign-img" />
@@ -360,7 +385,7 @@
         </div>
     </div>
 
-    <!-- BACK PAGE (Unified Matching Light Institutional Theme) -->
+    <!-- BACK PAGE (Unified Matching Light Institutional Theme + Gaps) -->
     <div class="page page-back">
         <div class="accent-top"></div>
         <div class="accent-bottom"></div>
@@ -369,11 +394,11 @@
             <table class="back-header-table" cellpadding="0" cellspacing="0">
                 <tr>
                     <td style="vertical-align: middle;">
-                        <div style="font-size: 8pt; font-weight: bold; color: #101C3A; text-transform: uppercase;">TWIN CAMPUS UNIVERSITY</div>
+                        <div style="font-size: 8.5pt; font-weight: bold; color: #101C3A; text-transform: uppercase;">TWIN CAMPUS UNIVERSITY</div>
                         <div style="font-size: 5pt; color: #64748B;">Knowledge &bull; Innovation &bull; Integrity</div>
                     </td>
                     <td style="text-align: right; vertical-align: middle;">
-                        <span style="font-size: 5.5pt; font-weight: bold; color: #2563EB; background: #EFF6FF; border: 0.5pt solid #BFDBFE; padding: 2pt 4pt; border-radius: 2pt;">
+                        <span style="font-size: 5.5pt; font-weight: bold; color: #2563EB; background: #EFF6FF; border: 0.5pt solid #BFDBFE; padding: 2.5pt 5pt; border-radius: 2pt;">
                             OFFICIAL CREDENTIAL
                         </span>
                     </td>
