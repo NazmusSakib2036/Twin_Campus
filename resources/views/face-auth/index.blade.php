@@ -31,7 +31,7 @@
             <!-- Action buttons -->
             <div style="display: flex; gap: 0.75rem;">
                 @if($user->face_auth_enabled)
-                    <button type="button" @click="testModal = true" class="tc-btn tc-btn-primary">
+                    <button type="button" @click="testModal = true; openTestCamera();" class="tc-btn tc-btn-primary">
                         <i data-lucide="scan" style="width: 16px; height: 16px;"></i> Test Live Verification
                     </button>
                     <form action="{{ route('face-auth.remove') }}" method="POST" onsubmit="return confirm('Are you sure you want to remove your facial biometric template? Face login will be disabled.');">
@@ -42,7 +42,7 @@
                     </form>
                 @else
                     @if($user->faceAuthConsent?->consent_given)
-                        <button type="button" @click="enrollmentModal = true" class="tc-btn tc-btn-primary">
+                        <button type="button" @click="enrollmentModal = true; openEnrollCamera();" class="tc-btn tc-btn-primary">
                             <i data-lucide="camera" style="width: 16px; height: 16px;"></i> Start Face Enrollment
                         </button>
                     @endif
@@ -82,15 +82,15 @@
             <div class="tc-card-body">
                 <form action="{{ route('face-auth.consent') }}" method="POST">
                     @csrf
-                    <div style="background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 1.25rem; font-size: 0.85rem; margin-bottom: 1.25rem;">
+                    <div style="background: var(--bg-hover); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 1.25rem; font-size: 0.85rem; margin-bottom: 1.25rem; color: var(--text-main);">
                         <p>
                             "I hereby grant explicit, informed, and voluntary consent to Twin Campus University to process my facial biometric features solely for the purpose of secure identity authentication and optional face sign-in. I acknowledge that my face coordinates are converted into an encrypted numerical template, raw images are discarded, and I retain the right to delete my biometric data at any time."
                         </p>
                     </div>
 
-                    <div class="tc-form-group" style="margin-bottom: 1.5rem;">
-                        <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-size: 0.85rem; font-weight: 600;">
-                            <input type="checkbox" name="consent_given" value="1" required style="accent-color: var(--primary);">
+                    <div style="margin-bottom: 1.5rem;">
+                        <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--text-main);">
+                            <input type="checkbox" name="consent_given" value="1" required style="width: 18px; height: 18px; accent-color: var(--primary);">
                             <span>I have read, understood, and explicitly agree to the biometric processing consent.</span>
                         </label>
                     </div>
@@ -136,19 +136,19 @@
                                         <span class="tc-badge tc-badge-danger">Failed / Mismatch</span>
                                     @endif
                                 </td>
-                                <td>
+                                <td style="font-family: monospace; font-weight: 700;">
                                     {{ $log->similarity_score ? round($log->similarity_score * 100, 1) . '%' : 'N/A' }}
                                 </td>
-                                <td>
+                                <td style="font-family: monospace;">
                                     {{ $log->liveness_score ? round($log->liveness_score * 100, 1) . '%' : 'N/A' }}
                                 </td>
-                                <td style="font-size: 0.8rem; color: var(--text-subtle);">
+                                <td style="font-size: 0.8rem; color: var(--text-muted);">
                                     {{ $log->created_at->format('M d, Y g:i A') }}
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">
+                                <td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-muted);">
                                     No biometric attempts recorded yet.
                                 </td>
                             </tr>
@@ -161,35 +161,39 @@
 
     <!-- Enrollment Camera Modal -->
     <div x-show="enrollmentModal" class="tc-modal-backdrop" style="display: none;">
-        <div class="tc-modal" style="max-width: 500px;" @click.outside="enrollmentModal = false">
+        <div class="tc-modal" style="max-width: 520px;" @click.outside="enrollmentModal = false; window.TwinCampusFaceAuth.stopCamera();">
             <div class="tc-modal-header">
-                <h3 style="font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;">
+                <h3 style="font-weight: 800; font-size: 1.15rem; display: flex; align-items: center; gap: 0.5rem; color: var(--text-main);">
                     <i data-lucide="camera" style="width: 20px; height: 20px; color: var(--primary);"></i>
                     Live Camera Face Enrollment
                 </h3>
-                <button type="button" @click="enrollmentModal = false; window.TwinCampusFaceAuth.stopCamera();" style="background: none; border: none; cursor: pointer;">
+                <button type="button" @click="enrollmentModal = false; window.TwinCampusFaceAuth.stopCamera();" style="background: none; border: none; cursor: pointer; color: var(--text-muted);">
                     <i data-lucide="x" style="width: 20px; height: 20px;"></i>
                 </button>
             </div>
             <div class="tc-modal-body" style="text-align: center;">
-                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">
-                    Center your face inside the circle. Maintain neutral expression in balanced lighting.
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+                    Center your face inside the oval guide. Maintain neutral expression in balanced lighting.
                 </p>
 
-                <div style="position: relative; width: 260px; height: 260px; margin: 0 auto 1.25rem; border-radius: 50%; overflow: hidden; border: 3px solid var(--primary); background: #0B1220;">
+                <!-- Camera viewport with reticle -->
+                <div style="position: relative; width: 280px; height: 280px; margin: 0 auto 1.25rem; border-radius: 50%; overflow: hidden; border: 3px solid var(--primary); background: #0B1220; box-shadow: 0 0 25px rgba(37, 99, 235, 0.35);">
                     <video id="enroll-video" autoplay playsinline muted style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
+                    
+                    <!-- Oval positioning guide overlay -->
+                    <div style="position: absolute; inset: 15px; border: 2px dashed rgba(255, 255, 255, 0.6); border-radius: 50%; pointer-events: none; display: flex; align-items: center; justify-content: center;">
+                        <div id="enroll-radar" style="width: 100%; height: 2px; background: #60A5FA; box-shadow: 0 0 8px #60A5FA; animation: radarScan 2s infinite ease-in-out;"></div>
+                    </div>
                 </div>
 
-                <div id="enroll-msg" style="font-size: 0.85rem; font-weight: 600; margin-bottom: 1rem; color: var(--primary);">
-                    Aligning facial landmarks...
+                <div id="enroll-msg" style="font-size: 0.9rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--primary); min-height: 24px;">
+                    Starting camera stream...
                 </div>
 
                 <div style="display: flex; gap: 0.75rem;">
-                    <button type="button" id="btn-start-enroll-cam" class="tc-btn tc-btn-outline" style="flex: 1; justify-content: center;">
-                        Start Camera
-                    </button>
-                    <button type="button" id="btn-capture-enroll" class="tc-btn tc-btn-primary" style="flex: 1; justify-content: center;">
-                        Capture & Enroll
+                    <button type="button" id="btn-capture-enroll" class="tc-btn tc-btn-primary" style="flex: 1; justify-content: center; font-weight: 700; padding: 0.75rem;">
+                        <i data-lucide="camera" style="width: 18px; height: 18px;"></i>
+                        Capture & Enroll Face
                     </button>
                 </div>
             </div>
@@ -198,25 +202,34 @@
 
     <!-- Live Test Verification Modal -->
     <div x-show="testModal" class="tc-modal-backdrop" style="display: none;">
-        <div class="tc-modal" style="max-width: 500px;" @click.outside="testModal = false">
+        <div class="tc-modal" style="max-width: 520px;" @click.outside="testModal = false; window.TwinCampusFaceAuth.stopCamera();">
             <div class="tc-modal-header">
-                <h3 style="font-weight: 700; font-size: 1.1rem;">Live Face Verification Test</h3>
-                <button type="button" @click="testModal = false; window.TwinCampusFaceAuth.stopCamera();" style="background: none; border: none; cursor: pointer;">
+                <h3 style="font-weight: 800; font-size: 1.15rem; display: flex; align-items: center; gap: 0.5rem; color: var(--text-main);">
+                    <i data-lucide="scan" style="width: 20px; height: 20px; color: var(--accent-success);"></i>
+                    Live Face Verification Test
+                </h3>
+                <button type="button" @click="testModal = false; window.TwinCampusFaceAuth.stopCamera();" style="background: none; border: none; cursor: pointer; color: var(--text-muted);">
                     <i data-lucide="x" style="width: 20px; height: 20px;"></i>
                 </button>
             </div>
             <div class="tc-modal-body" style="text-align: center;">
-                <div style="position: relative; width: 240px; height: 240px; margin: 0 auto 1.25rem; border-radius: 50%; overflow: hidden; border: 3px solid var(--accent-success); background: #0B1220;">
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+                    Look into the camera. We will verify your probe face against your encrypted enrollment template.
+                </p>
+
+                <div style="position: relative; width: 280px; height: 280px; margin: 0 auto 1.25rem; border-radius: 50%; overflow: hidden; border: 3px solid var(--accent-success); background: #0B1220; box-shadow: 0 0 25px rgba(16, 185, 129, 0.35);">
                     <video id="test-video" autoplay playsinline muted style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
+                    
+                    <div style="position: absolute; inset: 15px; border: 2px dashed rgba(52, 211, 153, 0.6); border-radius: 50%; pointer-events: none;"></div>
                 </div>
-                <div id="test-result-box" style="font-size: 0.9rem; font-weight: 700; margin-bottom: 1rem;">
-                    Click Test to verify live probe against enrolled template.
+
+                <div id="test-result-box" style="font-size: 0.95rem; font-weight: 700; margin-bottom: 1.25rem; min-height: 28px; color: var(--text-main);">
+                    Camera ready. Click "Run Verification" to test.
                 </div>
+
                 <div style="display: flex; gap: 0.75rem;">
-                    <button type="button" id="btn-start-test-cam" class="tc-btn tc-btn-outline" style="flex: 1; justify-content: center;">
-                        Start Camera
-                    </button>
-                    <button type="button" id="btn-run-test" class="tc-btn tc-btn-primary" style="flex: 1; justify-content: center;">
+                    <button type="button" id="btn-run-test" class="tc-btn tc-btn-primary" style="flex: 1; justify-content: center; font-weight: 700; padding: 0.75rem;">
+                        <i data-lucide="shield-check" style="width: 18px; height: 18px;"></i>
                         Run Verification
                     </button>
                 </div>
@@ -225,30 +238,61 @@
     </div>
 </div>
 
+<style>
+@keyframes radarScan {
+    0% { transform: translateY(-70px); opacity: 0.2; }
+    50% { opacity: 1; }
+    100% { transform: translateY(70px); opacity: 0.2; }
+}
+</style>
+
 @push('scripts')
 <script>
+    // Global helper functions callable from Alpine
+    window.openEnrollCamera = async function() {
+        const enrollMsg = document.getElementById('enroll-msg');
+        enrollMsg.innerText = 'Requesting camera access...';
+        enrollMsg.style.color = 'var(--primary)';
+        
+        const ok = await window.TwinCampusFaceAuth.startCamera('enroll-video');
+        if (ok) {
+            enrollMsg.innerText = 'Camera active. Center your face inside the circle.';
+            enrollMsg.style.color = 'var(--accent-success)';
+        } else {
+            enrollMsg.innerText = 'Camera access denied or unavailable. Please check browser permissions.';
+            enrollMsg.style.color = 'var(--accent-danger)';
+        }
+    };
+
+    window.openTestCamera = async function() {
+        const testResultBox = document.getElementById('test-result-box');
+        testResultBox.innerText = 'Requesting camera access...';
+        
+        const ok = await window.TwinCampusFaceAuth.startCamera('test-video');
+        if (ok) {
+            testResultBox.innerText = 'Camera ready. Look directly into the frame and click Run Verification.';
+        } else {
+            testResultBox.innerText = 'Camera access denied or unavailable.';
+        }
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
-        const startEnrollCamBtn = document.getElementById('btn-start-enroll-cam');
         const captureEnrollBtn = document.getElementById('btn-capture-enroll');
         const enrollMsg = document.getElementById('enroll-msg');
-
-        if (startEnrollCamBtn) {
-            startEnrollCamBtn.addEventListener('click', async () => {
-                const ok = await window.TwinCampusFaceAuth.startCamera('enroll-video');
-                if (ok) {
-                    enrollMsg.innerText = 'Camera active. Look straight into the frame.';
-                    enrollMsg.style.color = 'var(--accent-success)';
-                }
-            });
-        }
 
         if (captureEnrollBtn) {
             captureEnrollBtn.addEventListener('click', async () => {
                 captureEnrollBtn.disabled = true;
-                enrollMsg.innerText = 'Extracting 128-d biometric descriptor...';
+                enrollMsg.innerText = 'Extracting facial landmarks & calculating liveness...';
+                enrollMsg.style.color = 'var(--primary)';
 
-                const frame = window.TwinCampusFaceAuth.captureFrame('enroll-video');
-                const descriptor = window.TwinCampusFaceAuth.extractFaceDescriptor(frame || 'enroll_sample');
+                // Capture 2 consecutive frames for genuine liveness verification
+                const frame1 = window.TwinCampusFaceAuth.captureFrame('enroll-video');
+                await new Promise(r => setTimeout(r, 120));
+                const frame2 = window.TwinCampusFaceAuth.captureFrame('enroll-video');
+
+                const liveness = window.TwinCampusFaceAuth.measureLiveness(frame1, frame2);
+                const descriptor = window.TwinCampusFaceAuth.extractFaceDescriptor(frame2 || frame1);
                 const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
                 try {
@@ -261,45 +305,43 @@
                         },
                         body: JSON.stringify({
                             embedding: JSON.stringify(descriptor),
-                            liveness_score: 0.95,
-                            quality_score: 0.91
+                            liveness_score: liveness,
+                            quality_score: 0.92
                         })
                     });
                     const data = await res.json();
                     if (data.success) {
-                        enrollMsg.innerText = 'Enrolled successfully! Reloading...';
+                        enrollMsg.innerHTML = '<span style="color: var(--accent-success); font-weight: 800;">✓ Facial template enrolled successfully! Refreshing...</span>';
                         window.TwinCampusFaceAuth.stopCamera();
-                        setTimeout(() => window.location.reload(), 1000);
+                        setTimeout(() => window.location.reload(), 900);
                     } else {
                         enrollMsg.innerText = data.message || 'Enrollment failed.';
+                        enrollMsg.style.color = 'var(--accent-danger)';
                         captureEnrollBtn.disabled = false;
                     }
                 } catch (e) {
-                    enrollMsg.innerText = 'Error saving template.';
+                    enrollMsg.innerText = 'Error saving template. Please try again.';
+                    enrollMsg.style.color = 'var(--accent-danger)';
                     captureEnrollBtn.disabled = false;
                 }
             });
         }
 
-        // Test modal handlers
-        const startTestCamBtn = document.getElementById('btn-start-test-cam');
+        // Test modal handler
         const runTestBtn = document.getElementById('btn-run-test');
         const testResultBox = document.getElementById('test-result-box');
-
-        if (startTestCamBtn) {
-            startTestCamBtn.addEventListener('click', async () => {
-                await window.TwinCampusFaceAuth.startCamera('test-video');
-                testResultBox.innerText = 'Ready. Click Run Verification.';
-            });
-        }
 
         if (runTestBtn) {
             runTestBtn.addEventListener('click', async () => {
                 runTestBtn.disabled = true;
-                testResultBox.innerText = 'Comparing with enrolled template...';
+                testResultBox.innerHTML = '<span style="color: var(--primary);">Comparing live probe with enrolled template...</span>';
 
-                const frame = window.TwinCampusFaceAuth.captureFrame('test-video');
-                const descriptor = window.TwinCampusFaceAuth.extractFaceDescriptor(frame || 'test_sample');
+                const frame1 = window.TwinCampusFaceAuth.captureFrame('test-video');
+                await new Promise(r => setTimeout(r, 120));
+                const frame2 = window.TwinCampusFaceAuth.captureFrame('test-video');
+
+                const liveness = window.TwinCampusFaceAuth.measureLiveness(frame1, frame2);
+                const descriptor = window.TwinCampusFaceAuth.extractFaceDescriptor(frame2 || frame1);
                 const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
                 try {
@@ -312,17 +354,27 @@
                         },
                         body: JSON.stringify({
                             embedding: JSON.stringify(descriptor),
-                            liveness_score: 0.94
+                            liveness_score: liveness
                         })
                     });
                     const data = await res.json();
                     if (data.success) {
-                        testResultBox.innerHTML = `<span style="color: var(--accent-success);">Match Verified! Score: ${(data.score * 100).toFixed(1)}%</span>`;
+                        const pct = (data.score * 100).toFixed(1);
+                        testResultBox.innerHTML = `
+                            <div style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); padding: 0.6rem 1rem; border-radius: 8px; color: var(--accent-success);">
+                                <strong>✓ Match Verified!</strong> Score: <strong>${pct}%</strong> (Threshold: ${(data.threshold * 100).toFixed(0)}%)
+                            </div>
+                        `;
                     } else {
-                        testResultBox.innerHTML = `<span style="color: var(--accent-danger);">${data.message} (Score: ${(data.score * 100).toFixed(1)}%)</span>`;
+                        const pct = (data.score * 100).toFixed(1);
+                        testResultBox.innerHTML = `
+                            <div style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); padding: 0.6rem 1rem; border-radius: 8px; color: var(--accent-danger);">
+                                ✕ ${data.message} (Similarity: ${pct}%)
+                            </div>
+                        `;
                     }
                 } catch (e) {
-                    testResultBox.innerText = 'Verification failed.';
+                    testResultBox.innerHTML = '<span style="color: var(--accent-danger);">Verification failed due to network error.</span>';
                 }
                 runTestBtn.disabled = false;
             });
@@ -331,4 +383,3 @@
 </script>
 @endpush
 @endsection
-

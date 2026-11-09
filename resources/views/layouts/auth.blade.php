@@ -24,8 +24,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
-    <!-- Twin Campus Custom Design System -->
-    <link rel="stylesheet" href="{{ asset('css/twin-campus.css') }}">
+    <!-- Twin Campus Custom Design System (Auto Cache-Busting) -->
+    <link rel="stylesheet" href="{{ asset('css/twin-campus.css') }}?v={{ file_exists(public_path('css/twin-campus.css')) ? filemtime(public_path('css/twin-campus.css')) : time() }}">
 
     <!-- Lucide Icons -->
     <script src="{{ asset('js/lucide.min.js') }}"></script>
@@ -71,8 +71,8 @@
         </div>
     </footer>
 
-    <!-- Scripts -->
-    <script src="{{ asset('js/twin-campus.js') }}"></script>
+    <!-- Scripts (Auto Cache-Busting) -->
+    <script src="{{ asset('js/twin-campus.js') }}?v={{ file_exists(public_path('js/twin-campus.js')) ? filemtime(public_path('js/twin-campus.js')) : time() }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             if (window.lucide) {

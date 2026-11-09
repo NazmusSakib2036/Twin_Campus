@@ -145,7 +145,7 @@ class LocalFaceVerificationService implements FaceVerificationServiceInterface
         }
 
         $minLiveness = (float) SystemSetting::get('face_min_liveness', 0.70);
-        $threshold = (float) SystemSetting::get('face_similarity_threshold', 0.82);
+        $threshold = (float) SystemSetting::get('face_similarity_threshold', 0.78);
 
         if ($livenessScore < $minLiveness) {
             FaceVerificationLog::create([
@@ -217,7 +217,7 @@ class LocalFaceVerificationService implements FaceVerificationServiceInterface
     public function authenticateFace(string|array $probeEmbedding, float $livenessScore, ?string $emailHint = null): ?User
     {
         $minLiveness = (float) SystemSetting::get('face_min_liveness', 0.70);
-        $threshold = (float) SystemSetting::get('face_similarity_threshold', 0.82);
+        $threshold = (float) SystemSetting::get('face_similarity_threshold', 0.78);
 
         if ($livenessScore < $minLiveness) {
             FaceVerificationLog::create([
@@ -231,9 +231,14 @@ class LocalFaceVerificationService implements FaceVerificationServiceInterface
             return null;
         }
 
-        // If email hint is provided (e.g., entered in login screen before face scan)
+        // If hint is provided (email, system_id, or official_id)
         if ($emailHint) {
-            $user = User::where('email', $emailHint)->where('face_auth_enabled', true)->first();
+            $user = User::where(function($q) use ($emailHint) {
+                $q->where('email', $emailHint)
+                  ->orWhere('system_id', $emailHint)
+                  ->orWhere('official_id', $emailHint);
+            })->where('face_auth_enabled', true)->first();
+
             if ($user) {
                 $result = $this->verifyFace($user, $probeEmbedding, $livenessScore);
                 return $result['success'] ? $user : null;

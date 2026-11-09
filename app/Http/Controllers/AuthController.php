@@ -128,7 +128,7 @@ class AuthController extends Controller
         $request->validate([
             'embedding' => ['required', 'string'],
             'liveness_score' => ['required', 'numeric', 'min:0', 'max:1'],
-            'email_hint' => ['nullable', 'string', 'email'],
+            'email_hint' => ['nullable', 'string'],
         ]);
 
         $liveness = (float) $request->input('liveness_score');
