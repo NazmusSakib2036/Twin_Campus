@@ -19,39 +19,82 @@ class AdminProfileApprovalController extends Controller
     }
 
     /**
-     * List profile submissions for administrative verification
+     * List profile submissions and edit approval requests across ALL account types & roles
      */
     public function index(Request $request)
     {
-        $status = $request->query('status', 'pending');
+        // Ensure all verified accounts across all roles have baseline submission entries
+        $this->profileService->syncMissingSubmissionsForAllRoles();
 
-        $query = ProfileSubmission::with(['user', 'user.department', 'reviewer'])
-            ->latest();
+        $status = $request->query('status', 'pending');
+        $roleFilter = $request->query('role', 'all');
+
+        $baseQuery = ProfileSubmission::with(['user.roles', 'user.department', 'reviewer'])
+            ->whereHas('user');
+
+        if ($roleFilter !== 'all') {
+            $baseQuery->where('profile_type', $roleFilter);
+        }
+
+        $query = (clone $baseQuery)->latest();
 
         if ($status === 'pending') {
             $query->whereIn('status', ['submitted', 'under_review']);
-        } elseif ($status !== 'all') {
+        } elseif ($status === 'edit_requests') {
+            $query->where('submission_type', 'edit_request');
+        } elseif ($status !== 'all' && $status !== 'accounts_overview') {
             $query->where('status', $status);
         }
 
-        $submissions = $query->paginate(15);
+        $submissions = ($status !== 'accounts_overview') ? $query->paginate(15) : collect();
+
+        // Full directory view for granting edit/approval permissions across ALL roles
+        $accountsQuery = User::with(['roles', 'department', 'latestProfileSubmission'])->latest();
+        if ($roleFilter !== 'all') {
+            $accountsQuery->where('account_type', $roleFilter);
+        }
+        $accounts = ($status === 'accounts_overview') ? $accountsQuery->paginate(15) : collect();
+
+        $countBase = ProfileSubmission::whereHas('user');
+        if ($roleFilter !== 'all') {
+            $countBase->where('profile_type', $roleFilter);
+        }
 
         $counts = [
-            'pending' => ProfileSubmission::whereIn('status', ['submitted', 'under_review'])->count(),
-            'correction_required' => ProfileSubmission::where('status', 'correction_required')->count(),
-            'approved' => ProfileSubmission::where('status', 'approved')->count(),
-            'all' => ProfileSubmission::count(),
+            'pending' => (clone $countBase)->whereIn('status', ['submitted', 'under_review'])->count(),
+            'edit_requests' => (clone $countBase)->where('submission_type', 'edit_request')->whereIn('status', ['submitted', 'under_review'])->count(),
+            'edit_requests_total' => (clone $countBase)->where('submission_type', 'edit_request')->count(),
+            'correction_required' => (clone $countBase)->where('status', 'correction_required')->count(),
+            'approved' => (clone $countBase)->where('status', 'approved')->count(),
+            'all' => (clone $countBase)->count(),
+            'accounts_total' => $roleFilter !== 'all' ? User::where('account_type', $roleFilter)->count() : User::count(),
         ];
 
-        return view('admin.profile-approvals.index', compact('submissions', 'status', 'counts'));
+        return view('admin.profile-approvals.index', compact(
+            'submissions',
+            'accounts',
+            'status',
+            'roleFilter',
+            'counts'
+        ));
     }
 
     /**
-     * Inspect submitted profile details & uploaded documents
+     * Inspect submitted profile details, edit diff & uploaded documents
      */
     public function show(ProfileSubmission $submission)
     {
-        $submission->load(['user', 'user.studentProfile', 'user.facultyProfile', 'user.staffProfile', 'documents', 'correctionRequests.reviewer']);
+        $submission->load([
+            'user.roles',
+            'user.department',
+            'user.studentProfile.program',
+            'user.facultyProfile.designation',
+            'user.staffProfile',
+            'user.guardianProfile',
+            'user.alumniProfile',
+            'documents',
+            'correctionRequests.reviewer',
+        ]);
 
         if ($submission->status === 'submitted') {
             $submission->update(['status' => 'under_review']);
@@ -61,7 +104,7 @@ class AdminProfileApprovalController extends Controller
     }
 
     /**
-     * Approve profile: permanently locks profile & automatically generates official ID and digital card!
+     * Approve profile or edit request: locks profile, applies edit data & ensures official ID + card
      */
     public function approve(Request $request, ProfileSubmission $submission)
     {
@@ -71,8 +114,9 @@ class AdminProfileApprovalController extends Controller
 
         try {
             $record = $this->profileService->approveProfile($submission, Auth::user(), $request->input('notes'));
+            $label = $submission->submission_type === 'edit_request' ? 'Profile Edit Request approved and applied!' : "Profile approved! Official ID: {$record->official_id}";
             return redirect()->route('admin.profile-approvals.index')
-                ->with('success', "Profile successfully approved! Generated Official ID: {$record->official_id} and activated Digital ID Card.");
+                ->with('success', $label);
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -104,7 +148,7 @@ class AdminProfileApprovalController extends Controller
     }
 
     /**
-     * Reject profile
+     * Reject profile or edit request
      */
     public function reject(Request $request, ProfileSubmission $submission)
     {
@@ -122,20 +166,19 @@ class AdminProfileApprovalController extends Controller
     }
 
     /**
-     * Unlock verified profile (Administrator override with immutable audit reason)
+     * Unlock verified profile / Grant Edit Permission (Administrator override with audit reason)
      */
     public function unlock(Request $request, User $user)
     {
         $request->validate([
-            'reason' => ['required', 'string', 'min:10', 'max:500'],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
         ]);
 
         try {
             $this->profileService->unlockProfile($user, Auth::user(), $request->input('reason'));
-            return back()->with('success', "User profile for {$user->name} unlocked for authorized modification.");
+            return back()->with('success', "Profile edit permission granted! {$user->name}'s profile is now unlocked for updates.");
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage());
         }
     }
 }
-

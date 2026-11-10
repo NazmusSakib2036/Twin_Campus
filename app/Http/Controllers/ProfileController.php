@@ -124,6 +124,20 @@ class ProfileController extends Controller
                 'department_id' => ['nullable', 'exists:departments,id'],
                 'duties_description' => ['nullable', 'string'],
             ]);
+        } elseif ($user->account_type === 'guardian') {
+            $rules = array_merge($rules, [
+                'occupation' => ['nullable', 'string', 'max:100'],
+                'organization' => ['nullable', 'string', 'max:150'],
+                'student_relationship' => ['nullable', 'string', 'max:30'],
+            ]);
+        } elseif ($user->account_type === 'alumni') {
+            $rules = array_merge($rules, [
+                'graduation_year' => ['nullable', 'integer', 'min:1950', 'max:2100'],
+                'degree_obtained' => ['nullable', 'string', 'max:100'],
+                'program_id' => ['nullable', 'exists:programs,id'],
+                'current_organization' => ['nullable', 'string', 'max:150'],
+                'current_designation' => ['nullable', 'string', 'max:100'],
+            ]);
         }
 
         $data = $request->validate($rules);
@@ -220,6 +234,21 @@ class ProfileController extends Controller
                     'ip_address' => request()->ip(),
                 ]);
 
+                // Record admin update in ProfileSubmission history for auditability in Approval Center
+                $nextNum = ((int) $user->profileSubmissions()->max('submission_number')) + 1;
+                \App\Models\ProfileSubmission::create([
+                    'user_id' => $user->id,
+                    'profile_type' => $user->account_type,
+                    'submission_type' => 'admin_sync',
+                    'submission_number' => $nextNum,
+                    'status' => 'approved',
+                    'submitted_data' => $data,
+                    'review_notes' => 'Updated directly with administrative privilege.',
+                    'reviewer_id' => $user->id,
+                    'reviewed_at' => now(),
+                    'correction_count' => 0,
+                ]);
+
                 return redirect()->route('profile.index')->with('success', 'Your institutional profile details, NID, and documents have been successfully updated.');
             } else {
                 $this->profileService->submitProfile($user, $data, $documentFiles);
@@ -264,6 +293,133 @@ class ProfileController extends Controller
         try {
             $this->profileService->submitProfile($user, $data);
             return redirect()->route('profile.index')->with('success', 'Corrected profile data resubmitted for secondary review.');
+        } catch (Exception $e) {
+            return back()->with('error', $e->getMessage())->withInput();
+        }
+    }
+
+    /**
+     * Show profile edit/modification request form for already-approved/locked users (All Roles)
+     */
+    public function editRequest()
+    {
+        $user = Auth::user();
+
+        if (!$user->isProfileApproved()) {
+            return redirect()->route('profile.edit');
+        }
+
+        $faculties = Faculty::where('status', 'active')->get();
+        $departments = Department::where('status', 'active')->get();
+        $programs = Program::where('status', 'active')->get();
+        $semesters = Semester::where('is_current', true)->get();
+        $sessions = AcademicSession::where('status', 'active')->get();
+
+        $pendingEdit = $user->profileSubmissions()
+            ->where('submission_type', 'edit_request')
+            ->whereIn('status', ['submitted', 'under_review'])
+            ->first();
+
+        return view('profile.edit-request', compact('user', 'faculties', 'departments', 'programs', 'semesters', 'sessions', 'pendingEdit'));
+    }
+
+    /**
+     * Submit profile edit request for administrator approval (All Roles)
+     */
+    public function submitEditRequest(Request $request)
+    {
+        $user = Auth::user();
+
+        $rules = [
+            'edit_reason' => ['required', 'string', 'min:5', 'max:500'],
+            'full_legal_name' => ['required', 'string', 'max:150'],
+            'date_of_birth' => ['nullable', 'date'],
+            'gender' => ['nullable', 'string', 'in:male,female,other'],
+            'blood_group' => ['nullable', 'string', 'max:10'],
+            'national_id' => ['nullable', 'string', 'max:50'],
+            'phone' => ['required', 'string', 'max:30'],
+            'emergency_contact' => ['nullable', 'string', 'max:50'],
+            'present_address' => ['required', 'string'],
+            'permanent_address' => ['nullable', 'string'],
+        ];
+
+        if ($user->account_type === 'student') {
+            $rules = array_merge($rules, [
+                'guardian_name' => ['nullable', 'string', 'max:100'],
+                'guardian_phone' => ['nullable', 'string', 'max:30'],
+                'guardian_relationship' => ['nullable', 'string', 'max:30'],
+                'guardian_email' => ['nullable', 'email', 'max:100'],
+                'father_name' => ['nullable', 'string', 'max:100'],
+                'mother_name' => ['nullable', 'string', 'max:100'],
+            ]);
+        } elseif ($user->account_type === 'faculty') {
+            $rules = array_merge($rules, [
+                'academic_qualification' => ['nullable', 'string', 'max:255'],
+                'specialization' => ['nullable', 'string', 'max:255'],
+                'room_number' => ['nullable', 'string', 'max:50'],
+                'office_hours' => ['nullable', 'string', 'max:100'],
+            ]);
+        } elseif ($user->account_type === 'staff' || $user->account_type === 'admin') {
+            $rules = array_merge($rules, [
+                'duties_description' => ['nullable', 'string'],
+            ]);
+        } elseif ($user->account_type === 'guardian') {
+            $rules = array_merge($rules, [
+                'occupation' => ['nullable', 'string', 'max:100'],
+                'organization' => ['nullable', 'string', 'max:150'],
+                'student_relationship' => ['nullable', 'string', 'max:30'],
+            ]);
+        } elseif ($user->account_type === 'alumni') {
+            $rules = array_merge($rules, [
+                'graduation_year' => ['nullable', 'integer', 'min:1950', 'max:2100'],
+                'degree_obtained' => ['nullable', 'string', 'max:100'],
+                'current_organization' => ['nullable', 'string', 'max:150'],
+                'current_designation' => ['nullable', 'string', 'max:100'],
+            ]);
+        }
+
+        $validated = $request->validate($rules);
+        $editReason = $validated['edit_reason'];
+        unset($validated['edit_reason']);
+
+        $uploadDir = public_path('uploads/profile_documents');
+        if (!file_exists($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        $documentFiles = [];
+        if ($request->hasFile('photo_document')) {
+            $file = $request->file('photo_document');
+            $filename = 'photo_' . $user->id . '_' . time() . '.' . ($file->getClientOriginalExtension() ?: 'jpg');
+            $file->move($uploadDir, $filename);
+            $webPath = 'uploads/profile_documents/' . $filename;
+            $validated['avatar_url'] = $webPath;
+            $documentFiles[] = [
+                'type' => 'photo',
+                'name' => 'Updated Official Photo',
+                'path' => $webPath,
+                'size' => file_exists(public_path($webPath)) ? filesize(public_path($webPath)) : 0,
+                'mime' => $file->getClientMimeType() ?: 'image/jpeg',
+            ];
+        }
+
+        if ($request->hasFile('supporting_document')) {
+            $file = $request->file('supporting_document');
+            $filename = 'editdoc_' . $user->id . '_' . time() . '.' . ($file->getClientOriginalExtension() ?: 'pdf');
+            $file->move($uploadDir, $filename);
+            $webPath = 'uploads/profile_documents/' . $filename;
+            $documentFiles[] = [
+                'type' => 'nid_passport',
+                'name' => 'Modification Supporting Document',
+                'path' => $webPath,
+                'size' => file_exists(public_path($webPath)) ? filesize(public_path($webPath)) : 0,
+                'mime' => $file->getClientMimeType() ?: 'application/pdf',
+            ];
+        }
+
+        try {
+            $this->profileService->submitEditRequest($user, $validated, $editReason, $documentFiles);
+            return redirect()->route('profile.index')->with('success', 'Your profile modification request has been submitted for administrator approval.');
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage())->withInput();
         }

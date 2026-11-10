@@ -9,45 +9,66 @@ use App\Models\Course;
 use App\Models\Department;
 use App\Models\Faculty;
 use App\Models\MaintenanceRequest;
+use App\Models\Notice;
+use App\Models\Permission;
 use App\Models\Program;
+use App\Models\RecycleBinEntry;
 use App\Models\Role;
 use App\Models\Room;
 use App\Models\RoomBooking;
 use App\Models\Semester;
+use App\Models\StudentInvoice;
+use App\Models\SupportTicket;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\AcademicIntelligenceService;
+use App\Services\OfficialIdentityService;
+use App\Services\RecycleBinService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class AdminManagementController extends Controller
 {
     protected AcademicIntelligenceService $academicIntelligence;
+    protected RecycleBinService $recycleBin;
 
-    public function __construct(AcademicIntelligenceService $academicIntelligence)
+    public function __construct(AcademicIntelligenceService $academicIntelligence, RecycleBinService $recycleBin)
     {
         $this->academicIntelligence = $academicIntelligence;
+        $this->recycleBin = $recycleBin;
     }
 
     // 1. USER ACCOUNTS MANAGEMENT (No Public Registration!)
     public function users(Request $request)
     {
         $accountType = $request->query('type', 'all');
+        $statusFilter = $request->query('status', 'all');
+        $roleSlug = $request->query('role', 'all');
         $search = $request->query('search');
 
-        $query = User::with(['roles', 'department', 'campus'])->latest();
+        $query = User::with(['roles', 'department', 'campus', 'digitalIdCard'])->latest();
 
         if ($accountType !== 'all') {
             $query->where('account_type', $accountType);
+        }
+
+        if ($statusFilter !== 'all') {
+            $query->where('status', $statusFilter);
+        }
+
+        if ($roleSlug !== 'all') {
+            $query->whereHas('roles', fn ($q) => $q->where('slug', $roleSlug));
         }
 
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('system_id', 'like', "%{$search}%")
                   ->orWhere('official_id', 'like', "%{$search}%");
             });
         }
@@ -55,8 +76,96 @@ class AdminManagementController extends Controller
         $users = $query->paginate(15);
         $roles = Role::all();
         $departments = Department::all();
+        $recycleCount = RecycleBinEntry::where('category', 'users')->count();
 
-        return view('admin.users.index', compact('users', 'roles', 'departments', 'accountType', 'search'));
+        return view('admin.users.index', compact(
+            'users',
+            'roles',
+            'departments',
+            'accountType',
+            'statusFilter',
+            'roleSlug',
+            'search',
+            'recycleCount'
+        ));
+    }
+
+    /**
+     * Full 360-Degree User Account Inspector (Profile, Activity, Payments, Results, Security)
+     */
+    public function showUser(User $user)
+    {
+        $user->load([
+            'roles',
+            'userPermissions',
+            'department',
+            'campus',
+            'studentProfile.program',
+            'studentProfile.department',
+            'studentProfile.admissionSemester',
+            'facultyProfile.designation',
+            'facultyProfile.department',
+            'staffProfile.designation',
+            'staffProfile.department',
+            'guardianProfile',
+            'alumniProfile',
+            'officialIdentityRecord',
+            'digitalIdCard',
+            'faceAuthConsent',
+            'faceTemplate',
+            'profileDocuments',
+            'profileSubmissions.reviewer',
+            'profileAuditLogs.actor',
+            'supportTickets',
+            'taughtSections.course',
+        ]);
+
+        $loginLogs = $user->loginLogs()->take(25)->get();
+        $activityLogs = $user->activityLogs()->take(25)->get();
+        $faceLogs = $user->faceLogs()->latest('created_at')->take(20)->get();
+
+        $invoices = $user->studentInvoices()->with(['semester', 'payments'])->latest()->get();
+        $payments = $user->payments()->with('invoice')->latest('payment_date')->get();
+
+        $financialSummary = [
+            'total_billed' => $invoices->sum('payable_amount'),
+            'total_paid' => $payments->where('status', 'completed')->sum('amount'),
+            'total_due' => $invoices->sum('due_amount'),
+            'total_waiver' => $invoices->sum('waiver_amount'),
+        ];
+
+        $registrations = $user->courseRegistrations()->with(['section.course', 'semester'])->latest()->get();
+        $results = $user->results()->with(['course', 'semester'])->latest()->get();
+        $marks = $user->marks()->with(['course', 'exam'])->latest()->get();
+
+        $academicMetrics = null;
+        if ($user->isStudent()) {
+            $academicMetrics = [
+                'risk' => $this->academicIntelligence->assessAcademicRisk($user),
+                'attendance' => $this->academicIntelligence->calculateAttendancePercentage($user),
+            ];
+        }
+
+        $roles = Role::all();
+        $departments = Department::all();
+        $permissions = Permission::all();
+
+        return view('admin.users.show', compact(
+            'user',
+            'loginLogs',
+            'activityLogs',
+            'faceLogs',
+            'invoices',
+            'payments',
+            'financialSummary',
+            'registrations',
+            'results',
+            'marks',
+            'academicMetrics',
+            'roles',
+            'departments',
+            'permissions'
+        ));
     }
 
     /**
@@ -305,10 +414,166 @@ class AdminManagementController extends Controller
         $data = $request->except('_token');
 
         foreach ($data as $key => $val) {
+            if ($key === 'recycle_bin_retention_days') {
+                if (Auth::user()->isSuperAdmin()) {
+                    $this->recycleBin->updateRetentionDays((int) $val, Auth::user());
+                }
+                continue;
+            }
             SystemSetting::where('key', $key)->update(['value' => $val]);
         }
 
         return back()->with('success', 'Institutional system settings updated successfully.');
+    }
+
+    /**
+     * Soft-delete a User Account (Moves to Recycle Bin & immediately stops logins, sessions & ID card)
+     */
+    public function destroyUser(Request $request, User $user)
+    {
+        if ($user->id === Auth::id()) {
+            return back()->with('error', 'You cannot delete your own active session account.');
+        }
+
+        if ($user->isSuperAdmin() && !Auth::user()->isSuperAdmin()) {
+            return back()->with('error', 'Only a Super Administrator can remove a Super Administrator account.');
+        }
+
+        $reason = $request->input('reason', 'Account moved to Recycle Bin by administrator');
+        $this->recycleBin->moveToRecycleBin($user, Auth::user(), $reason);
+
+        return redirect()->route('admin.users.index')
+            ->with('success', "Account '{$user->name}' removed from active system and moved to the Recycle Bin. All logins and ID access have been disabled.");
+    }
+
+    /**
+     * Update User Role, Account Type & Department
+     */
+    public function updateUserRole(Request $request, User $user)
+    {
+        $data = $request->validate([
+            'account_type' => ['required', 'string', 'in:student,faculty,staff,admin,guardian,alumni'],
+            'role_id' => ['required', 'exists:roles,id'],
+            'department_id' => ['nullable', 'exists:departments,id'],
+        ]);
+
+        $user->update([
+            'account_type' => $data['account_type'],
+            'department_id' => $data['department_id'] ?? null,
+        ]);
+
+        $user->roles()->sync([$data['role_id']]);
+
+        ActivityLog::create([
+            'user_id' => Auth::id(),
+            'action' => 'user_role_updated',
+            'module' => 'User Accounts',
+            'description' => "Updated role and department mapping for {$user->name} (#{$user->system_id}).",
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return back()->with('success', "Role, account type, and department updated for {$user->name}.");
+    }
+
+    /**
+     * Force Logout user from all active sessions & devices
+     */
+    public function forceLogoutUser(User $user)
+    {
+        if ($user->id === Auth::id()) {
+            return back()->with('error', 'Cannot force logout your own current admin session.');
+        }
+
+        DB::table('sessions')->where('user_id', $user->id)->delete();
+
+        return back()->with('success', "All active sessions terminated for {$user->name}. User must sign in again.");
+    }
+
+    /**
+     * Admin Reset / Clear Biometric Face Authentication for a user
+     */
+    public function clearUserFaceAuth(User $user)
+    {
+        $user->faceTemplate()?->delete();
+        $user->faceAuthConsent()?->delete();
+        $user->update(['face_auth_enabled' => false]);
+
+        ActivityLog::create([
+            'user_id' => Auth::id(),
+            'action' => 'user_face_cleared',
+            'module' => 'User Accounts',
+            'description' => "Cleared biometric face template for {$user->name}.",
+            'ip_address' => request()->ip(),
+        ]);
+
+        return back()->with('success', "Face authentication data cleared and disabled for {$user->name}.");
+    }
+
+    /**
+     * Direct Admin Profile Approval & Official ID Generation from User 360 View
+     */
+    public function approveUserProfileDirect(User $user)
+    {
+        $user->update([
+            'profile_completion_status' => 'approved',
+            'verification_status' => 'verified',
+        ]);
+
+        if ($activeProfile = $user->active_profile) {
+            if (in_array('is_locked', $activeProfile->getFillable())) {
+                $activeProfile->update(['is_locked' => true]);
+            }
+        }
+
+        $record = app(OfficialIdentityService::class)->generateOfficialId($user, Auth::user());
+
+        return back()->with('success', "Profile approved & Official ID ({$record->official_id}) issued for {$user->name}.");
+    }
+
+    /**
+     * Soft-Delete Admission Candidate into Recycle Bin
+     */
+    public function destroyAdmission(Admission $admission)
+    {
+        $this->recycleBin->moveToRecycleBin($admission, Auth::user(), 'Admission record moved to Recycle Bin');
+        return back()->with('success', "Admission record for {$admission->applicant_name} moved to Recycle Bin.");
+    }
+
+    /**
+     * Soft-Delete Course into Recycle Bin (disables course immediately)
+     */
+    public function destroyCourse(Course $course)
+    {
+        $this->recycleBin->moveToRecycleBin($course, Auth::user(), 'Course removed from active catalog');
+        return back()->with('success', "Course {$course->code} moved to Recycle Bin and archived.");
+    }
+
+    /**
+     * Soft-Delete Department into Recycle Bin (disables department immediately)
+     */
+    public function destroyDepartment(Department $department)
+    {
+        $this->recycleBin->moveToRecycleBin($department, Auth::user(), 'Department deactivated and moved to Recycle Bin');
+        return back()->with('success', "Department '{$department->name}' moved to Recycle Bin and deactivated.");
+    }
+
+    /**
+     * Soft-Delete Campus Room into Recycle Bin
+     */
+    public function destroyRoom(Room $room)
+    {
+        $this->recycleBin->moveToRecycleBin($room, Auth::user(), 'Facility room closed and moved to Recycle Bin');
+        return back()->with('success', "Room {$room->room_number} moved to Recycle Bin.");
+    }
+
+    /**
+     * Soft-Delete Notice into Recycle Bin (unpublishes immediately)
+     */
+    public function destroyNotice(Notice $notice)
+    {
+        $this->recycleBin->moveToRecycleBin($notice, Auth::user(), 'Notice unpublished and moved to Recycle Bin');
+        return redirect()->route('notices.index')->with('success', "Notice '{$notice->title}' moved to Recycle Bin.");
     }
 }
 

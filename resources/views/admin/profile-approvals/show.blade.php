@@ -6,28 +6,33 @@
 <div style="display: flex; flex-direction: column; gap: 1.5rem;" x-data="{ correctionModal: false, rejectModal: false, unlockModal: false }">
     <!-- Header with Back Button and Status -->
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
             <a href="{{ route('admin.profile-approvals.index') }}" class="tc-btn tc-btn-outline tc-btn-sm">
                 <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i> Back to Queue
             </a>
             <h1 style="font-size: 1.35rem; font-weight: 800; color: var(--text-main);">
-                Reviewing Submission #{{ $submission->submission_number }}: {{ $submission->user->name }}
+                Reviewing {{ $submission->submission_type === 'edit_request' ? 'Edit Request' : 'Submission' }} #{{ $submission->submission_number }}: {{ $submission->user->name }}
             </h1>
+            <span class="tc-badge tc-badge-neutral">{{ $submission->user->role_name }}</span>
+            <a href="{{ route('admin.users.show', $submission->user) }}" class="tc-btn tc-btn-outline tc-btn-sm" style="font-size: 0.72rem;">
+                <i data-lucide="user" style="width: 13px; height: 13px;"></i> 360° Account View
+            </a>
         </div>
 
-        <div style="display: flex; gap: 0.5rem;">
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
             @if($submission->status !== 'approved')
                 <!-- Approve Button -->
-                <form action="{{ route('admin.profile-approvals.approve', $submission) }}" method="POST" onsubmit="return confirm('Are you sure you want to approve this profile? This will permanently lock the profile and generate an Official University ID & Digital Card.');">
+                <form action="{{ route('admin.profile-approvals.approve', $submission) }}" method="POST" onsubmit="return confirm('Approve this {{ $submission->submission_type === 'edit_request' ? 'profile modification request' : 'profile submission and issue Official ID' }}?');">
                     @csrf
                     <button type="submit" class="tc-btn tc-btn-success">
-                        <i data-lucide="check-circle-2" style="width: 16px; height: 16px;"></i> Approve & Issue Official ID
+                        <i data-lucide="check-circle-2" style="width: 16px; height: 16px;"></i>
+                        {{ $submission->submission_type === 'edit_request' ? 'Approve Edit & Apply Changes' : 'Approve & Issue Official ID' }}
                     </button>
                 </form>
 
                 <!-- Request Correction Button -->
                 <button type="button" @click="correctionModal = true" class="tc-btn tc-btn-danger">
-                    <i data-lucide="alert-triangle" style="width: 16px; height: 16px;"></i> Request Permitted Correction
+                    <i data-lucide="alert-triangle" style="width: 16px; height: 16px;"></i> Request Correction
                 </button>
 
                 <!-- Reject Button -->
@@ -39,11 +44,55 @@
                     <i data-lucide="lock" style="width: 16px; height: 16px;"></i> Officially Approved & Locked
                 </span>
                 <button type="button" @click="unlockModal = true" class="tc-btn tc-btn-outline tc-btn-sm">
-                    <i data-lucide="unlock" style="width: 16px; height: 16px;"></i> Administrative Unlock
+                    <i data-lucide="unlock" style="width: 16px; height: 16px;"></i> Grant Edit Unlock
                 </button>
             @endif
         </div>
     </div>
+
+    @if($submission->submission_type === 'edit_request')
+        <div class="tc-card" style="border-left: 4px solid var(--accent-warning);">
+            <div class="tc-card-header">
+                <h2 class="tc-card-title" style="color: var(--accent-warning);">
+                    <i data-lucide="edit-3" style="width: 18px; height: 18px;"></i>
+                    Profile Modification Approval Request (Before vs Proposed Changes)
+                </h2>
+                <span class="tc-badge tc-badge-warning">Edit Request</span>
+            </div>
+            <div class="tc-card-body">
+                @if($submission->edit_reason)
+                    <div style="background: var(--bg-card-hover); padding: 0.85rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.85rem;">
+                        <strong>User Stated Reason:</strong> {{ $submission->edit_reason }}
+                    </div>
+                @endif
+
+                @if(!empty($submission->changed_fields))
+                    <div class="tc-table-responsive">
+                        <table class="tc-table">
+                            <thead>
+                                <tr>
+                                    <th>Field</th>
+                                    <th>Current Verified Value</th>
+                                    <th>Proposed New Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($submission->changed_fields as $field => $diff)
+                                    <tr>
+                                        <td style="font-weight: 700;">{{ ucwords(str_replace('_', ' ', $field)) }}</td>
+                                        <td style="color: var(--text-muted);">{{ is_array($diff['old'] ?? '') ? json_encode($diff['old']) : ($diff['old'] ?? 'N/A') }}</td>
+                                        <td style="font-weight: 700; color: var(--primary);">{{ is_array($diff['new'] ?? '') ? json_encode($diff['new']) : ($diff['new'] ?? 'N/A') }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <p style="font-size: 0.85rem; color: var(--text-muted);">Document update or supporting identity attachment submitted.</p>
+                @endif
+            </div>
+        </div>
+    @endif
 
     <!-- Reviewer Grid (Submitted Information & Uploaded Documents) -->
     <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;" @media(max-width:1024px){grid-template-columns:1fr;}>

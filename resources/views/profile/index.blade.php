@@ -65,10 +65,23 @@
                     <a href="{{ route('profile.correction') }}" class="tc-btn tc-btn-danger">
                         <i data-lucide="edit-3" style="width: 16px; height: 16px;"></i> Review Admin Correction Notes
                     </a>
+                @elseif($user->isProfileApproved())
+                    @php
+                        $pendingEditReq = $user->profileSubmissions->where('submission_type', 'edit_request')->whereIn('status', ['submitted', 'under_review'])->first();
+                    @endphp
+                    @if($pendingEditReq)
+                        <span class="tc-badge tc-badge-info" style="padding: 0.55rem 0.9rem; font-size: 0.8rem;">
+                            <i data-lucide="clock" style="width: 15px; height: 15px;"></i> Edit Request Pending Approval
+                        </span>
+                    @else
+                        <a href="{{ route('profile.edit-request') }}" class="tc-btn tc-btn-primary" title="Submit profile changes for administrator approval">
+                            <i data-lucide="edit-3" style="width: 16px; height: 16px;"></i> Request Profile Edit / Update
+                        </a>
+                    @endif
                 @else
-                    <button class="tc-btn tc-btn-outline" disabled title="Profile is permanently locked after verification. Contact administrator for modification.">
-                        <i data-lucide="lock" style="width: 16px; height: 16px;"></i> Profile Locked
-                    </button>
+                    <span class="tc-badge tc-badge-info" style="padding: 0.55rem 0.9rem; font-size: 0.8rem;">
+                        <i data-lucide="clock" style="width: 15px; height: 15px;"></i> Verification Under Review
+                    </span>
                 @endif
                 <a href="{{ route('digital-id.index') }}" class="tc-btn tc-btn-outline">
                     <i data-lucide="credit-card" style="width: 16px; height: 16px;"></i> Digital ID Card
