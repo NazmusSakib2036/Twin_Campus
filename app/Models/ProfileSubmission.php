@@ -14,9 +14,12 @@ class ProfileSubmission extends Model
     protected $fillable = [
         'user_id',
         'profile_type',
+        'submission_type',
         'submission_number',
         'status',
         'submitted_data',
+        'edit_reason',
+        'changed_fields',
         'review_notes',
         'reviewer_id',
         'reviewed_at',
@@ -27,6 +30,7 @@ class ProfileSubmission extends Model
         'submission_number' => 'integer',
         'correction_count' => 'integer',
         'submitted_data' => 'array',
+        'changed_fields' => 'array',
         'reviewed_at' => 'datetime',
     ];
 

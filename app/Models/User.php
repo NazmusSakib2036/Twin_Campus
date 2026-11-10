@@ -183,6 +183,31 @@ class User extends Authenticatable
         return $this->hasMany(Payment::class, 'student_user_id');
     }
 
+    public function results(): HasMany
+    {
+        return $this->hasMany(Result::class, 'student_user_id');
+    }
+
+    public function marks(): HasMany
+    {
+        return $this->hasMany(Mark::class, 'student_user_id');
+    }
+
+    public function loginLogs(): HasMany
+    {
+        return $this->hasMany(LoginLog::class)->orderBy('created_at', 'desc');
+    }
+
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(ActivityLog::class)->orderBy('created_at', 'desc');
+    }
+
+    public function taughtSections(): HasMany
+    {
+        return $this->hasMany(Section::class, 'faculty_user_id');
+    }
+
     public function notifications(): HasMany
     {
         return $this->hasMany(Notification::class)->orderBy('created_at', 'desc');

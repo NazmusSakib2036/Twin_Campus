@@ -80,10 +80,10 @@ class DigitalIdCardController extends Controller
             ->where('token', $token)
             ->first();
 
-        if (!$verification || !$verification->digitalIdCard->is_active) {
+        if (!$verification || !$verification->digitalIdCard || !$verification->digitalIdCard->is_active || !$verification->user || $verification->user->trashed() || $verification->user->status !== 'active') {
             return view('digital-id.verify-public', [
                 'isValid' => false,
-                'message' => 'Invalid or expired institutional verification token. This ID card could not be validated.',
+                'message' => 'Invalid, revoked, or expired institutional verification token. This ID card could not be validated.',
             ]);
         }
 

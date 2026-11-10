@@ -61,6 +61,7 @@ class ProfileApprovalService
             $submission = ProfileSubmission::create([
                 'user_id' => $user->id,
                 'profile_type' => $user->account_type,
+                'submission_type' => 'initial',
                 'submission_number' => $submissionNumber,
                 'status' => 'submitted',
                 'submitted_data' => $profileData,
@@ -166,24 +167,110 @@ class ProfileApprovalService
     }
 
     /**
-     * Approve a profile: Permanently locks profile, updates status to approved,
-     * and automatically triggers official identity & digital card generation inside transaction.
+     * Submit an Edit / Modification Request for an already-approved & locked profile (All Roles).
+     * Live verified profile remains untouched until Administrator approves the change!
+     */
+    public function submitEditRequest(User $user, array $proposedData, string $editReason, array $documentFiles = []): ProfileSubmission
+    {
+        return DB::transaction(function () use ($user, $proposedData, $editReason, $documentFiles) {
+            // Ensure no active pending edit submission already exists
+            $pending = $user->profileSubmissions()
+                ->whereIn('status', ['submitted', 'under_review'])
+                ->first();
+
+            if ($pending) {
+                throw new Exception('You already have a pending profile review or edit request awaiting administrator action.');
+            }
+
+            $activeProfile = $user->active_profile;
+            $changedFields = [];
+            foreach ($proposedData as $key => $newVal) {
+                $oldVal = $activeProfile ? ($activeProfile->{$key} ?? null) : null;
+                if ($oldVal instanceof \Carbon\CarbonInterface) {
+                    $oldVal = $oldVal->format('Y-m-d');
+                }
+                if ((string) $oldVal !== (string) $newVal && $newVal !== null) {
+                    $changedFields[$key] = [
+                        'old' => $oldVal ?? 'Not set',
+                        'new' => $newVal,
+                    ];
+                }
+            }
+
+            $nextNumber = ((int) $user->profileSubmissions()->max('submission_number')) + 1;
+
+            $submission = ProfileSubmission::create([
+                'user_id' => $user->id,
+                'profile_type' => $user->account_type,
+                'submission_type' => 'edit_request',
+                'submission_number' => $nextNumber,
+                'status' => 'submitted',
+                'submitted_data' => $proposedData,
+                'edit_reason' => $editReason,
+                'changed_fields' => $changedFields,
+                'correction_count' => 0,
+            ]);
+
+            foreach ($documentFiles as $doc) {
+                ProfileDocument::create([
+                    'user_id' => $user->id,
+                    'profile_submission_id' => $submission->id,
+                    'document_type' => $doc['type'] ?? 'document',
+                    'document_name' => $doc['name'] ?? 'Supporting Document',
+                    'file_path' => $doc['path'],
+                    'file_size' => $doc['size'] ?? 0,
+                    'mime_type' => $doc['mime'] ?? 'application/pdf',
+                    'verification_status' => 'pending',
+                ]);
+            }
+
+            ProfileAuditLog::create([
+                'user_id' => $user->id,
+                'changed_by' => $user->id,
+                'event' => 'edit_requested',
+                'old_values' => array_map(fn ($c) => $c['old'], $changedFields),
+                'new_values' => array_map(fn ($c) => $c['new'], $changedFields),
+                'reason' => $editReason,
+                'ip_address' => request()->ip(),
+            ]);
+
+            Notification::create([
+                'user_id' => $user->id,
+                'title' => 'Profile Edit Request Submitted',
+                'message' => 'Your profile update request has been queued for administrator approval.',
+                'link' => '/profile',
+                'type' => 'info',
+            ]);
+
+            return $submission;
+        });
+    }
+
+    /**
+     * Approve a profile (or profile edit request): applies proposed data if edit request,
+     * locks profile, updates status to approved, and ensures official identity & digital card exist.
      */
     public function approveProfile(ProfileSubmission $submission, User $reviewer, ?string $notes = null): OfficialIdentityRecord
     {
         return DB::transaction(function () use ($submission, $reviewer, $notes) {
             $user = $submission->user;
+            $isEditRequest = $submission->submission_type === 'edit_request';
+
+            if ($isEditRequest && is_array($submission->submitted_data)) {
+                $this->saveProfileModelData($user, $submission->submitted_data);
+                $user->refresh();
+            }
 
             $submission->update([
                 'status' => 'approved',
-                'review_notes' => $notes ?? 'Profile approved by university administration.',
+                'review_notes' => $notes ?? ($isEditRequest ? 'Profile edit request approved by university administration.' : 'Profile approved by university administration.'),
                 'reviewer_id' => $reviewer->id,
                 'reviewed_at' => now(),
             ]);
 
             // Permanently lock active profile
             $activeProfile = $user->active_profile;
-            if ($activeProfile) {
+            if ($activeProfile && in_array('is_locked', $activeProfile->getFillable())) {
                 $activeProfile->update(['is_locked' => true]);
             }
 
@@ -200,25 +287,30 @@ class ProfileApprovalService
                 'verified_at' => now(),
             ]);
 
-            // Generate Official Identity & Digital Card
-            $identityRecord = $this->identityService->generateOfficialId($user, $reviewer);
+            // Generate Official Identity & Digital Card if missing (or return existing)
+            $identityRecord = $user->officialIdentityRecord;
+            if (!$identityRecord || !$user->digitalIdCard()->exists()) {
+                $identityRecord = $this->identityService->generateOfficialId($user, $reviewer);
+            }
 
             // Audit Log
             ProfileAuditLog::create([
                 'user_id' => $user->id,
                 'changed_by' => $reviewer->id,
-                'event' => 'approved',
+                'event' => $isEditRequest ? 'edit_approved' : 'approved',
                 'old_values' => ['status' => 'submitted'],
                 'new_values' => ['status' => 'approved', 'official_id' => $identityRecord->official_id],
-                'reason' => $notes ?? 'Official verification and identity issuance completed',
+                'reason' => $notes ?? ($isEditRequest ? 'Profile edit approved & synced' : 'Official verification and identity issuance completed'),
                 'ip_address' => request()->ip(),
             ]);
 
             Notification::create([
                 'user_id' => $user->id,
-                'title' => 'Profile Approved & Official ID Issued!',
-                'message' => "Congratulations! Your profile has been officially approved. Your Official ID is {$identityRecord->official_id}. Your Digital ID Card is now active.",
-                'link' => '/student/digital-id',
+                'title' => $isEditRequest ? 'Profile Update Approved!' : 'Profile Approved & Official ID Issued!',
+                'message' => $isEditRequest
+                    ? 'Your requested profile changes have been reviewed, approved, and applied to your official university record.'
+                    : "Congratulations! Your profile has been officially approved. Your Official ID is {$identityRecord->official_id}. Your Digital ID Card is now active.",
+                'link' => '/digital-id',
                 'type' => 'success',
             ]);
 
@@ -328,17 +420,48 @@ class ProfileApprovalService
             ),
             'guardian' => $user->guardianProfile()->updateOrCreate(
                 ['user_id' => $user->id],
-                array_merge($data, ['full_legal_name' => $data['full_legal_name'] ?? $user->name])
+                array_merge($data, [
+                    'full_legal_name' => $data['full_legal_name'] ?? $user->name,
+                    'address' => $data['present_address'] ?? ($data['address'] ?? null),
+                ])
             ),
             'alumni' => $user->alumniProfile()->updateOrCreate(
                 ['user_id' => $user->id],
-                $data
+                array_merge($data, [
+                    'contact_email' => $data['contact_email'] ?? $user->email,
+                ])
             ),
             default => $user->staffProfile()->updateOrCreate(
                 ['user_id' => $user->id],
                 array_merge($data, ['full_legal_name' => $data['full_legal_name'] ?? $user->name])
             ),
         };
+    }
+
+    /**
+     * Backfill missing submission records for verified accounts across all roles
+     * so all accounts (Admin, Faculty, Staff, Student, Guardian, Alumni) appear in Approval Center.
+     */
+    public function syncMissingSubmissionsForAllRoles(): void
+    {
+        $approvedUsersWithoutSubs = User::whereIn('profile_completion_status', ['approved', 'locked'])
+            ->whereDoesntHave('profileSubmissions')
+            ->get();
+
+        foreach ($approvedUsersWithoutSubs as $user) {
+            $profile = $user->active_profile;
+            ProfileSubmission::create([
+                'user_id' => $user->id,
+                'profile_type' => $user->account_type,
+                'submission_type' => 'initial',
+                'submission_number' => 1,
+                'status' => 'approved',
+                'submitted_data' => $profile ? $profile->toArray() : ['full_legal_name' => $user->name],
+                'review_notes' => 'Institutional profile verified on onboarding.',
+                'reviewed_at' => $user->updated_at ?? now(),
+                'correction_count' => 0,
+            ]);
+        }
     }
 }
 

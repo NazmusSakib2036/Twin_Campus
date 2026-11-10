@@ -49,39 +49,36 @@
             <!-- Topbar -->
             @include('layouts.topbar')
 
-            <!-- Global Alert Container -->
-            <div class="tc-content-container" style="padding-bottom: 0;">
+            <!-- Main Page Content -->
+            <main class="tc-content-container">
                 @if(session('success'))
-                    <div class="tc-alert tc-alert-success">
+                    <div class="tc-alert tc-alert-success" style="margin-bottom: 1.25rem;">
                         <i data-lucide="check-circle" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
                         <div style="flex: 1;">{{ session('success') }}</div>
                     </div>
                 @endif
 
                 @if(session('error'))
-                    <div class="tc-alert tc-alert-danger">
+                    <div class="tc-alert tc-alert-danger" style="margin-bottom: 1.25rem;">
                         <i data-lucide="alert-octagon" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
                         <div style="flex: 1;">{{ session('error') }}</div>
                     </div>
                 @endif
 
                 @if(session('warning'))
-                    <div class="tc-alert tc-alert-warning">
+                    <div class="tc-alert tc-alert-warning" style="margin-bottom: 1.25rem;">
                         <i data-lucide="alert-triangle" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
                         <div style="flex: 1;">{{ session('warning') }}</div>
                     </div>
                 @endif
 
                 @if(session('info'))
-                    <div class="tc-alert tc-alert-info">
+                    <div class="tc-alert tc-alert-info" style="margin-bottom: 1.25rem;">
                         <i data-lucide="info" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
                         <div style="flex: 1;">{{ session('info') }}</div>
                     </div>
                 @endif
-            </div>
 
-            <!-- Main Page Content -->
-            <main class="tc-content-container">
                 @yield('content')
             </main>
 
