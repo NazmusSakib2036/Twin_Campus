@@ -192,8 +192,8 @@ class RecycleBinAndGovernanceTest extends TestCase
             ->get(route('admin.users.show', $this->student));
         $resUser->assertStatus(200);
         $resUser->assertSee($this->student->name);
-        $resUser->assertSee('Fees & Payments');
-        $resUser->assertSee('Academics & Results');
+        $resUser->assertSee('Fee Invoices');
+        $resUser->assertSee('Published Exam Results');
 
         $resApprovals = $this->actingAs($this->superAdmin)
             ->get(route('admin.profile-approvals.index', ['status' => 'accounts_overview']));

@@ -417,11 +417,11 @@
             <div class="tc-grid tc-grid-4">
                 <div class="tc-card" style="padding: 1.25rem;">
                     <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">CUMULATIVE GPA (CGPA)</div>
-                    <div style="font-size: 1.45rem; font-weight: 800; color: var(--primary); margin-top: 0.25rem;">{{ number_format($academicMetrics['risk']['cgpa'] ?? 0, 2) }} / 4.00</div>
+                    <div style="font-size: 1.45rem; font-weight: 800; color: var(--primary); margin-top: 0.25rem;">{{ number_format((float) ($academicMetrics['risk']['cgpa'] ?? 0), 2) }} / 4.00</div>
                 </div>
                 <div class="tc-card" style="padding: 1.25rem;">
                     <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">ATTENDANCE RATE</div>
-                    <div style="font-size: 1.45rem; font-weight: 800; color: var(--text-main); margin-top: 0.25rem;">{{ number_format($academicMetrics['attendance'] ?? 100, 1) }}%</div>
+                    <div style="font-size: 1.45rem; font-weight: 800; color: var(--text-main); margin-top: 0.25rem;">{{ number_format((float) ($academicMetrics['attendance']['percentage'] ?? 100), 1) }}%</div>
                 </div>
                 <div class="tc-card" style="padding: 1.25rem;">
                     <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">COMPLETED CREDITS</div>
