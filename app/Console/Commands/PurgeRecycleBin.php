@@ -19,3 +19,4 @@ class PurgeRecycleBin extends Command
         return self::SUCCESS;
     }
 }
+

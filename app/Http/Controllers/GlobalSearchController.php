@@ -27,12 +27,13 @@ class GlobalSearchController extends Controller
             'rooms' => [],
         ];
 
-        // Search Users (Students, Teachers, Staff)
-        $userQuery = User::where(function ($q) use ($query) {
-            $q->where('name', 'like', "%{$query}%")
-              ->orWhere('email', 'like', "%{$query}%")
-              ->orWhere('official_id', 'like', "%{$query}%");
-        });
+        // Search Users (Active only, automatically excludes soft-deleted in Recycle Bin)
+        $userQuery = User::where('status', 'active')
+            ->where(function ($q) use ($query) {
+                $q->where('name', 'like', "%{$query}%")
+                  ->orWhere('email', 'like', "%{$query}%")
+                  ->orWhere('official_id', 'like', "%{$query}%");
+            });
 
         // Department-level scope restriction if department head or faculty
         if ($user->hasRole('department-head') && $user->department_id) {
@@ -41,22 +42,29 @@ class GlobalSearchController extends Controller
 
         $results['users'] = $userQuery->take(8)->get();
 
-        // Search Official IDs
+        // Search Official IDs (Exclude soft-deleted / inactive users)
         $results['official_ids'] = OfficialIdentityRecord::where('official_id', 'like', "%{$query}%")
+            ->whereHas('user', fn ($q) => $q->where('status', 'active'))
             ->with('user')
             ->take(5)
             ->get();
 
-        // Search Courses
-        $results['courses'] = Course::where('code', 'like', "%{$query}%")
-            ->orWhere('title', 'like', "%{$query}%")
+        // Search Courses (SoftDeletes automatically excludes deleted courses)
+        $results['courses'] = Course::where('status', 'active')
+            ->where(function ($q) use ($query) {
+                $q->where('code', 'like', "%{$query}%")
+                  ->orWhere('title', 'like', "%{$query}%");
+            })
             ->with('department')
             ->take(6)
             ->get();
 
         // Search Rooms in Digital Twin
-        $results['rooms'] = Room::where('room_number', 'like', "%{$query}%")
-            ->orWhere('name', 'like', "%{$query}%")
+        $results['rooms'] = Room::where('status', '!=', 'closed')
+            ->where(function ($q) use ($query) {
+                $q->where('room_number', 'like', "%{$query}%")
+                  ->orWhere('name', 'like', "%{$query}%");
+            })
             ->with('building')
             ->take(6)
             ->get();

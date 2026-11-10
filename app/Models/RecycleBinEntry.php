@@ -63,3 +63,4 @@ class RecycleBinEntry extends Model
         return (int) ceil(now()->floatDiffInDays($this->purge_after_at));
     }
 }
+

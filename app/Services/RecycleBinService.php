@@ -374,3 +374,4 @@ class RecycleBinService
         return $count;
     }
 }
+

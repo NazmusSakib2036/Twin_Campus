@@ -156,6 +156,14 @@
                                                 <span>Account Access</span>
                                             </button>
                                         @endif
+
+                                        <form action="{{ route('admin.admissions.destroy', $adm) }}" method="POST" style="display: inline;" onsubmit="return confirm('Move admission application for {{ addslashes($adm->applicant_name) }} to Recycle Bin?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="tc-btn tc-btn-outline tc-btn-sm" style="color: var(--accent-danger); padding: 0.35rem 0.55rem;" title="Move to Recycle Bin">
+                                                <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
+                                            </button>
+                                        </form>
                                     </div>
                                 </td>
                             </tr>

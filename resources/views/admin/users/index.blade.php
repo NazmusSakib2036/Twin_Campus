@@ -32,7 +32,14 @@
                 Centralized account provisioning directory. <strong>No public registration permitted</strong> in Twin Campus.
             </p>
         </div>
-        <div>
+        <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+            <a href="{{ route('admin.recycle-bin.index', ['category' => 'users']) }}" class="tc-btn tc-btn-outline" style="display: flex; align-items: center; gap: 0.45rem;">
+                <i data-lucide="trash-2" style="width: 16px; height: 16px; color: var(--accent-danger);"></i>
+                <span>Recycle Bin</span>
+                @if(isset($recycleCount) && $recycleCount > 0)
+                    <span class="tc-badge tc-badge-danger">{{ $recycleCount }}</span>
+                @endif
+            </a>
             <button type="button" @click="openCreateModal = true" class="tc-btn tc-btn-primary" style="display: flex; align-items: center; gap: 0.5rem;">
                 <i data-lucide="user-plus" style="width: 16px; height: 16px;"></i>
                 <span>Provision New Account</span>
@@ -57,7 +64,7 @@
                     ];
                 @endphp
                 @foreach($types as $key => $label)
-                    <a href="{{ route('admin.users.index', ['type' => $key, 'search' => $search]) }}"
+                    <a href="{{ route('admin.users.index', ['type' => $key, 'status' => $statusFilter ?? 'all', 'role' => $roleSlug ?? 'all', 'search' => $search]) }}"
                        class="tc-btn {{ $accountType === $key ? 'tc-btn-primary' : 'tc-btn-outline' }} tc-btn-sm"
                        style="border-radius: 20px; font-size: 0.75rem; text-decoration: none; padding: 0.35rem 0.85rem;">
                         {{ $label }}
@@ -65,9 +72,20 @@
                 @endforeach
             </div>
 
-            <!-- Search input -->
-            <div style="display: flex; align-items: center; gap: 0.5rem; min-width: 260px;">
-                <input type="text" name="search" value="{{ $search }}" placeholder="Search name, email, or ID..." class="tc-input" style="height: 36px; font-size: 0.825rem;">
+            <!-- Role, Status & Search input -->
+            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <select name="role" class="tc-select" style="height: 36px; font-size: 0.8rem; width: auto;" onchange="this.form.submit()">
+                    <option value="all">All Roles</option>
+                    @foreach($roles as $r)
+                        <option value="{{ $r->slug }}" {{ ($roleSlug ?? 'all') === $r->slug ? 'selected' : '' }}>{{ $r->name }}</option>
+                    @endforeach
+                </select>
+                <select name="status" class="tc-select" style="height: 36px; font-size: 0.8rem; width: auto;" onchange="this.form.submit()">
+                    <option value="all">All Status</option>
+                    <option value="active" {{ ($statusFilter ?? 'all') === 'active' ? 'selected' : '' }}>Active</option>
+                    <option value="suspended" {{ ($statusFilter ?? 'all') === 'suspended' ? 'selected' : '' }}>Suspended</option>
+                </select>
+                <input type="text" name="search" value="{{ $search }}" placeholder="Search name, email, or ID..." class="tc-input" style="height: 36px; font-size: 0.825rem; width: 210px;">
                 <input type="hidden" name="type" value="{{ $accountType }}">
                 <button type="submit" class="tc-btn tc-btn-outline tc-btn-sm" style="height: 36px; padding: 0 0.75rem;">
                     <i data-lucide="search" style="width: 16px; height: 16px;"></i>
@@ -148,11 +166,16 @@
                                 </td>
                                 <td style="text-align: right;">
                                     <div style="display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; flex-wrap: wrap;">
+                                        <!-- Full 360 View Button -->
+                                        <a href="{{ route('admin.users.show', $user) }}" class="tc-btn tc-btn-primary tc-btn-sm" style="padding: 0.25rem 0.55rem; font-size: 0.7rem; gap: 0.25rem;" title="Inspect Profile, Activity, Payments & Results">
+                                            <i data-lucide="eye" style="width: 13px; height: 13px;"></i> 360° View
+                                        </a>
+
                                         <!-- Issue ID Button (if approved but unissued) -->
                                         @if($user->isProfileApproved() && !$user->official_id)
                                             <form action="{{ route('admin.users.issue-id', $user) }}" method="POST" style="display: inline;">
                                                 @csrf
-                                                <button type="submit" class="tc-btn tc-btn-primary tc-btn-sm" style="padding: 0.25rem 0.55rem; font-size: 0.7rem; gap: 0.25rem;" title="Issue Official ID & Mint Digital Card">
+                                                <button type="submit" class="tc-btn tc-btn-success tc-btn-sm" style="padding: 0.25rem 0.55rem; font-size: 0.7rem; gap: 0.25rem;" title="Issue Official ID & Mint Digital Card">
                                                     <i data-lucide="shield-check" style="width: 13px; height: 13px;"></i> Issue ID
                                                 </button>
                                             </form>
@@ -175,12 +198,20 @@
                                             <i data-lucide="key" style="width: 13px; height: 13px;"></i> Access
                                         </button>
 
-                                        <!-- Suspend / Activate Button -->
+                                        <!-- Suspend / Activate & Soft Delete Buttons -->
                                         @if($user->id !== auth()->id())
-                                            <form action="{{ route('admin.users.toggle-status', $user) }}" method="POST" style="display: inline;" onsubmit="return confirm('Toggle account status for {{ $user->name }}?');">
+                                            <form action="{{ route('admin.users.toggle-status', $user) }}" method="POST" style="display: inline;" onsubmit="return confirm('Toggle account status for {{ addslashes($user->name) }}?');">
                                                 @csrf
-                                                <button type="submit" class="tc-btn tc-btn-outline tc-btn-sm" style="padding: 0.25rem 0.55rem; font-size: 0.7rem; {{ $user->status === 'active' ? 'color: var(--accent-danger); border-color: rgba(239, 68, 68, 0.4);' : 'color: var(--accent-success); border-color: rgba(16, 185, 129, 0.4);' }}">
+                                                <button type="submit" class="tc-btn tc-btn-outline tc-btn-sm" style="padding: 0.25rem 0.55rem; font-size: 0.7rem; {{ $user->status === 'active' ? 'color: var(--accent-warning); border-color: rgba(245, 158, 11, 0.4);' : 'color: var(--accent-success); border-color: rgba(16, 185, 129, 0.4);' }}">
                                                     {{ $user->status === 'active' ? 'Suspend' : 'Activate' }}
+                                                </button>
+                                            </form>
+
+                                            <form action="{{ route('admin.users.destroy', $user) }}" method="POST" style="display: inline;" onsubmit="return confirm('Move account {{ addslashes($user->name) }} to Recycle Bin? All logins and ID access will stop immediately.');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="tc-btn tc-btn-danger tc-btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.7rem;" title="Delete (Move to Recycle Bin)">
+                                                    <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
                                                 </button>
                                             </form>
                                         @else
@@ -202,7 +233,7 @@
 
             @if($users->hasPages())
                 <div style="padding: 1rem; border-top: 1px solid var(--border-subtle);">
-                    {{ $users->appends(['type' => $accountType, 'search' => $search])->links() }}
+                    {{ $users->appends(['type' => $accountType, 'status' => $statusFilter ?? 'all', 'role' => $roleSlug ?? 'all', 'search' => $search])->links() }}
                 </div>
             @endif
         </div>

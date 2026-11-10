@@ -152,3 +152,4 @@ class RecycleBinController extends Controller
         return back()->with('success', "Recycle Bin emptied. Permanently deleted {$count} item(s).");
     }
 }
+

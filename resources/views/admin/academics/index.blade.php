@@ -81,6 +81,7 @@
                             <th>Department</th>
                             <th>Mandatory Prerequisites</th>
                             <th>Status</th>
+                            <th style="text-align: right;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -90,7 +91,7 @@
                                     {{ $course->code }}
                                 </td>
                                 <td style="font-weight: 600; color: var(--text-main);">{{ $course->title }}</td>
-                                <td style="font-family: monospace;">{{ number_format($course->credits, 1) }} CH</td>
+                                <td style="font-family: monospace;">{{ number_format($course->credits ?? $course->credit_hours, 1) }} CH</td>
                                 <td>{{ $course->department?->name ?? 'General' }}</td>
                                 <td>
                                     @if($course->prerequisites->isEmpty())
@@ -107,6 +108,15 @@
                                 </td>
                                 <td>
                                     <span class="tc-badge tc-badge-success" style="text-transform: uppercase;">{{ $course->status }}</span>
+                                </td>
+                                <td style="text-align: right;">
+                                    <form action="{{ route('admin.courses.destroy', $course) }}" method="POST" style="display: inline;" onsubmit="return confirm('Move course {{ $course->code }} to Recycle Bin and disable active enrollment?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="tc-btn tc-btn-outline tc-btn-sm" style="color: var(--accent-danger); padding: 0.25rem 0.5rem;" title="Move to Recycle Bin">
+                                            <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                         @endforeach

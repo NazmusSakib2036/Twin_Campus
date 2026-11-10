@@ -29,3 +29,4 @@ class EnsureAccountActive
         return $next($request);
     }
 }
+

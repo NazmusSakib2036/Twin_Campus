@@ -128,6 +128,17 @@
                 <i data-lucide="settings" class="tc-nav-icon"></i>
                 <span class="tc-sidebar-text">System & Security</span>
             </a>
+
+            <a href="{{ route('admin.recycle-bin.index') }}" class="tc-nav-link {{ request()->routeIs('admin.recycle-bin.*') ? 'active' : '' }}">
+                <i data-lucide="trash-2" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Recycle Bin</span>
+                @php
+                    $binCount = \App\Models\RecycleBinEntry::count();
+                @endphp
+                @if($binCount > 0)
+                    <span class="tc-sidebar-badge tc-badge tc-badge-danger">{{ $binCount }}</span>
+                @endif
+            </a>
         @endif
 
         <div class="tc-nav-section-title">Support & Services</div>
