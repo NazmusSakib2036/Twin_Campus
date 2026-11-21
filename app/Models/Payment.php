@@ -47,5 +47,111 @@ class Payment extends Model
     {
         return $this->belongsTo(User::class, 'verified_by');
     }
+
+    /**
+     * Get or generate a clean institutional receipt number.
+     * Maps 'PAY-2026-00003' -> 'RCP-2026-00003'
+     */
+    public function getReceiptNumberAttribute(): string
+    {
+        if (!empty($this->payment_number)) {
+            return str_starts_with($this->payment_number, 'PAY-')
+                ? str_replace('PAY-', 'RCP-', $this->payment_number)
+                : $this->payment_number;
+        }
+        return 'RCP-' . date('Y') . '-' . str_pad($this->id, 5, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Clean readable format for payment methods.
+     */
+    public function getFormattedPaymentMethodAttribute(): string
+    {
+        $method = strtolower($this->payment_method ?? 'online');
+        return match ($method) {
+            'bkash' => 'bKash Online Payment',
+            'nagad' => 'Nagad Online Payment',
+            'rocket' => 'Rocket Mobile Banking',
+            'upay' => 'Upay Payment',
+            'bank_transfer', 'bank' => 'Central Bank Transfer',
+            'cash' => 'Campus Treasury Cash Counter',
+            'card', 'credit_card', 'debit_card' => 'Debit / Credit Card',
+            default => ucfirst(str_replace('_', ' ', $method)) . ' (Online)',
+        };
+    }
+
+    /**
+     * Converts numeric amount into formal words.
+     */
+    public function getAmountInWordsAttribute(): string
+    {
+        return self::convertNumberToWords((float)$this->amount);
+    }
+
+    /**
+     * Formal converter for Bangladeshi Taka amounts.
+     */
+    public static function convertNumberToWords(float $number): string
+    {
+        $integer = (int) floor($number);
+        $fraction = (int) round(($number - $integer) * 100);
+
+        $words = self::convertIntegerToWords($integer);
+        $result = $words . ' Taka';
+
+        if ($fraction > 0) {
+            $fractionWords = self::convertIntegerToWords($fraction);
+            $result .= ' and ' . $fractionWords . ' Poisha';
+        }
+
+        return $result . ' Only';
+    }
+
+    private static function convertIntegerToWords(int $num): string
+    {
+        if ($num === 0) return 'Zero';
+
+        $ones = [
+            1 => 'One', 2 => 'Two', 3 => 'Three', 4 => 'Four', 5 => 'Five',
+            6 => 'Six', 7 => 'Seven', 8 => 'Eight', 9 => 'Nine', 10 => 'Ten',
+            11 => 'Eleven', 12 => 'Twelve', 13 => 'Thirteen', 14 => 'Fourteen',
+            15 => 'Fifteen', 16 => 'Sixteen', 17 => 'Seventeen', 18 => 'Eighteen',
+            19 => 'Nineteen'
+        ];
+
+        $tens = [
+            2 => 'Twenty', 3 => 'Thirty', 4 => 'Forty', 5 => 'Fifty',
+            6 => 'Sixty', 7 => 'Seventy', 8 => 'Eighty', 9 => 'Ninety'
+        ];
+
+        $scales = [
+            10000000 => 'Crore',
+            100000 => 'Lakh',
+            1000 => 'Thousand',
+            100 => 'Hundred'
+        ];
+
+        $result = '';
+
+        foreach ($scales as $unit => $text) {
+            if ($num >= $unit) {
+                $count = (int) floor($num / $unit);
+                $result .= self::convertIntegerToWords($count) . ' ' . $text . ' ';
+                $num %= $unit;
+            }
+        }
+
+        if ($num >= 20) {
+            $tenIndex = (int) floor($num / 10);
+            $result .= ($tens[$tenIndex] ?? '') . ' ';
+            $num %= 10;
+        }
+
+        if ($num > 0) {
+            $result .= ($ones[$num] ?? '') . ' ';
+        }
+
+        return trim($result);
+    }
 }
 

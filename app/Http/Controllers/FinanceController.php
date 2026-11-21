@@ -99,8 +99,34 @@ class FinanceController extends Controller
             abort(403);
         }
 
-        $payment->load(['student', 'invoice.semester', 'invoice.items']);
+        $payment->load([
+            'student.studentProfile.program',
+            'student.department',
+            'invoice.semester',
+            'invoice.items'
+        ]);
         return view('finance.receipt', compact('payment'));
+    }
+
+    /**
+     * Public Receipt Authenticity Verification (Scannable via QR code on paper receipt)
+     */
+    public function verifyPublic(string $receipt)
+    {
+        $clean = trim($receipt);
+        $payment = Payment::with([
+            'student.studentProfile.program',
+            'student.department',
+            'invoice.semester',
+            'invoice.items'
+        ])
+        ->where('payment_number', $clean)
+        ->orWhere('payment_number', str_replace('RCP-', 'PAY-', $clean))
+        ->orWhere('payment_number', str_replace('PAY-', 'RCP-', $clean))
+        ->orWhere('id', is_numeric($clean) ? (int)$clean : -1)
+        ->firstOrFail();
+
+        return view('finance.verify-public', compact('payment'));
     }
 }
 

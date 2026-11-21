@@ -33,6 +33,9 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 // Public Identity Verification Page (No login required - scanned via QR code on ID Card)
 Route::get('/verify-id/{token}', [DigitalIdCardController::class, 'verifyPublic'])->name('digital-id.verify-public');
 
+// Public Payment Receipt Verification (No login required - scanned via QR code on Printed/Digital Receipt)
+Route::get('/verify-receipt/{receipt}', [FinanceController::class, 'verifyPublic'])->name('finance.verify-public');
+
 // Authenticated Ecosystem Routes (Enforce Active Account guard so deleted/suspended accounts halt immediately)
 Route::middleware(['auth', 'active.account'])->group(function () {
     // Core Dashboard & Global Search

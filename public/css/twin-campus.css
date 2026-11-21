@@ -1757,3 +1757,43 @@ a:hover {
   }
 }
 
+/* ==========================================================================
+   Universal Print Media Engine
+   Hides platform chrome, navigation drawers, and resets margins for crisp paper output
+   ========================================================================== */
+@media print {
+  .tc-sidebar,
+  .tc-sidebar-backdrop,
+  .tc-topbar,
+  footer,
+  .no-print,
+  #sidebar-toggle-btn,
+  #topbar-sidebar-toggle,
+  .tc-topbar-sidebar-toggle {
+    display: none !important;
+  }
+
+  html, body {
+    background-color: #FFFFFF !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    font-size: 10pt !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .tc-app-layout,
+  .tc-main-wrapper,
+  .tc-content-container {
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+  }
+}
+
+

@@ -153,4 +153,62 @@ class StudentAccessAndIdCardTest extends TestCase
         $response->assertSee('TC-STU-2027-CSE-0088');
         $response->assertSee('Twin Campus University');
     }
+
+    public function test_official_payment_receipt_renders_and_public_verification_works(): void
+    {
+        $student = User::create([
+            'system_id' => 'USR-2027-STU88',
+            'name' => 'Md. Nazmus Sakib',
+            'email' => 'sakib.test@twincampus.edu',
+            'password' => Hash::make('password'),
+            'account_type' => 'student',
+            'official_id' => 'TC-STU-2027-CSE-0088',
+            'department_id' => $this->program->department_id,
+            'status' => 'active',
+            'profile_completion_status' => 'approved',
+            'verification_status' => 'verified',
+        ]);
+
+        $invoice = \App\Models\StudentInvoice::create([
+            'invoice_number' => 'INV-2026-99999',
+            'student_user_id' => $student->id,
+            'semester_id' => $this->semester->id,
+            'total_amount' => 37000.00,
+            'payable_amount' => 37000.00,
+            'paid_amount' => 37000.00,
+            'due_amount' => 0.00,
+            'issue_date' => now(),
+            'due_date' => now()->addDays(30),
+            'status' => 'paid',
+        ]);
+
+        $payment = \App\Models\Payment::create([
+            'payment_number' => 'PAY-2026-99999',
+            'student_invoice_id' => $invoice->id,
+            'student_user_id' => $student->id,
+            'amount' => 37000.00,
+            'payment_method' => 'bkash',
+            'transaction_reference' => 'TXN99650106',
+            'payment_gateway' => 'bkash',
+            'payment_date' => now(),
+            'status' => 'completed',
+        ]);
+
+        // Student can view receipt
+        $response = $this->actingAs($student)->get(route('finance.receipt', $payment));
+        $response->assertOk();
+        $response->assertSee('RCP-2026-99999');
+        $response->assertSee('Md. Nazmus Sakib');
+        $response->assertSee('BDT 37,000.00');
+        $response->assertSee('Thirty Seven Thousand Taka Only');
+        $response->assertSee('bKash Online Payment');
+
+        // Public verification URL
+        $verifyResponse = $this->get(route('finance.verify-public', 'RCP-2026-99999'));
+        $verifyResponse->assertOk();
+        $verifyResponse->assertSee('TWIN CAMPUS UNIVERSITY');
+        $verifyResponse->assertSee('RCP-2026-99999');
+        $verifyResponse->assertSee('Md. Nazmus Sakib');
+        $verifyResponse->assertSee('37,000.00');
+    }
 }
