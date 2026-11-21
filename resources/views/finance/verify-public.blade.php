@@ -102,6 +102,34 @@
     @php
         $student = $payment->invoice?->student ?? $payment->student;
         $semester = $payment->invoice?->semester;
+
+        $category = strtolower($student?->studentProfile?->student_category ?? '');
+        $isDiploma = in_array($category, ['diploma', 'evening', 'diploma_holder']) 
+            || str_contains($category, 'diploma') 
+            || str_contains($category, 'evening');
+
+        $rawCode = strtoupper(trim($student?->studentProfile?->program?->code ?? ($student?->department?->code ?? '')));
+        $progName = strtoupper(trim($student?->studentProfile?->program?->name ?? ($student?->department?->name ?? '')));
+
+        if (str_contains($rawCode, 'CSE') || str_contains($progName, 'COMPUTER SCIENCE')) {
+            $programShort = $isDiploma ? 'ECSE' : 'CSE';
+        } elseif (str_contains($rawCode, 'EEE') || str_contains($progName, 'ELECTRICAL')) {
+            $programShort = $isDiploma ? 'EEEE' : 'EEE';
+        } elseif (str_contains($rawCode, 'BBA') || str_contains($progName, 'BUSINESS ADMINISTRATION')) {
+            $programShort = 'BBA';
+        } elseif (str_contains($rawCode, 'LLB') || str_contains($progName, 'LAW')) {
+            $programShort = 'LLB';
+        } elseif (str_contains($rawCode, 'ENG') || str_contains($progName, 'ENGLISH')) {
+            $programShort = 'BA (ENG)';
+        } elseif (!empty($rawCode)) {
+            $clean = preg_replace('/^(BSC|MSC|B|M)\s*/', '', $rawCode);
+            $programShort = $clean ?: $rawCode;
+            if ($isDiploma && !str_starts_with($programShort, 'E')) {
+                $programShort = 'E' . $programShort;
+            }
+        } else {
+            $programShort = $isDiploma ? 'ECSE' : 'CSE';
+        }
     @endphp
     <div class="tc-verify-card">
         <div class="tc-verify-header">
@@ -129,6 +157,9 @@
 
                 <div class="tc-lbl">Student ID:</div>
                 <div class="tc-val tc-val-code">{{ $student?->official_id ?? ($student?->system_id ?? 'N/A') }}</div>
+
+                <div class="tc-lbl">Program / Dept:</div>
+                <div class="tc-val" style="color: #60A5FA; font-family: 'JetBrains Mono', monospace;">{{ $programShort }}</div>
 
                 <div class="tc-lbl">Academic Term:</div>
                 <div class="tc-val">{{ $semester?->name ?? 'Current Academic Term' }}</div>

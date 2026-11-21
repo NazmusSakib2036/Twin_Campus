@@ -199,6 +199,9 @@ class StudentAccessAndIdCardTest extends TestCase
         $response->assertOk();
         $response->assertSee('RCP-2026-99999');
         $response->assertSee('Md. Nazmus Sakib');
+        $response->assertSee('CSE');
+        $response->assertSee('tc-barcode-svg');
+        $response->assertSee('tc-treasury-stamp');
         $response->assertSee('BDT 37,000.00');
         $response->assertSee('Thirty Seven Thousand Taka Only');
         $response->assertSee('bKash Online Payment');
@@ -209,6 +212,7 @@ class StudentAccessAndIdCardTest extends TestCase
         $verifyResponse->assertSee('TWIN CAMPUS UNIVERSITY');
         $verifyResponse->assertSee('RCP-2026-99999');
         $verifyResponse->assertSee('Md. Nazmus Sakib');
+        $verifyResponse->assertSee('CSE');
         $verifyResponse->assertSee('37,000.00');
     }
 }

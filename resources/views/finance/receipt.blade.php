@@ -11,9 +11,38 @@
     // Resolve Student Details
     $studentName = $student?->name ?? 'Registered Student';
     $studentId = $student?->official_id ?? ($student?->system_id ?? 'TC-STU-2027-0001');
-    $departmentName = $student?->department?->name ?? 'Computer Science & Engineering';
-    $programName = $student?->studentProfile?->program?->name ?? ($student?->department?->name ?? 'Computer Science & Engineering (B.Sc)');
     $semesterName = $semester?->name ?? 'Spring 2027';
+
+    // Resolve Program Short Name:
+    // Regular Day Shift -> CSE, EEE, BBA, etc.
+    // Diploma Holder / Evening Shift -> ECSE, EEEE, etc.
+    $category = strtolower($student?->studentProfile?->student_category ?? '');
+    $isDiploma = in_array($category, ['diploma', 'evening', 'diploma_holder']) 
+        || str_contains($category, 'diploma') 
+        || str_contains($category, 'evening');
+
+    $rawCode = strtoupper(trim($student?->studentProfile?->program?->code ?? ($student?->department?->code ?? '')));
+    $progName = strtoupper(trim($student?->studentProfile?->program?->name ?? ($student?->department?->name ?? '')));
+
+    if (str_contains($rawCode, 'CSE') || str_contains($progName, 'COMPUTER SCIENCE')) {
+        $programShort = $isDiploma ? 'ECSE' : 'CSE';
+    } elseif (str_contains($rawCode, 'EEE') || str_contains($progName, 'ELECTRICAL')) {
+        $programShort = $isDiploma ? 'EEEE' : 'EEE';
+    } elseif (str_contains($rawCode, 'BBA') || str_contains($progName, 'BUSINESS ADMINISTRATION')) {
+        $programShort = 'BBA';
+    } elseif (str_contains($rawCode, 'LLB') || str_contains($progName, 'LAW')) {
+        $programShort = 'LLB';
+    } elseif (str_contains($rawCode, 'ENG') || str_contains($progName, 'ENGLISH')) {
+        $programShort = 'BA (ENG)';
+    } elseif (!empty($rawCode)) {
+        $clean = preg_replace('/^(BSC|MSC|B|M)\s*/', '', $rawCode);
+        $programShort = $clean ?: $rawCode;
+        if ($isDiploma && !str_starts_with($programShort, 'E')) {
+            $programShort = 'E' . $programShort;
+        }
+    } else {
+        $programShort = $isDiploma ? 'ECSE' : 'CSE';
+    }
     
     // Receipt Identifiers & URL
     $receiptNum = $payment->receipt_number;
@@ -98,7 +127,7 @@
     color: #0F172A !important;
     border: 2px solid #0F172A;
     border-radius: 6px;
-    padding: 24px 28px 20px 28px;
+    padding: 22px 26px 18px 26px;
     position: relative;
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -109,10 +138,11 @@
 /* Authentic Concentric Inner Frame */
 .tc-receipt-inner-frame {
     border: 1px solid #CBD5E1;
-    padding: 16px 20px;
+    padding: 16px 20px 14px 20px;
     border-radius: 4px;
     position: relative;
     background: #FFFFFF;
+    overflow: hidden;
 }
 
 /* Subtle Watermark Emblem Behind Text */
@@ -121,8 +151,8 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: 260px;
-    height: 260px;
+    width: 240px;
+    height: 240px;
     opacity: 0.035;
     pointer-events: none;
     z-index: 1;
@@ -137,12 +167,15 @@
     border-bottom: 1.5px solid #0F172A;
     position: relative;
     z-index: 2;
+    gap: 12px;
 }
 
 .tc-voucher-brand {
     display: flex;
     align-items: center;
     gap: 12px;
+    flex: 1;
+    min-width: 0;
 }
 
 .tc-voucher-logo-box {
@@ -161,14 +194,19 @@
     border: 2px solid #2563EB;
 }
 
+.tc-voucher-titles {
+    min-width: 0;
+}
+
 .tc-voucher-titles h1 {
-    font-size: 1.15rem;
+    font-size: 1.12rem;
     font-weight: 900;
     letter-spacing: 0.5px;
     color: #0F172A;
     text-transform: uppercase;
     margin: 0;
     line-height: 1.15;
+    white-space: nowrap;
 }
 
 .tc-voucher-subdept {
@@ -178,39 +216,43 @@
     text-transform: uppercase;
     letter-spacing: 0.8px;
     margin-top: 2px;
+    white-space: nowrap;
 }
 
 .tc-voucher-addr {
     font-size: 0.62rem;
     color: #64748B;
     margin-top: 1px;
+    white-space: nowrap;
 }
 
+/* Top Right Badges & Barcode */
 .tc-voucher-header-badges {
     text-align: right;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 4px;
+    justify-content: center;
+    gap: 3px;
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .tc-copy-badge {
     background: #0F172A;
     color: #FFFFFF;
-    font-size: 0.62rem;
+    font-size: 0.6rem;
     font-weight: 800;
     padding: 3px 8px;
     border-radius: 3px;
     letter-spacing: 0.8px;
     text-transform: uppercase;
+    display: inline-block;
 }
 
-.tc-barcode-strip {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.65rem;
-    letter-spacing: 2px;
-    color: #475569;
-    font-weight: 700;
+.tc-barcode-svg {
+    display: block;
+    margin: 2px 0 1px auto;
 }
 
 /* Document Title Bar */
@@ -238,7 +280,7 @@
 .tc-voucher-meta-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px 16px;
+    gap: 8px 20px;
     background: #F8FAFC;
     border: 1px solid #E2E8F0;
     border-radius: 4px;
@@ -253,12 +295,13 @@
     display: flex;
     align-items: baseline;
     gap: 6px;
+    min-width: 0;
 }
 
 .tc-meta-lbl {
     color: #64748B;
     font-weight: 600;
-    width: 108px;
+    width: 96px;
     flex-shrink: 0;
     font-size: 0.72rem;
 }
@@ -267,6 +310,7 @@
     color: #0F172A;
     font-weight: 700;
     flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -336,7 +380,7 @@
     border-radius: 4px;
     padding: 6px 10px;
     font-size: 0.72rem;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
     position: relative;
     z-index: 2;
     display: flex;
@@ -359,13 +403,13 @@
     font-style: italic;
 }
 
-/* Authentication & Signatures Footer Row */
+/* Authentication & Signatures Footer Row (Centered, Contained, Zero Border Overflow) */
 .tc-voucher-auth-row {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding-top: 8px;
+    padding: 8px 0 10px 0;
     border-top: 1.5px solid #0F172A;
     position: relative;
     z-index: 2;
@@ -380,8 +424,8 @@
 }
 
 .tc-voucher-qr-img {
-    width: 66px;
-    height: 66px;
+    width: 62px;
+    height: 62px;
     background: #FFFFFF;
     border: 1px solid #CBD5E1;
     border-radius: 4px;
@@ -408,11 +452,11 @@
     margin-bottom: 2px;
 }
 
-/* Center: Treasury Circular Stamp */
+/* Center: Treasury Circular Stamp (Strictly Contained Inside Box) */
 .tc-treasury-stamp {
-    width: 76px;
-    height: 76px;
-    border: 2px solid #059669;
+    width: 64px;
+    height: 64px;
+    border: 1.5px solid #059669;
     border-radius: 50%;
     display: flex;
     flex-direction: column;
@@ -420,35 +464,48 @@
     justify-content: center;
     text-align: center;
     color: #059669;
-    padding: 4px;
-    transform: rotate(-4deg);
+    padding: 2px;
+    transform: rotate(-2deg);
     flex-shrink: 0;
     box-shadow: inset 0 0 0 1px #059669;
+    margin: 0 auto;
+    overflow: hidden;
+    background: rgba(16, 185, 129, 0.02);
 }
 
 .tc-stamp-inst {
-    font-size: 0.44rem;
+    font-size: 0.42rem;
     font-weight: 900;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
     line-height: 1;
 }
 
 .tc-stamp-status {
-    font-size: 0.65rem;
+    font-size: 0.56rem;
     font-weight: 900;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.5px;
     border-top: 1px solid #059669;
     border-bottom: 1px solid #059669;
-    padding: 2px 0;
-    margin: 2px 0;
-    width: 88%;
+    padding: 1px 0;
+    margin: 1.5px 0;
+    width: 86%;
+    line-height: 1;
 }
 
 .tc-stamp-date {
-    font-size: 0.46rem;
+    font-size: 0.44rem;
     font-weight: 800;
-    font-family: monospace;
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1;
+}
+
+.tc-stamp-dept {
+    font-size: 0.36rem;
+    letter-spacing: 0.4px;
+    font-weight: 700;
+    line-height: 1;
+    margin-top: 1px;
 }
 
 /* Right: Authorized Signature */
@@ -459,7 +516,7 @@
 }
 
 .tc-voucher-sign-img {
-    height: 38px;
+    height: 36px;
     width: auto;
     max-width: 120px;
     display: block;
@@ -489,7 +546,7 @@
 
 /* Micro-Notes Disclaimer */
 .tc-voucher-disclaimer {
-    margin-top: 10px;
+    margin-top: 8px;
     padding-top: 6px;
     border-top: 1px dashed #E2E8F0;
     font-size: 0.58rem;
@@ -543,7 +600,7 @@
         box-shadow: none !important;
         border: 1.5px solid #000000 !important;
         border-radius: 0 !important;
-        padding: 14mm 16mm 10mm 16mm !important;
+        padding: 12mm 16mm 8mm 16mm !important;
         width: 100% !important;
         max-width: 100% !important;
         margin: 0 auto !important;
@@ -625,10 +682,43 @@
                     </div>
                 </div>
 
+                <!-- Top Right Badges & Authentic Vector SVG Barcode -->
                 <div class="tc-voucher-header-badges">
                     <span class="tc-copy-badge">STUDENT ACKNOWLEDGEMENT COPY</span>
-                    <div class="tc-barcode-strip">|||| ||| ||||| |||| ||||</div>
-                    <div style="font-size: 0.6rem; color: #64748B; font-family: monospace;">{{ $receiptNum }}</div>
+                    <svg class="tc-barcode-svg" width="130" height="20" viewBox="0 0 130 20" fill="#0F172A" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="0" y="0" width="2" height="20"/>
+                        <rect x="3" y="0" width="1" height="20"/>
+                        <rect x="6" y="0" width="3" height="20"/>
+                        <rect x="11" y="0" width="1" height="20"/>
+                        <rect x="14" y="0" width="2" height="20"/>
+                        <rect x="18" y="0" width="4" height="20"/>
+                        <rect x="24" y="0" width="1" height="20"/>
+                        <rect x="27" y="0" width="3" height="20"/>
+                        <rect x="32" y="0" width="2" height="20"/>
+                        <rect x="36" y="0" width="1" height="20"/>
+                        <rect x="39" y="0" width="3" height="20"/>
+                        <rect x="44" y="0" width="2" height="20"/>
+                        <rect x="48" y="0" width="4" height="20"/>
+                        <rect x="54" y="0" width="1" height="20"/>
+                        <rect x="57" y="0" width="2" height="20"/>
+                        <rect x="61" y="0" width="3" height="20"/>
+                        <rect x="66" y="0" width="1" height="20"/>
+                        <rect x="69" y="0" width="4" height="20"/>
+                        <rect x="75" y="0" width="2" height="20"/>
+                        <rect x="79" y="0" width="1" height="20"/>
+                        <rect x="82" y="0" width="3" height="20"/>
+                        <rect x="87" y="0" width="2" height="20"/>
+                        <rect x="91" y="0" width="1" height="20"/>
+                        <rect x="94" y="0" width="4" height="20"/>
+                        <rect x="100" y="0" width="2" height="20"/>
+                        <rect x="104" y="0" width="1" height="20"/>
+                        <rect x="107" y="0" width="3" height="20"/>
+                        <rect x="112" y="0" width="2" height="20"/>
+                        <rect x="116" y="0" width="4" height="20"/>
+                        <rect x="122" y="0" width="1" height="20"/>
+                        <rect x="125" y="0" width="3" height="20"/>
+                    </svg>
+                    <div style="font-size: 0.62rem; color: #475569; font-family: 'JetBrains Mono', monospace; font-weight: 700; letter-spacing: 0.5px;">{{ $receiptNum }}</div>
                 </div>
             </div>
 
@@ -655,7 +745,7 @@
                     </div>
                     <div class="tc-meta-row">
                         <span class="tc-meta-lbl">Program / Dept:</span>
-                        <span class="tc-meta-val" title="{{ $programName }}">{{ $programName }}</span>
+                        <span class="tc-meta-val" style="color: #2563EB; font-weight: 800; font-family: 'JetBrains Mono', monospace;">{{ $programShort }}</span>
                     </div>
                 </div>
 
@@ -663,7 +753,7 @@
                 <div style="display: flex; flex-direction: column; gap: 5px;">
                     <div class="tc-meta-row">
                         <span class="tc-meta-lbl">Payment Date:</span>
-                        <span class="tc-meta-val">{{ $paidDate->format('M d, Y h:i A') }}</span>
+                        <span class="tc-meta-val">{{ $paidDate->format('M d, Y') }}</span>
                     </div>
                     <div class="tc-meta-row">
                         <span class="tc-meta-lbl">Invoice Ref:</span>
@@ -735,26 +825,26 @@
                 <span class="tc-amount-words-val">{{ $amountInWords }}</span>
             </div>
 
-            <!-- 6. Authentication, QR Verification, Circular Seal, and Signature -->
+            <!-- 6. Authentication, QR Verification, Circular Seal, and Signature (Centered, Contained, Zero Border Overflow) -->
             <div class="tc-voucher-auth-row">
                 <!-- Left: Verified QR Code -->
                 <div class="tc-voucher-qr-box">
                     <div class="tc-voucher-qr-img">
-                        {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(60)->margin(0)->generate($verifyUrl) !!}
+                        {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(58)->margin(0)->generate($verifyUrl) !!}
                     </div>
                     <div class="tc-voucher-qr-info">
                         <strong>Official QR Audit</strong>
-                        <div>Scan with any smartphone camera to verify this receipt live in the Twin Campus University Master Treasury Registry.</div>
-                        <div style="font-family: monospace; font-size: 0.58rem; color: #94A3B8; margin-top: 2px;">Trx: {{ $payment->transaction_reference ?? 'TXN99650106' }}</div>
+                        <div>Scan with smartphone camera to verify this receipt in the Master Treasury Registry.</div>
+                        <div style="font-family: monospace; font-size: 0.58rem; color: #94A3B8; margin-top: 1px;">Trx: {{ $payment->transaction_reference ?? 'TXN99650106' }}</div>
                     </div>
                 </div>
 
-                <!-- Center: Official Circular Treasury Stamp -->
+                <!-- Center: Official Circular Treasury Stamp (Contained within Row) -->
                 <div class="tc-treasury-stamp">
                     <div class="tc-stamp-inst">TWIN CAMPUS UNIV.</div>
                     <div class="tc-stamp-status">PAID &bull; VERIFIED</div>
                     <div class="tc-stamp-date">{{ $paidDate->format('d-M-Y') }}</div>
-                    <div style="font-size: 0.38rem; letter-spacing: 0.5px;">TREASURY HQ</div>
+                    <div class="tc-stamp-dept">TREASURY HQ</div>
                 </div>
 
                 <!-- Right: Authorised Official Signature -->
