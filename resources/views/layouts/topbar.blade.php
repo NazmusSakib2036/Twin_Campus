@@ -1,8 +1,8 @@
 <header class="tc-topbar">
     <!-- Left: Mobile Toggle & Global Search -->
     <div style="display: flex; align-items: center; gap: 1rem; flex: 1; max-width: 500px;">
-        <!-- Universal Sidebar Toggle (Desktop & Mobile) -->
-        <button id="topbar-sidebar-toggle" type="button" class="tc-btn tc-btn-outline tc-btn-sm" style="padding: 0.4rem 0.55rem; border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;" title="Toggle Navigation Menu">
+        <!-- Universal Sidebar Toggle (Mobile-Only in Topbar to Prevent Dual-Toggle in Desktop Header) -->
+        <button id="topbar-sidebar-toggle" type="button" class="tc-btn tc-btn-outline tc-btn-sm tc-topbar-sidebar-toggle" style="padding: 0.4rem 0.55rem; border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-muted); cursor: pointer; align-items: center; justify-content: center; flex-shrink: 0;" title="Toggle Navigation Menu">
             <i data-lucide="menu" style="width: 18px; height: 18px;"></i>
         </button>
 
@@ -80,12 +80,12 @@
                         {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
                     </div>
                 @endif
-                <div style="text-align: left; line-height: 1.15;">
-                    <div style="font-size: 0.8rem; font-weight: 700; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                <div style="text-align: left; line-height: 1.2;">
+                    <div style="font-size: 0.8rem; font-weight: 700; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                         {{ auth()->user()->name }}
                     </div>
-                    <div style="font-size: 0.65rem; color: var(--primary); font-weight: 600;">
-                        {{ auth()->user()->official_id ?? 'Unissued ID' }}
+                    <div style="font-size: 0.68rem; color: var(--primary); font-weight: 600; text-transform: capitalize; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                        {{ auth()->user()->role_name }}
                     </div>
                 </div>
                 <i data-lucide="chevron-down" style="width: 14px; height: 14px; color: var(--text-muted);"></i>
@@ -96,11 +96,12 @@
                 <div style="padding: 1rem; border-bottom: 1px solid var(--border-subtle);">
                     <div style="font-weight: 700; font-size: 0.9rem;">{{ auth()->user()->name }}</div>
                     <div style="font-size: 0.75rem; color: var(--text-muted);">{{ auth()->user()->email }}</div>
-                    <div style="margin-top: 0.4rem;">
+                    <div style="margin-top: 0.4rem; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                        <span class="tc-badge tc-badge-primary" style="font-size: 0.7rem; font-weight: 600;">{{ auth()->user()->role_name }}</span>
                         @if(auth()->user()->official_id)
-                            <span class="tc-badge tc-badge-success" style="font-family: monospace;">{{ auth()->user()->official_id }}</span>
+                            <span class="tc-badge tc-badge-success" style="font-family: monospace; font-size: 0.7rem;">{{ auth()->user()->official_id }}</span>
                         @else
-                            <span class="tc-badge tc-badge-warning">Verification Pending</span>
+                            <span class="tc-badge tc-badge-warning" style="font-size: 0.7rem;">Verification Pending</span>
                         @endif
                     </div>
                 </div>

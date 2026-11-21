@@ -152,24 +152,5 @@
             <span class="tc-sidebar-text">University Notices</span>
         </a>
     </nav>
-
-    <!-- User Profile Badge Footer -->
-    <div style="padding: 1rem 1.25rem; border-top: 1px solid var(--border-subtle); display: flex; align-items: center; gap: 0.75rem;">
-        @if(auth()->user()->avatar_url)
-            <img src="{{ asset(auth()->user()->avatar_url) }}" alt="{{ auth()->user()->name }}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex-shrink: 0;">
-        @else
-            <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0;">
-                {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
-            </div>
-        @endif
-        <div class="tc-sidebar-text" style="flex: 1; min-width: 0;">
-            <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                {{ auth()->user()->name }}
-            </div>
-            <div style="font-size: 0.7rem; color: var(--text-muted); font-weight: 500;">
-                {{ auth()->user()->role_name }}
-            </div>
-        </div>
-    </div>
 </aside>
 

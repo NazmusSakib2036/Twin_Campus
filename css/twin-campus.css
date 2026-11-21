@@ -110,6 +110,88 @@
   padding: 0;
 }
 
+/* ==========================================================================
+   Custom Sleek Scrollbar Engine (Ultra-Thin & Gradient)
+   ========================================================================== */
+/* Webkit browsers (Chrome, Edge, Safari, Opera, Brave) */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+  background-color: transparent;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent !important;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #2563EB 0%, #10B981 100%);
+  border-radius: 9999px;
+  transition: background 0.2s ease-in-out;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #1D4ED8 0%, #059669 100%);
+}
+
+::-webkit-scrollbar-thumb:horizontal {
+  background: linear-gradient(90deg, #2563EB 0%, #10B981 100%);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent !important;
+}
+
+::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Dark theme gradient for scrollbar */
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #3B82F6 0%, #10B981 100%);
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #60A5FA 0%, #34D399 100%);
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb:horizontal {
+  background: linear-gradient(90deg, #3B82F6 0%, #10B981 100%);
+}
+
+/* Firefox standard properties */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2563EB transparent;
+}
+
+[data-theme="dark"] * {
+  scrollbar-color: #3B82F6 transparent;
+}
+
+/* Force thin gradient scrollbar on specific key elements */
+.tc-nav-menu,
+.tc-sidebar,
+.tc-content-container,
+.tc-table-responsive,
+.overflow-y-auto,
+.overflow-x-auto {
+  scrollbar-width: thin;
+  scrollbar-color: #2563EB transparent;
+}
+
+[data-theme="dark"] .tc-nav-menu,
+[data-theme="dark"] .tc-sidebar,
+[data-theme="dark"] .tc-content-container,
+[data-theme="dark"] .tc-table-responsive,
+[data-theme="dark"] .overflow-y-auto,
+[data-theme="dark"] .overflow-x-auto {
+  scrollbar-color: #3B82F6 transparent;
+}
+
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background-color: var(--bg-main);
@@ -1618,6 +1700,11 @@ a:hover {
   display: block !important;
 }
 
+/* Universal Topbar Sidebar Toggle: Hidden on Desktop to avoid duplicate, visible on Mobile */
+#topbar-sidebar-toggle, .tc-topbar-sidebar-toggle {
+  display: none !important;
+}
+
 /* Responsive Sidebar Architecture */
 @media (min-width: 768px) and (max-width: 1100px) {
   .tc-sidebar.collapsed {
@@ -1634,6 +1721,17 @@ a:hover {
   }
   .tc-sidebar.collapsed ~ .tc-main-wrapper {
     margin-left: 76px !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .tc-sidebar.collapsed .tc-brand {
+    padding: 0 0.5rem;
+    justify-content: center;
+    gap: 0.25rem;
+  }
+  .tc-sidebar.collapsed #sidebar-toggle-btn {
+    margin-left: 0;
   }
 }
 
@@ -1654,7 +1752,7 @@ a:hover {
   .tc-main-wrapper {
     margin-left: 0 !important;
   }
-  #mobile-menu-btn, #topbar-sidebar-toggle {
+  #mobile-menu-btn, #topbar-sidebar-toggle, .tc-topbar-sidebar-toggle {
     display: inline-flex !important;
   }
 }

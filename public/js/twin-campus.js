@@ -71,10 +71,21 @@
     const backdrop = document.querySelector('#sidebar-backdrop');
 
     // Auto-restore collapsed state on wide screens
+    function updateToggleIcon() {
+      if (!sidebarToggle || !sidebar) return;
+      const isCollapsed = sidebar.classList.contains('collapsed');
+      const icon = sidebarToggle.querySelector('i, svg');
+      if (icon) {
+        icon.setAttribute('data-lucide', isCollapsed ? 'panel-left-open' : 'panel-left-close');
+        if (window.lucide) window.lucide.createIcons();
+      }
+    }
+
     if (sidebar && window.innerWidth >= 768) {
       if (localStorage.getItem('tc_sidebar_collapsed') === 'true') {
         sidebar.classList.add('collapsed');
       }
+      updateToggleIcon();
     }
 
     function handleToggle() {
@@ -85,7 +96,18 @@
       } else {
         sidebar.classList.toggle('collapsed');
         localStorage.setItem('tc_sidebar_collapsed', sidebar.classList.contains('collapsed'));
+        updateToggleIcon();
       }
+    }
+
+    const brandLogo = document.querySelector('.tc-brand-logo');
+    if (brandLogo) {
+      brandLogo.style.cursor = 'pointer';
+      brandLogo.addEventListener('click', () => {
+        if (sidebar && sidebar.classList.contains('collapsed')) {
+          handleToggle();
+        }
+      });
     }
 
     if (topbarToggle) topbarToggle.addEventListener('click', handleToggle);
