@@ -37,5 +37,38 @@ class Grievance extends Model
     {
         return $this->belongsTo(User::class, 'resolved_by');
     }
+
+    /**
+     * Generate a guaranteed-unique tracking code (GRV-YYYY-XXXXX).
+     */
+    public static function generateUniqueTrackingCode(?string $year = null): string
+    {
+        $year = $year ?: date('Y');
+        $prefix = "GRV-{$year}-";
+
+        $existing = self::where('tracking_code', 'like', "{$prefix}%")
+            ->pluck('tracking_code');
+
+        $maxSeq = 0;
+        foreach ($existing as $numStr) {
+            if (preg_match('/^GRV-\d{4}-(\d+)$/', $numStr, $matches)) {
+                $num = (int) $matches[1];
+                if ($num > $maxSeq) {
+                    $maxSeq = $num;
+                }
+            }
+        }
+
+        $nextSeq = $maxSeq + 1;
+        do {
+            $candidate = $prefix . str_pad((string) $nextSeq, 5, '0', STR_PAD_LEFT);
+            $exists = self::where('tracking_code', $candidate)->exists();
+            if ($exists) {
+                $nextSeq++;
+            }
+        } while ($exists);
+
+        return $candidate;
+    }
 }
 

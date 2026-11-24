@@ -31,9 +31,7 @@ class FinanceService
                 return $existing;
             }
 
-            $currentYear = date('Y');
-            $count = StudentInvoice::whereYear('created_at', $currentYear)->count() + 1;
-            $invoiceNumber = "INV-{$currentYear}-" . str_pad((string) $count, 5, '0', STR_PAD_LEFT);
+            $invoiceNumber = StudentInvoice::generateUniqueInvoiceNumber();
 
             // Calculate tuition based on registered credits
             $registeredCourses = $student->courseRegistrations()
@@ -131,9 +129,7 @@ class FinanceService
                 throw new Exception("Payment amount exceeds outstanding due (BDT {$invoice->due_amount}).");
             }
 
-            $currentYear = date('Y');
-            $count = Payment::whereYear('created_at', $currentYear)->count() + 1;
-            $paymentNumber = "PAY-{$currentYear}-" . str_pad((string) $count, 5, '0', STR_PAD_LEFT);
+            $paymentNumber = Payment::generateUniquePaymentNumber();
 
             $trxRef = $transactionReference ?: strtoupper($paymentMethod) . '-' . strtoupper(Str::random(10));
 

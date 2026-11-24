@@ -59,6 +59,53 @@ class User extends Authenticatable
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::creating(function (User $user) {
+            if (empty($user->system_id)) {
+                $user->system_id = self::generateUniqueSystemId();
+            }
+        });
+    }
+
+    /**
+     * Generate a guaranteed-unique system UID (USR-YYYY-XXXX).
+     * Inspects ALL users (including soft-deleted) to prevent duplicate key constraint violations.
+     */
+    public static function generateUniqueSystemId(?string $year = null): string
+    {
+        $year = $year ?: date('Y');
+        $prefix = "USR-{$year}-";
+
+        // Fetch all existing system_ids with this prefix (including trashed records)
+        $existing = self::withTrashed()
+            ->where('system_id', 'like', "{$prefix}%")
+            ->pluck('system_id');
+
+        $maxSeq = 0;
+        foreach ($existing as $sysId) {
+            if (preg_match('/^USR-\d{4}-(\d+)$/', $sysId, $matches)) {
+                $num = (int) $matches[1];
+                if ($num > $maxSeq) {
+                    $maxSeq = $num;
+                }
+            }
+        }
+
+        $nextSeq = $maxSeq + 1;
+
+        // Loop until guaranteed unique across entire table
+        do {
+            $candidate = $prefix . str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
+            $exists = self::withTrashed()->where('system_id', $candidate)->exists();
+            if ($exists) {
+                $nextSeq++;
+            }
+        } while ($exists);
+
+        return $candidate;
+    }
+
     // Role & Permission Relations
     public function roles(): BelongsToMany
     {

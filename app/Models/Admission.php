@@ -57,5 +57,40 @@ class Admission extends Model
     {
         return $this->belongsTo(User::class, 'enrolled_user_id');
     }
+
+    /**
+     * Generate a guaranteed-unique application number (ADM-YYYY-XXXX).
+     * Inspects ALL admissions (including soft-deleted) to prevent collision.
+     */
+    public static function generateUniqueApplicationNumber(?string $year = null): string
+    {
+        $year = $year ?: date('Y');
+        $prefix = "ADM-{$year}-";
+
+        $existing = self::withTrashed()
+            ->where('application_number', 'like', "{$prefix}%")
+            ->pluck('application_number');
+
+        $maxSeq = 0;
+        foreach ($existing as $appNum) {
+            if (preg_match('/^ADM-\d{4}-(\d+)$/', $appNum, $matches)) {
+                $num = (int) $matches[1];
+                if ($num > $maxSeq) {
+                    $maxSeq = $num;
+                }
+            }
+        }
+
+        $nextSeq = $maxSeq + 1;
+        do {
+            $candidate = $prefix . str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
+            $exists = self::withTrashed()->where('application_number', $candidate)->exists();
+            if ($exists) {
+                $nextSeq++;
+            }
+        } while ($exists);
+
+        return $candidate;
+    }
 }
 

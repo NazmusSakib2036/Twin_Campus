@@ -41,8 +41,7 @@ class CommunicationController extends Controller
             'description' => ['required', 'string'],
         ]);
 
-        $ticketCount = SupportTicket::count() + 1;
-        $ticketNum = 'TKT-2027-' . str_pad((string) $ticketCount, 5, '0', STR_PAD_LEFT);
+        $ticketNum = SupportTicket::generateUniqueTicketNumber();
 
         SupportTicket::create(array_merge($data, [
             'ticket_number' => $ticketNum,
@@ -62,8 +61,7 @@ class CommunicationController extends Controller
             'is_anonymous' => ['nullable', 'boolean'],
         ]);
 
-        $grvCount = Grievance::count() + 1;
-        $grvCode = 'GRV-2027-' . str_pad((string) $grvCount, 5, '0', STR_PAD_LEFT);
+        $grvCode = Grievance::generateUniqueTrackingCode();
         $isAnon = $request->boolean('is_anonymous');
 
         Grievance::create([

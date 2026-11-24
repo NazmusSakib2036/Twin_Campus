@@ -60,5 +60,40 @@ class StudentInvoice extends Model
     {
         return $this->status === 'paid';
     }
+
+    /**
+     * Generate a guaranteed-unique invoice number (INV-YYYY-XXXXX).
+     * Inspects ALL student invoices (including soft-deleted) to prevent collision.
+     */
+    public static function generateUniqueInvoiceNumber(?string $year = null): string
+    {
+        $year = $year ?: date('Y');
+        $prefix = "INV-{$year}-";
+
+        $existing = self::withTrashed()
+            ->where('invoice_number', 'like', "{$prefix}%")
+            ->pluck('invoice_number');
+
+        $maxSeq = 0;
+        foreach ($existing as $invNum) {
+            if (preg_match('/^INV-\d{4}-(\d+)$/', $invNum, $matches)) {
+                $num = (int) $matches[1];
+                if ($num > $maxSeq) {
+                    $maxSeq = $num;
+                }
+            }
+        }
+
+        $nextSeq = $maxSeq + 1;
+        do {
+            $candidate = $prefix . str_pad((string) $nextSeq, 5, '0', STR_PAD_LEFT);
+            $exists = self::withTrashed()->where('invoice_number', $candidate)->exists();
+            if ($exists) {
+                $nextSeq++;
+            }
+        } while ($exists);
+
+        return $candidate;
+    }
 }
 

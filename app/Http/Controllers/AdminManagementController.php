@@ -183,9 +183,7 @@ class AdminManagementController extends Controller
             'department_id' => ['nullable', 'exists:departments,id'],
         ]);
 
-        $currentYear = date('Y');
-        $count = User::whereYear('created_at', $currentYear)->count() + 1;
-        $systemId = "USR-{$currentYear}-" . str_pad((string) $count, 4, '0', STR_PAD_LEFT);
+        $systemId = User::generateUniqueSystemId();
 
         $user = User::create([
             'system_id' => $systemId,
@@ -259,8 +257,7 @@ class AdminManagementController extends Controller
             'test_score' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ]);
 
-        $appCount = Admission::count() + 1;
-        $appNumber = 'ADM-2027-' . str_pad((string) $appCount, 4, '0', STR_PAD_LEFT);
+        $appNumber = Admission::generateUniqueApplicationNumber();
 
         Admission::create(array_merge($data, [
             'application_number' => $appNumber,
@@ -279,9 +276,7 @@ class AdminManagementController extends Controller
         ]);
 
         // Automatically create provisioned student user account!
-        $currentYear = date('Y');
-        $count = User::count() + 1;
-        $systemId = "USR-{$currentYear}-" . str_pad((string) $count, 4, '0', STR_PAD_LEFT);
+        $systemId = User::generateUniqueSystemId();
 
         $studentRole = Role::where('slug', 'student')->first();
 

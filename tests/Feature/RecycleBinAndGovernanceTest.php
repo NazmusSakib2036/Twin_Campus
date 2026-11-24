@@ -206,5 +206,47 @@ class RecycleBinAndGovernanceTest extends TestCase
         $resBin->assertStatus(200);
         $resBin->assertSee('Centralized Recycle Bin');
     }
+
+    public function test_store_user_generates_unique_system_id_without_collision(): void
+    {
+        // Seed an existing user with USR-2026-0010 (even soft-deleted)
+        $facultyRole = Role::where('slug', 'faculty')->first() ?? Role::first();
+        $dept = Department::first();
+
+        User::create([
+            'system_id' => 'USR-2026-0010',
+            'name' => 'Existing User 10',
+            'email' => 'existing10@example.com',
+            'password' => bcrypt('password123'),
+            'account_type' => 'faculty',
+            'status' => 'active',
+            'profile_completion_status' => 'uninitiated',
+            'verification_status' => 'unverified',
+            'department_id' => $dept?->id,
+            'email_verified_at' => now(),
+        ]);
+
+        // Attempt to create a new user via storeUser
+        $response = $this->actingAs($this->superAdmin)
+            ->post(route('admin.users.store'), [
+                'name' => 'Jannati Sagol',
+                'email' => 'admin@jannat.com',
+                'phone' => '01313186577',
+                'password' => 'Password123!',
+                'account_type' => 'faculty',
+                'role_id' => $facultyRole->id,
+                'department_id' => $dept?->id,
+            ]);
+
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect();
+
+        // Must have created user without unique constraint violation and with system_id > 0010
+        $createdUser = User::where('email', 'admin@jannat.com')->first();
+        $this->assertNotNull($createdUser);
+        $this->assertNotEquals('USR-2026-0010', $createdUser->system_id);
+        $this->assertMatchesRegularExpression('/^USR-\d{4}-\d{4}$/', $createdUser->system_id);
+    }
 }
+
 

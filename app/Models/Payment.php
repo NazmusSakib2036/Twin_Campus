@@ -49,6 +49,39 @@ class Payment extends Model
     }
 
     /**
+     * Generate a guaranteed-unique payment number (PAY-YYYY-XXXXX).
+     */
+    public static function generateUniquePaymentNumber(?string $year = null): string
+    {
+        $year = $year ?: date('Y');
+        $prefix = "PAY-{$year}-";
+
+        $existing = self::where('payment_number', 'like', "{$prefix}%")
+            ->pluck('payment_number');
+
+        $maxSeq = 0;
+        foreach ($existing as $payNum) {
+            if (preg_match('/^PAY-\d{4}-(\d+)$/', $payNum, $matches)) {
+                $num = (int) $matches[1];
+                if ($num > $maxSeq) {
+                    $maxSeq = $num;
+                }
+            }
+        }
+
+        $nextSeq = $maxSeq + 1;
+        do {
+            $candidate = $prefix . str_pad((string) $nextSeq, 5, '0', STR_PAD_LEFT);
+            $exists = self::where('payment_number', $candidate)->exists();
+            if ($exists) {
+                $nextSeq++;
+            }
+        } while ($exists);
+
+        return $candidate;
+    }
+
+    /**
      * Get or generate a clean institutional receipt number.
      * Maps 'PAY-2026-00003' -> 'RCP-2026-00003'
      */
