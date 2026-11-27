@@ -52,5 +52,10 @@ class Course extends Model
     {
         return $this->hasMany(CourseLearningOutcome::class);
     }
+
+    public function getCreditsAttribute(): float
+    {
+        return (float) $this->credit_hours;
+    }
 }
 

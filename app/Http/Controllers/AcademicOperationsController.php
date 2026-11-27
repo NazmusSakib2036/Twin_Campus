@@ -8,6 +8,7 @@ use App\Models\AttendanceSession;
 use App\Models\ClassSchedule;
 use App\Models\Course;
 use App\Models\CourseRegistration;
+use App\Models\Department;
 use App\Models\Exam;
 use App\Models\Mark;
 use App\Models\Result;
@@ -32,14 +33,21 @@ class AcademicOperationsController extends Controller
         $this->academicIntelligence = $academicIntelligence;
     }
 
+    protected function isAcademicOversightAdmin(User $user): bool
+    {
+        return !$user->isStudent() && ($user->isAdmin() || $user->hasRole(['academic-officer', 'examination-controller']));
+    }
+
     // 1. ROUTINE & TIMETABLE
     public function routine(Request $request)
     {
         $user = Auth::user();
-        $selectedDay = $request->query('day', Carbon::now()->format('l'));
+        $isAdminOversight = $this->isAcademicOversightAdmin($user);
+        $selectedDay = $request->query('day', $isAdminOversight ? 'all' : Carbon::now()->format('l'));
+        $departmentId = $request->query('department_id');
         $semester = Semester::where('is_current', true)->first();
 
-        $query = ClassSchedule::with(['section.course', 'room.building', 'faculty'])
+        $query = ClassSchedule::with(['section.course.department', 'room.building', 'faculty'])
             ->where('semester_id', $semester?->id);
 
         if ($user->isStudent()) {
@@ -48,18 +56,23 @@ class AcademicOperationsController extends Controller
                 ->pluck('section_id')
                 ->all();
             $query->whereIn('section_id', $registeredSectionIds);
-        } elseif ($user->isFaculty()) {
+        } elseif (!$isAdminOversight && $user->isFaculty()) {
             $query->where('faculty_user_id', $user->id);
+        }
+
+        if ($isAdminOversight && $departmentId) {
+            $query->whereHas('section.course', fn ($q) => $q->where('department_id', $departmentId));
         }
 
         if ($selectedDay !== 'all') {
             $query->where('day_of_week', $selectedDay);
         }
 
-        $schedules = $query->orderBy('start_time')->get();
+        $schedules = $query->orderBy('day_of_week')->orderBy('start_time')->get();
         $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        $departments = $isAdminOversight ? Department::orderBy('name')->get() : collect();
 
-        return view('academic.routine', compact('schedules', 'selectedDay', 'days', 'semester'));
+        return view('academic.routine', compact('schedules', 'selectedDay', 'days', 'semester', 'isAdminOversight', 'departments', 'departmentId'));
     }
 
     // 2. ATTENDANCE MANAGEMENT
@@ -76,6 +89,55 @@ class AcademicOperationsController extends Controller
                 ->paginate(15);
 
             return view('academic.attendance-student', compact('attendanceSummary', 'recentRecords'));
+        }
+
+        // Super Admin / Academic Officer Institution-Wide Attendance Monitor
+        if ($this->isAcademicOversightAdmin($user)) {
+            $sections = Section::where('semester_id', $semester?->id)
+                ->with(['course.department', 'faculty', 'room', 'attendanceSessions' => fn ($q) => $q->latest()->withCount('records')])
+                ->get();
+
+            $recentSessions = AttendanceSession::with(['section.course', 'faculty'])
+                ->withCount('records')
+                ->latest('session_date')
+                ->latest('id')
+                ->take(20)
+                ->get();
+
+            $students = User::where('account_type', 'student')
+                ->where('status', 'active')
+                ->with('department')
+                ->orderBy('name')
+                ->get()
+                ->map(function (User $stu) {
+                    $metrics = $this->academicIntelligence->calculateAttendancePercentage($stu);
+                    return (object) [
+                        'student' => $stu,
+                        'percentage' => $metrics['percentage'],
+                        'present_count' => $metrics['present_count'],
+                        'total_sessions' => $metrics['total_sessions'],
+                    ];
+                });
+
+            $pendingCorrections = AttendanceCorrectionRequest::where('status', 'pending')
+                ->with(['student', 'faculty', 'record.session.section.course'])
+                ->latest()
+                ->get();
+
+            $openSessionsCount = AttendanceSession::where('is_active', true)->where('status', 'open')->count();
+            $totalSessionsCount = AttendanceSession::count();
+            $avgAttendance = $students->isNotEmpty() ? round($students->avg('percentage'), 1) : 100.0;
+
+            return view('academic.attendance-admin', compact(
+                'semester',
+                'sections',
+                'recentSessions',
+                'students',
+                'pendingCorrections',
+                'openSessionsCount',
+                'totalSessionsCount',
+                'avgAttendance'
+            ));
         }
 
         // Faculty Attendance Portal
@@ -176,12 +238,73 @@ class AcademicOperationsController extends Controller
     }
 
     // 3. COURSES & REGISTRATION
-    public function courses()
+    public function courses(Request $request)
     {
         $user = Auth::user();
         $semester = Semester::where('is_current', true)->first();
 
+        if ($this->isAcademicOversightAdmin($user)) {
+            $search = trim((string) $request->query('search', ''));
+            $departmentId = $request->query('department_id');
+
+            $allCourses = Course::with(['department', 'prerequisites', 'sections' => fn ($q) => $q->with(['faculty', 'room'])])
+                ->where('status', 'active')
+                ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId))
+                ->orderBy('code')
+                ->get();
+
+            $registrationsQuery = CourseRegistration::with(['student.department', 'course.department', 'section.faculty', 'semester'])
+                ->latest();
+
+            if ($semester) {
+                $registrationsQuery->where('semester_id', $semester->id);
+            }
+
+            if ($departmentId) {
+                $registrationsQuery->whereHas('course', fn ($q) => $q->where('department_id', $departmentId));
+            }
+
+            if ($search !== '') {
+                $registrationsQuery->where(function ($q) use ($search) {
+                    $q->whereHas('student', function ($sq) use ($search) {
+                        $sq->where('name', 'like', "%{$search}%")
+                           ->orWhere('official_id', 'like', "%{$search}%")
+                           ->orWhere('system_id', 'like', "%{$search}%");
+                    })->orWhereHas('course', function ($cq) use ($search) {
+                        $cq->where('code', 'like', "%{$search}%")
+                           ->orWhere('title', 'like', "%{$search}%");
+                    });
+                });
+            }
+
+            $allRegistrations = $registrationsQuery->get();
+            $departments = Department::orderBy('name')->get();
+            $students = User::where('account_type', 'student')->where('status', 'active')->orderBy('name')->get();
+            $sections = Section::with(['course', 'faculty'])->get();
+
+            return view('academic.courses-admin', compact(
+                'allCourses',
+                'allRegistrations',
+                'departments',
+                'students',
+                'sections',
+                'semester',
+                'search',
+                'departmentId'
+            ));
+        }
+
         $allCourses = Course::with(['department', 'prerequisites'])->where('status', 'active')->get();
+
+        if ($user->isFaculty() && !$user->isStudent()) {
+            $teachingSections = Section::where('faculty_user_id', $user->id)
+                ->when($semester, fn ($q) => $q->where('semester_id', $semester->id))
+                ->with(['course.department', 'room'])
+                ->get();
+
+            return view('academic.courses', compact('allCourses', 'teachingSections', 'semester'))
+                ->with('userRegistrations', collect());
+        }
 
         $userRegistrations = CourseRegistration::where('student_user_id', $user->id)
             ->where('semester_id', $semester?->id)
@@ -192,16 +315,31 @@ class AcademicOperationsController extends Controller
     }
 
     /**
-     * Register in a course section (with prerequisite check)
+     * Register a student in a course section (with prerequisite check)
      */
     public function registerCourse(Request $request)
     {
+        $actor = Auth::user();
+        $isAdmin = $this->isAcademicOversightAdmin($actor);
+
+        if (!$actor->isStudent() && !$isAdmin) {
+            abort(403, 'Only students or authorized administrators can register student courses.');
+        }
+
+        if ($isAdmin && !$request->filled('student_user_id')) {
+            return back()->with('error', 'Administrator accounts do not take courses. Please select a student account to assign enrollment.');
+        }
+
         $request->validate([
             'course_id' => ['required', 'exists:courses,id'],
             'section_id' => ['required', 'exists:sections,id'],
+            'student_user_id' => [$isAdmin ? 'required' : 'nullable', 'exists:users,id'],
         ]);
 
-        $user = Auth::user();
+        $targetStudent = $isAdmin
+            ? User::where('account_type', 'student')->findOrFail($request->input('student_user_id'))
+            : $actor;
+
         $course = Course::with('prerequisites')->findOrFail($request->input('course_id'));
         $section = Section::findOrFail($request->input('section_id'));
         $semester = Semester::where('is_current', true)->first();
@@ -213,36 +351,101 @@ class AcademicOperationsController extends Controller
 
         // Prerequisite validation
         foreach ($course->prerequisites as $prereq) {
-            $passed = Result::where('student_user_id', $user->id)
+            $passed = Result::where('student_user_id', $targetStudent->id)
                 ->where('course_id', $prereq->id)
                 ->where('letter_grade', '!=', 'F')
                 ->exists();
 
             if (!$passed) {
-                return back()->with('error', "Prerequisite Requirement Unfulfilled: You must complete {$prereq->code} ({$prereq->title}) before enrolling.");
+                return back()->with('error', "Prerequisite Requirement Unfulfilled: {$targetStudent->name} must complete {$prereq->code} ({$prereq->title}) before enrolling.");
             }
         }
 
         CourseRegistration::updateOrCreate(
-            ['student_user_id' => $user->id, 'course_id' => $course->id, 'semester_id' => $semester->id],
+            ['student_user_id' => $targetStudent->id, 'course_id' => $course->id, 'semester_id' => $semester->id],
             [
                 'section_id' => $section->id,
                 'status' => 'registered',
-                'advisor_approved' => true, // Auto advisor approval for regular registration
+                'advisor_approved' => true,
                 'advisor_approved_at' => now(),
+                'advisor_user_id' => $isAdmin ? $actor->id : null,
             ]
         );
 
         $section->increment('enrolled_count');
 
-        return back()->with('success', "Successfully registered in {$course->code} (Section {$section->name}).");
+        return back()->with('success', "Successfully registered {$targetStudent->name} in {$course->code} (Section {$section->name}).");
     }
 
     // 4. EXAMINATIONS & TRANSCRIPTS
-    public function examinations()
+    public function examinations(Request $request)
     {
         $user = Auth::user();
         $semester = Semester::where('is_current', true)->first();
+
+        if ($this->isAcademicOversightAdmin($user)) {
+            $search = trim((string) $request->query('search', ''));
+
+            $exams = Exam::when($semester, fn ($q) => $q->where('semester_id', $semester->id))
+                ->with(['course', 'semester'])
+                ->get();
+
+            $studentsQuery = User::where('account_type', 'student')
+                ->where('status', 'active')
+                ->with(['department', 'studentProfile.program', 'results' => fn ($q) => $q->where('status', 'published')->with(['course', 'semester'])])
+                ->orderBy('name');
+
+            if ($search !== '') {
+                $studentsQuery->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                      ->orWhere('official_id', 'like', "%{$search}%")
+                      ->orWhere('system_id', 'like', "%{$search}%");
+                });
+            }
+
+            $studentResultsSummary = $studentsQuery->get()->map(function (User $stu) {
+                $publishedResults = $stu->results;
+                $cgpa = $this->academicIntelligence->calculateCumulativeGpa($stu);
+                $earnedCredits = $publishedResults->where('letter_grade', '!=', 'F')->sum('credits_earned');
+
+                return (object) [
+                    'student' => $stu,
+                    'cgpa' => $cgpa,
+                    'earned_credits' => (float) $earnedCredits,
+                    'courses_count' => $publishedResults->count(),
+                    'results' => $publishedResults,
+                ];
+            });
+
+            $allPublishedResults = Result::where('status', 'published')
+                ->with(['student.department', 'course', 'semester'])
+                ->when($search !== '', function ($q) use ($search) {
+                    $q->whereHas('student', function ($sq) use ($search) {
+                        $sq->where('name', 'like', "%{$search}%")
+                           ->orWhere('official_id', 'like', "%{$search}%");
+                    })->orWhereHas('course', function ($cq) use ($search) {
+                        $cq->where('code', 'like', "%{$search}%")
+                           ->orWhere('title', 'like', "%{$search}%");
+                    });
+                })
+                ->latest('published_at')
+                ->take(30)
+                ->get();
+
+            $honorsCount = $studentResultsSummary->filter(fn ($r) => $r->cgpa >= 3.50 && $r->courses_count > 0)->count();
+            $withResults = $studentResultsSummary->filter(fn ($r) => $r->courses_count > 0);
+            $avgCgpa = $withResults->isNotEmpty() ? round($withResults->avg('cgpa'), 2) : 0.00;
+
+            return view('academic.examinations-admin', compact(
+                'semester',
+                'exams',
+                'studentResultsSummary',
+                'allPublishedResults',
+                'honorsCount',
+                'avgCgpa',
+                'search'
+            ));
+        }
 
         $exams = Exam::where('semester_id', $semester?->id)->with('course')->get();
 
@@ -258,32 +461,60 @@ class AcademicOperationsController extends Controller
     }
 
     /**
-     * Download or view Official Academic Transcript
+     * Download or view Official Academic Transcript (Student own, or Admin viewing a selected student's)
      */
-    public function transcript()
+    public function transcript(Request $request)
     {
-        $user = Auth::user()->load(['studentProfile.department', 'studentProfile.program']);
-        $results = Result::where('student_user_id', $user->id)
+        $actor = Auth::user();
+        $isAdmin = $this->isAcademicOversightAdmin($actor);
+
+        if ($isAdmin) {
+            $studentId = $request->query('student_id');
+            if (!$studentId) {
+                return redirect()->route('examinations.index')
+                    ->with('info', 'Select a student from the Examination & Results Ledger to view their Official Academic Transcript.');
+            }
+            $targetUser = User::where('account_type', 'student')
+                ->with(['studentProfile.department', 'studentProfile.program'])
+                ->findOrFail($studentId);
+        } elseif ($actor->isStudent()) {
+            $targetUser = $actor->load(['studentProfile.department', 'studentProfile.program']);
+        } else {
+            abort(403, 'Academic transcripts are issued exclusively for enrolled students.');
+        }
+
+        $results = Result::where('student_user_id', $targetUser->id)
             ->where('status', 'published')
             ->with(['course', 'semester'])
             ->orderBy('semester_id')
             ->get();
 
-        $cgpa = $this->academicIntelligence->calculateCumulativeGpa($user);
+        $cgpa = $this->academicIntelligence->calculateCumulativeGpa($targetUser);
         $totalCredits = $results->where('letter_grade', '!=', 'F')->sum('credits_earned');
+        $totalGradePoints = $results->where('letter_grade', '!=', 'F')->sum(function ($res) {
+            $credits = (float) ($res->course?->credit_hours ?? $res->credits_earned ?? 3.0);
+            return (float) $res->grade_point * $credits;
+        });
 
         $transcript = Transcript::firstOrCreate(
-            ['student_user_id' => $user->id],
+            ['student_user_id' => $targetUser->id],
             [
                 'cumulative_gpa' => $cgpa,
                 'total_credits_earned' => $totalCredits,
-                'academic_standing' => $cgpa < 2.00 ? 'Academic Probation' : 'Good Standing',
-                'qr_code_token' => hash('sha256', "TRANSCRIPT_{$user->id}_" . Str::random(16)),
+                'academic_standing' => $cgpa < 2.00 && $results->isNotEmpty() ? 'Academic Probation' : 'Good Standing',
+                'qr_code_token' => hash('sha256', "TRANSCRIPT_{$targetUser->id}_" . Str::random(16)),
                 'is_official' => true,
             ]
         );
 
-        return view('academic.transcript', compact('user', 'results', 'cgpa', 'totalCredits', 'transcript'));
+        return view('academic.transcript', [
+            'user' => $targetUser,
+            'results' => $results,
+            'cgpa' => $cgpa,
+            'totalCredits' => $totalCredits,
+            'totalGradePoints' => $totalGradePoints,
+            'transcript' => $transcript,
+        ]);
     }
 }
 

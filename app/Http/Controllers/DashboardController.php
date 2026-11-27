@@ -42,6 +42,15 @@ class DashboardController extends Controller
 
         // 1. ADMIN DASHBOARD
         if ($user->isAdmin() || $user->hasRole(['auditor'])) {
+            $todayStr = Carbon::now()->toDateString();
+            $todayPaymentQuery = Payment::where('status', 'completed')
+                ->where(function ($q) use ($todayStr) {
+                    $q->whereDate('payment_date', $todayStr)
+                      ->orWhere(function ($sub) use ($todayStr) {
+                          $sub->whereNull('payment_date')->whereDate('created_at', $todayStr);
+                      });
+                });
+
             $stats = [
                 'total_students' => User::where('account_type', 'student')->count(),
                 'total_faculty' => User::where('account_type', 'faculty')->count(),
@@ -52,7 +61,10 @@ class DashboardController extends Controller
                 'active_courses' => Course::where('status', 'active')->count(),
                 'new_admissions' => Admission::where('status', 'applied')->count(),
                 'total_collected_fees' => Payment::where('status', 'completed')->sum('amount'),
+                'today_collected_fees' => (float) (clone $todayPaymentQuery)->sum('amount'),
+                'today_payments_count' => (clone $todayPaymentQuery)->count(),
                 'total_due_fees' => StudentInvoice::sum('due_amount'),
+                'due_students_count' => StudentInvoice::where('due_amount', '>', 0)->distinct('student_user_id')->count('student_user_id'),
                 'total_buildings' => Building::count(),
                 'total_rooms' => Room::count(),
             ];
@@ -64,13 +76,21 @@ class DashboardController extends Controller
                 ->get();
 
             $recentPayments = Payment::with(['student', 'invoice'])
-                ->latest()
-                ->take(5)
+                ->where('status', 'completed')
+                ->latest('payment_date')
+                ->latest('id')
+                ->take(6)
+                ->get();
+
+            $dueInvoices = StudentInvoice::with(['student.department', 'semester'])
+                ->where('due_amount', '>', 0)
+                ->orderByDesc('due_amount')
+                ->take(6)
                 ->get();
 
             $recentNotices = Notice::latest()->take(4)->get();
 
-            return view('dashboards.admin', compact('stats', 'recentSubmissions', 'recentPayments', 'recentNotices'));
+            return view('dashboards.admin', compact('stats', 'recentSubmissions', 'recentPayments', 'dueInvoices', 'recentNotices'));
         }
 
         // 2. TEACHER / FACULTY DASHBOARD

@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\FeeStructure;
 use App\Models\Payment;
 use App\Models\Semester;
 use App\Models\StudentInvoice;
+use App\Models\User;
 use App\Services\FinanceService;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,15 +21,24 @@ class FinanceController extends Controller
         $this->financeService = $financeService;
     }
 
+    protected function isTreasuryAdmin(User $user): bool
+    {
+        return !$user->isStudent() && ($user->isAdmin() || $user->hasRole(['accounts-officer', 'auditor']));
+    }
+
     /**
-     * Financial Overview & Invoices
+     * Financial Overview: Institutional Treasury (for Admins/Accounts) or Personal Ledger (for Students)
      */
-    public function index()
+    public function index(Request $request)
     {
         $user = Auth::user();
         $semester = Semester::where('is_current', true)->first();
 
-        // Ensure current semester invoice is generated for student
+        if ($this->isTreasuryAdmin($user)) {
+            return $this->adminTreasuryIndex($request, $semester);
+        }
+
+        // Student personal financial account
         if ($user->isStudent() && $semester) {
             $this->financeService->generateSemesterInvoice($user, $semester);
         }
@@ -51,12 +61,204 @@ class FinanceController extends Controller
     }
 
     /**
+     * Institutional Treasury, Student Dues & Daily Payment Command Center (Super Admin / Accounts)
+     */
+    protected function adminTreasuryIndex(Request $request, ?Semester $semester)
+    {
+        $selectedDate = $request->query('date', now()->toDateString());
+        $methodFilter = $request->query('method', 'all');
+        $dueFilter = $request->query('due_filter', 'all');
+        $search = trim((string) $request->query('search', ''));
+
+        // Daily payments ledger query
+        $dailyQuery = Payment::with(['student.department', 'student.studentProfile.program', 'invoice.semester', 'verifier'])
+            ->where('status', 'completed');
+
+        if ($selectedDate !== 'all') {
+            try {
+                $parsedDate = Carbon::parse($selectedDate)->toDateString();
+                $selectedDate = $parsedDate;
+                $dailyQuery->where(function ($q) use ($parsedDate) {
+                    $q->whereDate('payment_date', $parsedDate)
+                      ->orWhere(function ($sub) use ($parsedDate) {
+                          $sub->whereNull('payment_date')->whereDate('created_at', $parsedDate);
+                      });
+                });
+            } catch (Exception) {
+                $selectedDate = now()->toDateString();
+            }
+        }
+
+        if ($methodFilter !== 'all') {
+            $dailyQuery->where('payment_method', $methodFilter);
+        }
+
+        if ($search !== '') {
+            $dailyQuery->where(function ($q) use ($search) {
+                $q->where('payment_number', 'like', "%{$search}%")
+                  ->orWhere('transaction_reference', 'like', "%{$search}%")
+                  ->orWhereHas('student', function ($sq) use ($search) {
+                      $sq->where('name', 'like', "%{$search}%")
+                         ->orWhere('official_id', 'like', "%{$search}%")
+                         ->orWhere('system_id', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        $dailyPayments = $dailyQuery->latest('payment_date')->latest('id')->get();
+        $dailyCollectionTotal = (float) $dailyPayments->sum('amount');
+        $dailyCollectionCount = $dailyPayments->count();
+
+        // Today exact KPI
+        $todayStr = now()->toDateString();
+        $todayPaymentsQuery = Payment::where('status', 'completed')
+            ->where(function ($q) use ($todayStr) {
+                $q->whereDate('payment_date', $todayStr)
+                  ->orWhere(function ($sub) use ($todayStr) {
+                      $sub->whereNull('payment_date')->whereDate('created_at', $todayStr);
+                  });
+            });
+        $todayCollectionTotal = (float) (clone $todayPaymentsQuery)->sum('amount');
+        $todayCollectionCount = (clone $todayPaymentsQuery)->count();
+
+        // Global treasury totals
+        $totalCollectedAll = (float) Payment::where('status', 'completed')->sum('amount');
+        $totalBilledAll = (float) StudentInvoice::sum('payable_amount');
+        $totalWaiversAll = (float) StudentInvoice::sum('waiver_amount');
+        $totalDueAll = (float) StudentInvoice::sum('due_amount');
+
+        // 7-Day Daily Payment Trend
+        $dailyTrend = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $d = now()->subDays($i)->toDateString();
+            $amt = (float) Payment::where('status', 'completed')
+                ->where(function ($q) use ($d) {
+                    $q->whereDate('payment_date', $d)
+                      ->orWhere(function ($sub) use ($d) {
+                          $sub->whereNull('payment_date')->whereDate('created_at', $d);
+                      });
+                })
+                ->sum('amount');
+            $dailyTrend[] = [
+                'date' => $d,
+                'label' => Carbon::parse($d)->format('M d'),
+                'amount' => $amt,
+            ];
+        }
+
+        // Gateway breakdown for all completed payments
+        $methodBreakdown = Payment::where('status', 'completed')
+            ->selectRaw('payment_method, SUM(amount) as total_amount, COUNT(*) as tx_count')
+            ->groupBy('payment_method')
+            ->get()
+            ->keyBy('payment_method');
+
+        // Student Dues Registry across ALL active students
+        $studentsQuery = User::where('account_type', 'student')
+            ->with(['department', 'studentProfile.program', 'studentInvoices.semester', 'payments'])
+            ->orderBy('name');
+
+        if ($search !== '') {
+            $studentsQuery->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('official_id', 'like', "%{$search}%")
+                  ->orWhere('system_id', 'like', "%{$search}%");
+            });
+        }
+
+        $studentDues = $studentsQuery->get()->map(function (User $stu) {
+            $invoices = $stu->studentInvoices;
+            $billed = (float) $invoices->sum('payable_amount');
+            $waived = (float) $invoices->sum('waiver_amount');
+            $paid = (float) $invoices->sum('paid_amount');
+            $due = (float) $invoices->sum('due_amount');
+            $latestDueInvoice = $invoices->where('due_amount', '>', 0)->sortByDesc('id')->first();
+            $latestInvoice = $invoices->sortByDesc('id')->first();
+
+            return (object) [
+                'student' => $stu,
+                'invoices_count' => $invoices->count(),
+                'billed' => $billed,
+                'waived' => $waived,
+                'paid' => $paid,
+                'due' => $due,
+                'latest_due_invoice' => $latestDueInvoice,
+                'latest_invoice' => $latestInvoice,
+                'status' => $invoices->isEmpty()
+                    ? 'no_invoice'
+                    : ($due <= 0.01 ? 'cleared' : ($paid > 0 ? 'partial' : 'unpaid')),
+            ];
+        });
+
+        if ($dueFilter === 'has_due') {
+            $studentDues = $studentDues->filter(fn ($row) => $row->due > 0.01)->values();
+        } elseif ($dueFilter === 'cleared') {
+            $studentDues = $studentDues->filter(fn ($row) => $row->invoices_count > 0 && $row->due <= 0.01)->values();
+        } elseif ($dueFilter === 'no_invoice') {
+            $studentDues = $studentDues->filter(fn ($row) => $row->invoices_count === 0)->values();
+        }
+
+        $studentsWithDueCount = StudentInvoice::where('due_amount', '>', 0)->distinct('student_user_id')->count('student_user_id');
+
+        $allInvoices = StudentInvoice::with(['student.department', 'semester'])
+            ->latest()
+            ->take(50)
+            ->get();
+
+        return view('finance.admin-treasury', compact(
+            'semester',
+            'selectedDate',
+            'methodFilter',
+            'dueFilter',
+            'search',
+            'dailyPayments',
+            'dailyCollectionTotal',
+            'dailyCollectionCount',
+            'todayCollectionTotal',
+            'todayCollectionCount',
+            'totalCollectedAll',
+            'totalBilledAll',
+            'totalWaiversAll',
+            'totalDueAll',
+            'dailyTrend',
+            'methodBreakdown',
+            'studentDues',
+            'studentsWithDueCount',
+            'allInvoices'
+        ));
+    }
+
+    /**
+     * Admin / Accounts action: Generate current semester invoice for a specific student
+     */
+    public function generateStudentInvoice(User $student)
+    {
+        if (!$this->isTreasuryAdmin(Auth::user())) {
+            abort(403);
+        }
+
+        if (!$student->isStudent()) {
+            return back()->with('error', 'Semester tuition invoices can only be generated for student accounts.');
+        }
+
+        $semester = Semester::where('is_current', true)->first();
+        if (!$semester) {
+            return back()->with('error', 'No active academic semester configured.');
+        }
+
+        $invoice = $this->financeService->generateSemesterInvoice($student, $semester);
+
+        return back()->with('success', "Invoice {$invoice->invoice_number} is active for {$student->name} (Due: BDT " . number_format((float) $invoice->due_amount, 2) . ").");
+    }
+
+    /**
      * View Invoice Details & Payment Form
      */
     public function showInvoice(StudentInvoice $invoice)
     {
-        // Security check
-        if (!Auth::user()->isAdmin() && $invoice->student_user_id !== Auth::id()) {
+        $user = Auth::user();
+        if (!$this->isTreasuryAdmin($user) && $invoice->student_user_id !== $user->id) {
             abort(403, 'Unauthorized access to invoice record.');
         }
 
@@ -65,13 +267,20 @@ class FinanceController extends Controller
     }
 
     /**
-     * Process Payment via bKash / Nagad / Bank
+     * Process Payment via bKash / Nagad / Bank / Card / Cash Counter
      */
     public function processPayment(Request $request, StudentInvoice $invoice)
     {
+        $user = Auth::user();
+        $isAdmin = $this->isTreasuryAdmin($user);
+
+        if (!$isAdmin && $invoice->student_user_id !== $user->id) {
+            abort(403, 'Unauthorized payment operation.');
+        }
+
         $data = $request->validate([
-            'amount' => ['required', 'numeric', 'min:100'],
-            'payment_method' => ['required', 'string', 'in:bkash,nagad,bank,card'],
+            'amount' => ['required', 'numeric', 'min:1'],
+            'payment_method' => ['required', 'string', 'in:bkash,nagad,bank,card,cash'],
             'transaction_reference' => ['nullable', 'string', 'max:100'],
         ]);
 
@@ -80,7 +289,8 @@ class FinanceController extends Controller
                 $invoice,
                 (float) $data['amount'],
                 $data['payment_method'],
-                $data['transaction_reference']
+                $data['transaction_reference'] ?? null,
+                $isAdmin ? $user : null
             );
 
             return redirect()->route('finance.receipt', $payment)
@@ -95,7 +305,8 @@ class FinanceController extends Controller
      */
     public function receipt(Payment $payment)
     {
-        if (!Auth::user()->isAdmin() && $payment->student_user_id !== Auth::id()) {
+        $user = Auth::user();
+        if (!$this->isTreasuryAdmin($user) && $payment->student_user_id !== $user->id) {
             abort(403);
         }
 

@@ -51,32 +51,90 @@
             @endif
         </a>
 
-        <!-- Academic Operations -->
-        <div class="tc-nav-section-title">Academic Operations</div>
-        <a href="{{ route('routine.index') }}" class="tc-nav-link {{ request()->routeIs('routine.*') ? 'active' : '' }}">
-            <i data-lucide="calendar" class="tc-nav-icon"></i>
-            <span class="tc-sidebar-text">Class Routine</span>
-        </a>
+        @php
+            $navUser = auth()->user();
+            $isAdminNav = !$navUser->isStudent() && ($navUser->isAdmin() || $navUser->hasRole(['academic-officer', 'examination-controller', 'accounts-officer', 'auditor']));
+        @endphp
 
-        <a href="{{ route('attendance.index') }}" class="tc-nav-link {{ request()->routeIs('attendance.*') ? 'active' : '' }}">
-            <i data-lucide="qr-code" class="tc-nav-icon"></i>
-            <span class="tc-sidebar-text">Attendance Portal</span>
-        </a>
+        @if($isAdminNav)
+            <!-- Institutional Academic & Treasury Oversight (For Super Admin & Officers) -->
+            <div class="tc-nav-section-title">Academic Oversight</div>
+            <a href="{{ route('routine.index') }}" class="tc-nav-link {{ request()->routeIs('routine.*') ? 'active' : '' }}">
+                <i data-lucide="calendar" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Master Class Routine</span>
+            </a>
 
-        <a href="{{ route('courses.index') }}" class="tc-nav-link {{ request()->routeIs('courses.*') ? 'active' : '' }}">
-            <i data-lucide="book-marked" class="tc-nav-icon"></i>
-            <span class="tc-sidebar-text">Courses & Registration</span>
-        </a>
+            <a href="{{ route('attendance.index') }}" class="tc-nav-link {{ request()->routeIs('attendance.*') ? 'active' : '' }}">
+                <i data-lucide="qr-code" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Attendance Monitor</span>
+            </a>
 
-        <a href="{{ route('examinations.index') }}" class="tc-nav-link {{ request()->routeIs('examinations.*') ? 'active' : '' }}">
-            <i data-lucide="award" class="tc-nav-icon"></i>
-            <span class="tc-sidebar-text">Exams & Transcripts</span>
-        </a>
+            <a href="{{ route('courses.index') }}" class="tc-nav-link {{ request()->routeIs('courses.*') ? 'active' : '' }}">
+                <i data-lucide="book-marked" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Courses &amp; Enrollments</span>
+            </a>
 
-        <a href="{{ route('finance.index') }}" class="tc-nav-link {{ request()->routeIs('finance.*') ? 'active' : '' }}">
-            <i data-lucide="banknote" class="tc-nav-icon"></i>
-            <span class="tc-sidebar-text">Fees & Payments</span>
-        </a>
+            <a href="{{ route('examinations.index') }}" class="tc-nav-link {{ request()->routeIs('examinations.*') || request()->routeIs('academic.transcript') ? 'active' : '' }}">
+                <i data-lucide="award" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Exams &amp; Results Ledger</span>
+            </a>
+
+            <div class="tc-nav-section-title">Treasury &amp; Accounts</div>
+            <a href="{{ route('finance.index') }}" class="tc-nav-link {{ request()->routeIs('finance.*') ? 'active' : '' }}">
+                <i data-lucide="banknote" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Daily Payments &amp; Dues</span>
+                @php
+                    $dueCountNav = \App\Models\StudentInvoice::where('due_amount', '>', 0)->count();
+                @endphp
+                @if($dueCountNav > 0)
+                    <span class="tc-sidebar-badge tc-badge tc-badge-warning">{{ $dueCountNav }}</span>
+                @endif
+            </a>
+        @elseif($navUser->isFaculty())
+            <!-- Faculty Academic Operations -->
+            <div class="tc-nav-section-title">Faculty Operations</div>
+            <a href="{{ route('routine.index') }}" class="tc-nav-link {{ request()->routeIs('routine.*') ? 'active' : '' }}">
+                <i data-lucide="calendar" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Teaching Routine</span>
+            </a>
+
+            <a href="{{ route('attendance.index') }}" class="tc-nav-link {{ request()->routeIs('attendance.*') ? 'active' : '' }}">
+                <i data-lucide="qr-code" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Attendance Manager</span>
+            </a>
+
+            <a href="{{ route('courses.index') }}" class="tc-nav-link {{ request()->routeIs('courses.*') ? 'active' : '' }}">
+                <i data-lucide="book-marked" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Assigned Courses</span>
+            </a>
+        @elseif($navUser->isStudent())
+            <!-- Student Academic Operations -->
+            <div class="tc-nav-section-title">Academic Operations</div>
+            <a href="{{ route('routine.index') }}" class="tc-nav-link {{ request()->routeIs('routine.*') ? 'active' : '' }}">
+                <i data-lucide="calendar" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Class Routine</span>
+            </a>
+
+            <a href="{{ route('attendance.index') }}" class="tc-nav-link {{ request()->routeIs('attendance.*') ? 'active' : '' }}">
+                <i data-lucide="qr-code" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Attendance Portal</span>
+            </a>
+
+            <a href="{{ route('courses.index') }}" class="tc-nav-link {{ request()->routeIs('courses.*') ? 'active' : '' }}">
+                <i data-lucide="book-marked" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Courses &amp; Registration</span>
+            </a>
+
+            <a href="{{ route('examinations.index') }}" class="tc-nav-link {{ request()->routeIs('examinations.*') || request()->routeIs('academic.transcript') ? 'active' : '' }}">
+                <i data-lucide="award" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Exams &amp; Transcripts</span>
+            </a>
+
+            <a href="{{ route('finance.index') }}" class="tc-nav-link {{ request()->routeIs('finance.*') ? 'active' : '' }}">
+                <i data-lucide="banknote" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Fees &amp; Payments</span>
+            </a>
+        @endif
 
         <!-- Administrative & Management Modules (Only for Authorized Personnel) -->
         @if(auth()->user()->isAdmin() || auth()->user()->hasRole(['department-head', 'dean', 'registrar', 'admission-officer', 'accounts-officer', 'hr-manager']))

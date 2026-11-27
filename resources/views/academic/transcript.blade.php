@@ -69,26 +69,26 @@
             <div class="tc-card tc-stat-card">
                 <div>
                     <div class="tc-stat-label">Cumulative GPA</div>
-                    <div class="tc-stat-value" style="color: var(--primary);">{{ number_format($transcript->cgpa, 2) }}</div>
+                    <div class="tc-stat-value" style="color: var(--primary);">{{ number_format($transcript->cumulative_gpa ?? $cgpa, 2) }}</div>
                 </div>
             </div>
             <div class="tc-card tc-stat-card">
                 <div>
                     <div class="tc-stat-label">Total Credits Earned</div>
-                    <div class="tc-stat-value">{{ number_format($transcript->total_credits_earned, 1) }}</div>
+                    <div class="tc-stat-value">{{ number_format($transcript->total_credits_earned ?? $totalCredits, 1) }}</div>
                 </div>
             </div>
             <div class="tc-card tc-stat-card">
                 <div>
                     <div class="tc-stat-label">Total Points</div>
-                    <div class="tc-stat-value">{{ number_format($transcript->total_grade_points, 1) }}</div>
+                    <div class="tc-stat-value">{{ number_format($totalGradePoints ?? 0, 1) }}</div>
                 </div>
             </div>
             <div class="tc-card tc-stat-card">
                 <div>
                     <div class="tc-stat-label">Academic Standing</div>
-                    <div class="tc-stat-sub" style="font-size: 0.9rem; font-weight: 700; color: {{ $transcript->standing === 'Good Standing' ? 'var(--accent-success)' : 'var(--accent-warning)' }};">
-                        {{ $transcript->standing }}
+                    <div class="tc-stat-sub" style="font-size: 0.9rem; font-weight: 700; color: {{ ($transcript->academic_standing ?? 'Good Standing') === 'Good Standing' ? 'var(--accent-success)' : 'var(--accent-warning)' }};">
+                        {{ $transcript->academic_standing ?? 'Good Standing' }}
                     </div>
                 </div>
             </div>

@@ -41,7 +41,7 @@ class AdminManagementController extends Controller
         $this->recycleBin = $recycleBin;
     }
 
-    // 1. USER ACCOUNTS MANAGEMENT (No Public Registration!)
+    // 1. USER ACCOUNTS MANAGEMENT & ALL-ROLE INTELLIGENCE DIRECTORY
     public function users(Request $request)
     {
         $accountType = $request->query('type', 'all');
@@ -49,7 +49,19 @@ class AdminManagementController extends Controller
         $roleSlug = $request->query('role', 'all');
         $search = $request->query('search');
 
-        $query = User::with(['roles', 'department', 'campus', 'digitalIdCard'])->latest();
+        $query = User::with([
+            'roles',
+            'department',
+            'campus',
+            'digitalIdCard',
+            'studentProfile.program',
+            'studentInvoices',
+            'results' => fn ($q) => $q->where('status', 'published'),
+            'facultyProfile.designation',
+            'taughtSections.course',
+            'staffProfile.designation',
+            'guardianProfile.linkedStudent',
+        ])->latest();
 
         if ($accountType !== 'all') {
             $query->where('account_type', $accountType);
@@ -77,6 +89,14 @@ class AdminManagementController extends Controller
         $departments = Department::all();
         $recycleCount = RecycleBinEntry::where('category', 'users')->count();
 
+        $roleStats = [
+            'students' => User::where('account_type', 'student')->count(),
+            'faculty' => User::where('account_type', 'faculty')->count(),
+            'staff_admin' => User::whereIn('account_type', ['staff', 'admin'])->count(),
+            'guardian_alumni' => User::whereIn('account_type', ['guardian', 'alumni'])->count(),
+            'total_student_due' => (float) StudentInvoice::sum('due_amount'),
+        ];
+
         return view('admin.users.index', compact(
             'users',
             'roles',
@@ -85,7 +105,8 @@ class AdminManagementController extends Controller
             'statusFilter',
             'roleSlug',
             'search',
-            'recycleCount'
+            'recycleCount',
+            'roleStats'
         ));
     }
 
@@ -106,7 +127,7 @@ class AdminManagementController extends Controller
             'facultyProfile.department',
             'staffProfile.designation',
             'staffProfile.department',
-            'guardianProfile',
+            'guardianProfile.linkedStudent',
             'alumniProfile',
             'officialIdentityRecord',
             'digitalIdCard',

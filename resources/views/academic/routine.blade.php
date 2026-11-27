@@ -8,21 +8,35 @@
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
         <div>
             <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px;">
-                Institutional Class Timetable & Routine
+                {{ !empty($isAdminOversight) ? 'University Master Class Timetable & Room Schedule' : 'Institutional Class Timetable & Routine' }}
             </h1>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
                 Official Academic Schedule &bull; {{ $semester?->name ?? 'Spring 2027' }} &bull; Conflict-checked timetable
             </p>
         </div>
+
+        @if(!empty($isAdminOversight) && $departments->isNotEmpty())
+            <form method="GET" action="{{ route('routine.index') }}" style="display: flex; align-items: center; gap: 0.5rem;">
+                <input type="hidden" name="day" value="{{ $selectedDay }}">
+                <select name="department_id" class="tc-select" style="height: 36px; font-size: 0.82rem; width: auto;" onchange="this.form.submit()">
+                    <option value="">All Departments</option>
+                    @foreach($departments as $dept)
+                        <option value="{{ $dept->id }}" {{ (string) ($departmentId ?? '') === (string) $dept->id ? 'selected' : '' }}>
+                            {{ $dept->code }} &mdash; {{ $dept->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </form>
+        @endif
     </div>
 
     <!-- Day Navigation Filter Pills -->
     <div style="display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border-subtle);">
-        <a href="{{ route('routine.index', ['day' => 'all']) }}" class="tc-btn {{ $selectedDay === 'all' ? 'tc-btn-primary' : 'tc-btn-outline' }} tc-btn-sm">
+        <a href="{{ route('routine.index', ['day' => 'all', 'department_id' => $departmentId ?? null]) }}" class="tc-btn {{ $selectedDay === 'all' ? 'tc-btn-primary' : 'tc-btn-outline' }} tc-btn-sm">
             All Days
         </a>
         @foreach($days as $day)
-            <a href="{{ route('routine.index', ['day' => $day]) }}" class="tc-btn {{ $selectedDay === $day ? 'tc-btn-primary' : 'tc-btn-outline' }} tc-btn-sm">
+            <a href="{{ route('routine.index', ['day' => $day, 'department_id' => $departmentId ?? null]) }}" class="tc-btn {{ $selectedDay === $day ? 'tc-btn-primary' : 'tc-btn-outline' }} tc-btn-sm">
                 {{ $day }}
             </a>
         @endforeach

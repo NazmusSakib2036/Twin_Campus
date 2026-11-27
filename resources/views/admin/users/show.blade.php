@@ -170,6 +170,31 @@
                                 <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">QUALIFICATION</div>
                                 <div style="font-weight: 600;">{{ $p->academic_qualification ?? 'N/A' }}</div>
                             </div>
+                            <div>
+                                <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">SPECIALIZATION</div>
+                                <div style="font-weight: 600;">{{ $p->specialization ?? 'N/A' }}</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">OFFICE &amp; HOURS</div>
+                                <div style="font-weight: 600;">{{ $p->room_number ?? 'TBA' }} &bull; {{ $p->office_hours ?? 'By appointment' }}</div>
+                            </div>
+                        @elseif($user->account_type === 'guardian' && $p)
+                            <div>
+                                <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">OCCUPATION / ORGANIZATION</div>
+                                <div style="font-weight: 600;">{{ $p->occupation ?? 'N/A' }} &bull; {{ $p->organization ?? '' }}</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">LINKED STUDENT WARD</div>
+                                <div style="font-weight: 700;">
+                                    @if($p->linkedStudent)
+                                        <a href="{{ route('admin.users.show', $p->linkedStudent) }}" style="color: var(--primary);">
+                                            {{ $p->linkedStudent->name }} ({{ $p->linkedStudent->official_id ?? $p->linkedStudent->system_id }})
+                                        </a>
+                                    @else
+                                        Unlinked
+                                    @endif
+                                </div>
+                            </div>
                         @endif
 
                         <div style="grid-column: 1 / -1;">
@@ -345,7 +370,15 @@
         <div class="tc-grid tc-grid-2">
             <!-- Student Invoices -->
             <div class="tc-card">
-                <div class="tc-card-header"><h2 class="tc-card-title">Fee Invoices</h2></div>
+                <div class="tc-card-header">
+                    <h2 class="tc-card-title">Fee Invoices</h2>
+                    @if($user->isStudent())
+                        <form action="{{ route('finance.generate-invoice', $user) }}" method="POST" style="display: inline;">
+                            @csrf
+                            <button type="submit" class="tc-btn tc-btn-primary tc-btn-sm">+ Generate Current Invoice</button>
+                        </form>
+                    @endif
+                </div>
                 <div class="tc-card-body" style="padding: 0;">
                     <div class="tc-table-responsive">
                         <table class="tc-table">
@@ -356,6 +389,7 @@
                                     <th>Payable</th>
                                     <th>Due</th>
                                     <th>Status</th>
+                                    <th style="text-align: right;">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -364,11 +398,16 @@
                                         <td><a href="{{ route('finance.invoice', $inv) }}" style="font-family: monospace; font-weight: 700; color: var(--primary);">{{ $inv->invoice_number }}</a></td>
                                         <td>{{ $inv->semester?->name ?? 'N/A' }}</td>
                                         <td>&#2547;{{ number_format($inv->payable_amount, 2) }}</td>
-                                        <td style="font-weight: 700;">&#2547;{{ number_format($inv->due_amount, 2) }}</td>
+                                        <td style="font-weight: 700; color: {{ $inv->due_amount > 0 ? 'var(--accent-danger)' : 'var(--accent-success)' }};">&#2547;{{ number_format($inv->due_amount, 2) }}</td>
                                         <td><span class="tc-badge tc-badge-{{ $inv->status === 'paid' ? 'success' : 'warning' }}">{{ ucfirst($inv->status) }}</span></td>
+                                        <td style="text-align: right;">
+                                            <a href="{{ route('finance.invoice', $inv) }}" class="tc-btn tc-btn-outline tc-btn-sm">
+                                                {{ $inv->due_amount > 0 ? 'Collect / Pay' : 'Inspect' }}
+                                            </a>
+                                        </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="5" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">No fee invoices recorded for this user.</td></tr>
+                                    <tr><td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">No fee invoices recorded for this user.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -441,7 +480,14 @@
         <div class="tc-grid tc-grid-2">
             <!-- Exam Results / Grade Sheet -->
             <div class="tc-card">
-                <div class="tc-card-header"><h2 class="tc-card-title">Published Exam Results & Grades</h2></div>
+                <div class="tc-card-header">
+                    <h2 class="tc-card-title">Published Exam Results & Grades</h2>
+                    @if($user->isStudent())
+                        <a href="{{ route('academic.transcript', ['student_id' => $user->id]) }}" class="tc-btn tc-btn-primary tc-btn-sm">
+                            <i data-lucide="file-text" style="width: 13px; height: 13px;"></i> Official Transcript
+                        </a>
+                    @endif
+                </div>
                 <div class="tc-card-body" style="padding: 0;">
                     <div class="tc-table-responsive">
                         <table class="tc-table">

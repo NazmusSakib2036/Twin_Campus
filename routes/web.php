@@ -78,6 +78,7 @@ Route::middleware(['auth', 'active.account'])->group(function () {
     Route::get('/finance', [FinanceController::class, 'index'])->name('finance.index');
     Route::get('/finance/invoice/{invoice}', [FinanceController::class, 'showInvoice'])->name('finance.invoice');
     Route::post('/finance/invoice/{invoice}/pay', [FinanceController::class, 'processPayment'])->name('finance.pay');
+    Route::post('/finance/student/{student}/generate-invoice', [FinanceController::class, 'generateStudentInvoice'])->name('finance.generate-invoice');
     Route::get('/finance/payment/{payment}/receipt', [FinanceController::class, 'receipt'])->name('finance.receipt');
 
     // Notices & Notifications

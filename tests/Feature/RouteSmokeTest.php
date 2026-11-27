@@ -102,6 +102,11 @@ class RouteSmokeTest extends TestCase
             '/admin/facilities',
             '/admin/intelligence',
             '/admin/settings',
+            '/routine',
+            '/attendance',
+            '/courses',
+            '/examinations',
+            '/finance',
             '/search?q=computer',
         ];
 
@@ -109,6 +114,22 @@ class RouteSmokeTest extends TestCase
             $response = $this->actingAs($this->admin)->get($route);
             $response->assertStatus(200);
         }
+
+        // Verify Super Admin sees institutional oversight views instead of student personal workflows
+        $this->actingAs($this->admin)->get('/courses')
+            ->assertOk()
+            ->assertSee('Student Enrollment Oversight')
+            ->assertDontSee('My Registered Courses');
+
+        $this->actingAs($this->admin)->get('/finance')
+            ->assertOk()
+            ->assertSee('Daily Payment Collection Log')
+            ->assertSee('Student Fee Status')
+            ->assertDontSee('Student Tuition & Financial Account');
+
+        $this->actingAs($this->admin)->get('/examinations')
+            ->assertOk()
+            ->assertSee('Student Cumulative Results');
     }
 
     /**

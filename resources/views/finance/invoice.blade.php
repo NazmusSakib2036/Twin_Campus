@@ -152,6 +152,12 @@
                                     <input type="radio" name="payment_method" value="card">
                                     <span style="font-size: 0.8rem; font-weight: 700; color: #6366F1;">Debit Card</span>
                                 </label>
+                                @if(auth()->user()->isAdmin() || auth()->user()->hasRole('accounts-officer'))
+                                    <label style="border: 1px solid var(--border-subtle); padding: 0.6rem; border-radius: 8px; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; background: var(--bg-hover); grid-column: 1 / -1;">
+                                        <input type="radio" name="payment_method" value="cash">
+                                        <span style="font-size: 0.8rem; font-weight: 700; color: var(--accent-success);">Accounts Cash Counter Payment</span>
+                                    </label>
+                                @endif
                             </div>
                         </div>
 

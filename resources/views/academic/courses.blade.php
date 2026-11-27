@@ -22,61 +22,105 @@
         </div>
     </div>
 
-    <!-- Active Registered Courses Section -->
-    <div class="tc-card">
-        <div class="tc-card-header" style="display: flex; justify-content: space-between; align-items: center;">
-            <div class="tc-card-title">
-                <i data-lucide="check-circle" style="width: 18px; height: 18px; color: var(--accent-success);"></i>
-                <span>My Registered Courses ({{ $userRegistrations->count() }})</span>
-            </div>
-            <div class="tc-badge tc-badge-info" style="font-size: 0.8rem; font-weight: 700;">
-                Total Registered Credits: {{ $userRegistrations->sum(fn($r) => $r->course->credits) }} CH
-            </div>
-        </div>
-
-        <div class="tc-card-body" style="padding: 0;">
-            @if($userRegistrations->isEmpty())
-                <div style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
-                    <i data-lucide="book-open" style="width: 40px; height: 40px; margin: 0 auto 0.5rem; opacity: 0.4;"></i>
-                    <p style="font-size: 0.9rem;">You have not registered for any courses in {{ $semester?->name ?? 'this semester' }}.</p>
-                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Browse the catalog below to select and enroll in required courses.</p>
+    @if(isset($teachingSections))
+        <!-- Faculty Allocated Teaching Sections -->
+        <div class="tc-card">
+            <div class="tc-card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="tc-card-title">
+                    <i data-lucide="book-open" style="width: 18px; height: 18px; color: var(--primary);"></i>
+                    <span>My Allocated Teaching Sections ({{ $teachingSections->count() }})</span>
                 </div>
-            @else
-                <div class="tc-table-responsive">
-                    <table class="tc-table">
-                        <thead>
-                            <tr>
-                                <th>Code</th>
-                                <th>Course Title</th>
-                                <th>Credits</th>
-                                <th>Section</th>
-                                <th>Faculty Advisor</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($userRegistrations as $reg)
+            </div>
+            <div class="tc-card-body" style="padding: 0;">
+                @if($teachingSections->isEmpty())
+                    <div style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                        No teaching sections allocated for {{ $semester?->name ?? 'this semester' }}.
+                    </div>
+                @else
+                    <div class="tc-table-responsive">
+                        <table class="tc-table">
+                            <thead>
                                 <tr>
-                                    <td style="font-family: monospace; font-weight: 700; color: var(--primary);">{{ $reg->course->code }}</td>
-                                    <td style="font-weight: 600; color: var(--text-main);">{{ $reg->course->title }}</td>
-                                    <td>{{ number_format($reg->course->credits, 1) }}</td>
-                                    <td><span class="tc-badge tc-badge-info">Sec {{ $reg->section?->name ?? '01' }}</span></td>
-                                    <td>{{ $reg->section?->faculty?->name ?? 'TBA' }}</td>
-                                    <td>
-                                        @if($reg->advisor_approved)
-                                            <span class="tc-badge tc-badge-success">Enrolled & Approved</span>
-                                        @else
-                                            <span class="tc-badge tc-badge-warning">Pending Approval</span>
-                                        @endif
-                                    </td>
+                                    <th>Code</th>
+                                    <th>Course Title</th>
+                                    <th>Section</th>
+                                    <th>Room</th>
+                                    <th>Enrolled</th>
                                 </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
+                            </thead>
+                            <tbody>
+                                @foreach($teachingSections as $sec)
+                                    <tr>
+                                        <td style="font-family: monospace; font-weight: 700; color: var(--primary);">{{ $sec->course?->code }}</td>
+                                        <td style="font-weight: 600;">{{ $sec->course?->title }}</td>
+                                        <td><span class="tc-badge tc-badge-info">Sec {{ $sec->name }}</span></td>
+                                        <td>{{ $sec->room?->room_number ?? 'TBA' }}</td>
+                                        <td style="font-family: monospace;">{{ $sec->enrolled_count }} / {{ $sec->capacity }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
         </div>
-    </div>
+    @else
+        <!-- Active Registered Courses Section -->
+        <div class="tc-card">
+            <div class="tc-card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="tc-card-title">
+                    <i data-lucide="check-circle" style="width: 18px; height: 18px; color: var(--accent-success);"></i>
+                    <span>My Registered Courses ({{ $userRegistrations->count() }})</span>
+                </div>
+                <div class="tc-badge tc-badge-info" style="font-size: 0.8rem; font-weight: 700;">
+                    Total Registered Credits: {{ $userRegistrations->sum(fn($r) => $r->course->credits) }} CH
+                </div>
+            </div>
+
+            <div class="tc-card-body" style="padding: 0;">
+                @if($userRegistrations->isEmpty())
+                    <div style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                        <i data-lucide="book-open" style="width: 40px; height: 40px; margin: 0 auto 0.5rem; opacity: 0.4;"></i>
+                        <p style="font-size: 0.9rem;">You have not registered for any courses in {{ $semester?->name ?? 'this semester' }}.</p>
+                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Browse the catalog below to select and enroll in required courses.</p>
+                    </div>
+                @else
+                    <div class="tc-table-responsive">
+                        <table class="tc-table">
+                            <thead>
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Course Title</th>
+                                    <th>Credits</th>
+                                    <th>Section</th>
+                                    <th>Faculty Advisor</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($userRegistrations as $reg)
+                                    <tr>
+                                        <td style="font-family: monospace; font-weight: 700; color: var(--primary);">{{ $reg->course->code }}</td>
+                                        <td style="font-weight: 600; color: var(--text-main);">{{ $reg->course->title }}</td>
+                                        <td>{{ number_format($reg->course->credits, 1) }}</td>
+                                        <td><span class="tc-badge tc-badge-info">Sec {{ $reg->section?->name ?? '01' }}</span></td>
+                                        <td>{{ $reg->section?->faculty?->name ?? 'TBA' }}</td>
+                                        <td>
+                                            @if($reg->advisor_approved)
+                                                <span class="tc-badge tc-badge-success">Enrolled & Approved</span>
+                                            @else
+                                                <span class="tc-badge tc-badge-warning">Pending Approval</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        </div>
+    @endif
 
     <!-- Full Course Catalog -->
     <div class="tc-card">

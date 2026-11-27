@@ -47,6 +47,57 @@
         </div>
     </div>
 
+    <!-- Role Overview Summary Cards -->
+    @if(isset($roleStats))
+        <div class="tc-grid tc-grid-4">
+            <a href="{{ route('admin.users.index', ['type' => 'student']) }}" class="tc-card tc-stat-card" style="text-decoration: none;">
+                <div class="tc-stat-icon-wrapper" style="background: rgba(37, 99, 235, 0.12); color: var(--primary);">
+                    <i data-lucide="graduation-cap" style="width: 24px; height: 24px;"></i>
+                </div>
+                <div>
+                    <div class="tc-stat-label">Students &amp; Fee Dues</div>
+                    <div class="tc-stat-value">{{ $roleStats['students'] }}</div>
+                    <div class="tc-stat-sub" style="color: {{ $roleStats['total_student_due'] > 0 ? 'var(--accent-danger)' : 'var(--accent-success)' }}; font-weight: 700;">
+                        Due: ৳{{ number_format($roleStats['total_student_due'], 2) }}
+                    </div>
+                </div>
+            </a>
+
+            <a href="{{ route('admin.users.index', ['type' => 'faculty']) }}" class="tc-card tc-stat-card" style="text-decoration: none;">
+                <div class="tc-stat-icon-wrapper" style="background: rgba(13, 148, 136, 0.12); color: #0D9488;">
+                    <i data-lucide="book-open" style="width: 24px; height: 24px;"></i>
+                </div>
+                <div>
+                    <div class="tc-stat-label">Faculty Scholars</div>
+                    <div class="tc-stat-value">{{ $roleStats['faculty'] }}</div>
+                    <div class="tc-stat-sub">Instructors &amp; Dept Heads</div>
+                </div>
+            </a>
+
+            <a href="{{ route('admin.users.index', ['type' => 'admin']) }}" class="tc-card tc-stat-card" style="text-decoration: none;">
+                <div class="tc-stat-icon-wrapper" style="background: rgba(124, 58, 237, 0.12); color: #7C3AED;">
+                    <i data-lucide="shield" style="width: 24px; height: 24px;"></i>
+                </div>
+                <div>
+                    <div class="tc-stat-label">Staff &amp; Administration</div>
+                    <div class="tc-stat-value">{{ $roleStats['staff_admin'] }}</div>
+                    <div class="tc-stat-sub">Governance &amp; Support Staff</div>
+                </div>
+            </a>
+
+            <a href="{{ route('admin.users.index', ['type' => 'guardian']) }}" class="tc-card tc-stat-card" style="text-decoration: none;">
+                <div class="tc-stat-icon-wrapper" style="background: rgba(245, 158, 11, 0.12); color: #F59E0B;">
+                    <i data-lucide="users" style="width: 24px; height: 24px;"></i>
+                </div>
+                <div>
+                    <div class="tc-stat-label">Guardians &amp; Alumni</div>
+                    <div class="tc-stat-value">{{ $roleStats['guardian_alumni'] }}</div>
+                    <div class="tc-stat-sub">Parent &amp; graduate registry</div>
+                </div>
+            </a>
+        </div>
+    @endif
+
     <!-- Filter Tabs & Search Bar -->
     <div class="tc-card" style="padding: 1.25rem;">
         <form method="GET" action="{{ route('admin.users.index') }}" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
@@ -105,8 +156,8 @@
                             <th>User Name & Contact</th>
                             <th>Account Type & Role</th>
                             <th>Department</th>
-                            <th>Profile State</th>
-                            <th>Account Status</th>
+                            <th>Role Insights (Result / Due / Load)</th>
+                            <th>Profile & Status</th>
                             <th style="text-align: right;">Action</th>
                         </tr>
                     </thead>
@@ -145,6 +196,49 @@
                                     </span>
                                 </td>
                                 <td>
+                                    @if($user->account_type === 'student')
+                                        @php
+                                            $stuDue = (float) $user->studentInvoices->sum('due_amount');
+                                            $stuCgpa = $user->studentProfile?->current_cgpa;
+                                        @endphp
+                                        <div style="display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem;">
+                                            <span>
+                                                CGPA: <strong style="font-family: monospace; color: var(--primary);">{{ $stuCgpa ? number_format($stuCgpa, 2) : 'N/A' }}</strong>
+                                                &bull; {{ $user->studentProfile?->program?->code ?? 'Student' }}
+                                            </span>
+                                            @if($user->studentInvoices->isEmpty())
+                                                <span class="tc-badge tc-badge-neutral" style="font-size: 0.66rem; width: fit-content;">No Invoice</span>
+                                            @elseif($stuDue > 0.01)
+                                                <span class="tc-badge tc-badge-danger" style="font-size: 0.66rem; font-family: monospace; width: fit-content;">Due: ৳{{ number_format($stuDue, 2) }}</span>
+                                            @else
+                                                <span class="tc-badge tc-badge-success" style="font-size: 0.66rem; width: fit-content;">Fees Cleared</span>
+                                            @endif
+                                        </div>
+                                    @elseif($user->account_type === 'faculty')
+                                        <div style="display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.75rem;">
+                                            <strong style="color: var(--text-main);">{{ $user->facultyProfile?->designation?->title ?? 'Faculty Member' }}</strong>
+                                            <span style="color: var(--text-muted);">
+                                                {{ $user->taughtSections->count() }} Active Section(s)
+                                                @if($user->facultyProfile?->room_number) &bull; Room {{ $user->facultyProfile->room_number }} @endif
+                                            </span>
+                                        </div>
+                                    @elseif($user->account_type === 'guardian')
+                                        <div style="font-size: 0.75rem;">
+                                            <span style="color: var(--text-muted);">Ward:</span>
+                                            <strong>{{ $user->guardianProfile?->linkedStudent?->name ?? 'Unlinked' }}</strong>
+                                        </div>
+                                    @elseif($user->account_type === 'staff')
+                                        <div style="font-size: 0.75rem;">
+                                            <strong>{{ $user->staffProfile?->designation?->title ?? 'Operational Staff' }}</strong>
+                                            <div style="color: var(--text-muted);">{{ $user->last_login_at ? 'Active ' . $user->last_login_at->diffForHumans() : 'No recent login' }}</div>
+                                        </div>
+                                    @else
+                                        <div style="font-size: 0.75rem; color: var(--text-muted);">
+                                            {{ $user->last_login_at ? 'Last sign-in: ' . $user->last_login_at->diffForHumans() : 'Administrative Governance' }}
+                                        </div>
+                                    @endif
+                                </td>
+                                <td>
                                     @php
                                         $pStatus = $user->profile_completion_status;
                                         $badgeType = match($pStatus) {
@@ -155,14 +249,14 @@
                                             default => 'neutral',
                                         };
                                     @endphp
-                                    <span class="tc-badge tc-badge-{{ $badgeType }}" style="text-transform: capitalize;">
-                                        {{ str_replace('_', ' ', $pStatus) }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="tc-badge tc-badge-{{ $user->status === 'active' ? 'success' : 'danger' }}">
-                                        {{ ucfirst($user->status) }}
-                                    </span>
+                                    <div style="display: flex; flex-direction: column; gap: 0.25rem; align-items: flex-start;">
+                                        <span class="tc-badge tc-badge-{{ $badgeType }}" style="text-transform: capitalize; font-size: 0.68rem;">
+                                            {{ str_replace('_', ' ', $pStatus) }}
+                                        </span>
+                                        <span class="tc-badge tc-badge-{{ $user->status === 'active' ? 'success' : 'danger' }}" style="font-size: 0.68rem;">
+                                            {{ ucfirst($user->status) }}
+                                        </span>
+                                    </div>
                                 </td>
                                 <td style="text-align: right;">
                                     <div style="display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; flex-wrap: wrap;">

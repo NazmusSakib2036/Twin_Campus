@@ -270,4 +270,76 @@ class AcademicAndFinanceTest extends TestCase
         $this->assertEquals(0.00, $invoice->due_amount);
         $this->assertEquals('paid', $invoice->status);
     }
+
+    /**
+     * Super Admin sees all student dues, daily payments, results, and all roles instead of student personal actions.
+     */
+    public function test_super_admin_treasury_dues_daily_payments_and_academic_oversight(): void
+    {
+        $adminRole = Role::firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Administrator', 'is_system' => true]);
+        $superAdmin = User::create([
+            'system_id' => 'USR-2027-SUP99',
+            'name' => 'Super Admin Inspector',
+            'email' => 'super.oversight@twincampus.edu',
+            'password' => Hash::make('password'),
+            'account_type' => 'admin',
+            'status' => 'active',
+            'profile_completion_status' => 'approved',
+            'verification_status' => 'verified',
+        ]);
+        $superAdmin->roles()->sync([$adminRole->id]);
+
+        // Give student a published result and an invoice with partial payment (so both daily payment & exact due exist)
+        Result::create([
+            'student_user_id' => $this->student->id,
+            'course_id' => $this->prereqCourse->id,
+            'section_id' => $this->prereqSection->id,
+            'semester_id' => $this->semester->id,
+            'total_marks' => 90.0,
+            'letter_grade' => 'A+',
+            'grade_point' => 4.00,
+            'credits_earned' => 3.0,
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $financeService = app(FinanceService::class);
+        $invoice = $financeService->generateSemesterInvoice($this->student, $this->semester);
+        $financeService->processPayment($invoice, 10000.00, 'bkash', 'DAILY-TRX-1001', $superAdmin);
+        $invoice->refresh();
+
+        // 1. Treasury shows student due & daily payment
+        $finRes = $this->actingAs($superAdmin)->get(route('finance.index'));
+        $finRes->assertOk();
+        $finRes->assertSee('Naveed Kabir');
+        $finRes->assertSee('10,000.00');
+        $finRes->assertSee(number_format((float) $invoice->due_amount, 2));
+        $finRes->assertSee('DAILY-TRX-1001');
+
+        // 2. Super Admin cannot mistakenly enroll themselves as a student
+        $selfEnroll = $this->actingAs($superAdmin)->post(route('courses.register'), [
+            'course_id' => $this->prereqCourse->id,
+            'section_id' => $this->prereqSection->id,
+        ]);
+        $selfEnroll->assertSessionHas('error');
+        $this->assertDatabaseMissing('course_registrations', ['student_user_id' => $superAdmin->id]);
+
+        // 3. Super Admin sees student results & can open student transcript (without creating one for admin)
+        $examRes = $this->actingAs($superAdmin)->get(route('examinations.index'));
+        $examRes->assertOk();
+        $examRes->assertSee('Naveed Kabir');
+        $examRes->assertSee('A+');
+
+        $transRes = $this->actingAs($superAdmin)->get(route('academic.transcript', ['student_id' => $this->student->id]));
+        $transRes->assertOk();
+        $transRes->assertSee('Naveed Kabir');
+        $transRes->assertSee('4.00');
+        $this->assertDatabaseMissing('transcripts', ['student_user_id' => $superAdmin->id]);
+
+        // 4. All-role User Directory shows student due & CGPA
+        $usersRes = $this->actingAs($superAdmin)->get(route('admin.users.index'));
+        $usersRes->assertOk();
+        $usersRes->assertSee('Students &amp; Fee Dues', false);
+        $usersRes->assertSee('Due:');
+    }
 }

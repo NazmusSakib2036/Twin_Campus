@@ -107,12 +107,12 @@
                                         <div style="font-size: 0.75rem; color: var(--text-muted);">{{ $exam->course->title }}</div>
                                     </td>
                                     <td>
-                                        <div style="font-weight: 600; color: var(--text-main);">{{ \Carbon\Carbon::parse($exam->exam_date)->format('M d, Y') }}</div>
-                                        <div style="font-size: 0.75rem; color: var(--text-muted); font-family: monospace;">{{ $exam->start_time }} - {{ $exam->end_time }}</div>
+                                        <div style="font-weight: 600; color: var(--text-main);">{{ $exam->start_date ? $exam->start_date->format('M d, Y') : 'Scheduled' }}</div>
+                                        <div style="font-size: 0.75rem; color: var(--text-muted); font-family: monospace;">{{ $exam->end_date ? 'Until ' . $exam->end_date->format('M d, Y') : '' }}</div>
                                     </td>
-                                    <td><span class="tc-badge tc-badge-neutral">{{ $exam->room?->room_number ?? 'Examination Hall A' }}</span></td>
-                                    <td style="font-family: monospace; font-weight: 700;">{{ $exam->total_marks }}</td>
-                                    <td style="font-family: monospace;">{{ $exam->weightage_percentage }}%</td>
+                                    <td><span class="tc-badge tc-badge-neutral">Assessment</span></td>
+                                    <td style="font-family: monospace; font-weight: 700;">100</td>
+                                    <td style="font-family: monospace;">{{ number_format($exam->weightage ?? 0, 0) }}%</td>
                                 </tr>
                             @endforeach
                         </tbody>
