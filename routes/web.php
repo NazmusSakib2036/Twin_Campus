@@ -11,13 +11,12 @@ use App\Http\Controllers\FaceAuthController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicPortfolioController;
 use App\Http\Controllers\RecycleBinController;
 use Illuminate\Support\Facades\Route;
 
-// Redirect root to dashboard or login
-Route::get('/', function () {
-    return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
-});
+// Public University Portfolio & Official Showcase
+Route::get('/', [PublicPortfolioController::class, 'index'])->name('home');
 
 // Authentication (No Public Registration allowed)
 Route::middleware('guest')->group(function () {

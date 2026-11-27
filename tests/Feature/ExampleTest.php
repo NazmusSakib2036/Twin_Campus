@@ -2,19 +2,59 @@
 
 namespace Tests\Feature;
 
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * Unauthenticated root redirects to login.
-     */
-    public function test_the_application_redirects_unauthenticated_user_to_login(): void
-    {
-        $response = $this->get('/');
-        $response->assertRedirect('/login');
+    use RefreshDatabase;
 
+    /**
+     * Public root renders University Portfolio white-theme showcase with Portal link.
+     */
+    public function test_the_application_renders_university_portfolio_at_root(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $response = $this->get('/');
+        $response->assertStatus(200);
+        $response->assertSee('Twin Campus International University');
+        $response->assertSee('Portal');
+        $response->assertSee('/login');
+
+        // Faculties & Departments info
+        $response->assertSee('Faculty of Science &amp; Engineering', false);
+        $response->assertSee('Faculty of Business Administration', false);
+        $response->assertSee('Department of Computer Science &amp; Engineering', false);
+
+        // Faculty Members & Academic info
+        $response->assertSee('Prof. Dr. Tariq Ahmed');
+        $response->assertSee('Dr. Kamal Hossain');
+        $response->assertSee('Ph.D. in Computer Science (NUS, Singapore)');
+
+        // Programs, Scholarships & Campuses
+        $response->assertSee('Bachelor of Science in Computer Science');
+        $response->assertSee('Merit Excellence Waiver');
+        $response->assertSee('Twin Campus - Central Academic Valley');
+
+        // Login page remains directly accessible
         $loginResponse = $this->get('/login');
         $loginResponse->assertStatus(200);
+
+        // Protected routes still redirect unauthenticated guests to login
+        $dashResponse = $this->get('/dashboard');
+        $dashResponse->assertRedirect('/login');
+    }
+
+    /**
+     * Public portfolio handles unseeded empty database gracefully without crashing.
+     */
+    public function test_university_portfolio_renders_cleanly_with_empty_database(): void
+    {
+        $response = $this->get('/');
+        $response->assertStatus(200);
+        $response->assertSee('Twin Campus International University');
+        $response->assertSee('Portal');
     }
 }

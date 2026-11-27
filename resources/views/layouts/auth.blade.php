@@ -33,17 +33,23 @@
     @stack('styles')
 </head>
 <body style="min-height: 100vh; display: flex; flex-direction: column; background: var(--bg-main);">
-    <!-- Header with logo and theme toggle -->
+    <!-- Header with logo, home link and theme toggle -->
     <header style="padding: 1.25rem 2rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); background: var(--bg-card);">
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <a href="{{ route('home') }}" style="display: flex; align-items: center; gap: 0.75rem; text-decoration: none;">
             <div class="tc-brand-logo">TC</div>
             <div>
                 <div style="font-size: 1.15rem; font-weight: 800; color: var(--text-main);">TWIN CAMPUS</div>
                 <div style="font-size: 0.65rem; color: var(--primary); font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">University Operating Platform</div>
             </div>
-        </div>
+        </a>
 
-        <div style="display: inline-flex; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: 20px; padding: 2px;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <a href="{{ route('home') }}" class="tc-btn tc-btn-outline tc-btn-sm" style="font-size: 0.78rem; display: inline-flex; align-items: center; gap: 0.35rem;">
+                <i data-lucide="arrow-left" style="width: 14px; height: 14px;"></i>
+                University Website
+            </a>
+
+            <div style="display: inline-flex; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: 20px; padding: 2px;">
             <button type="button" onclick="window.TwinCampusTheme.applyTheme('light', false)" title="Light Theme" style="background: transparent; border: none; padding: 4px 8px; border-radius: 14px; cursor: pointer; color: var(--text-muted); display: flex; align-items: center;">
                 <i data-lucide="sun" style="width: 15px; height: 15px;"></i>
             </button>
@@ -53,6 +59,7 @@
             <button type="button" onclick="window.TwinCampusTheme.applyTheme('system', false)" title="System Match" style="background: transparent; border: none; padding: 4px 8px; border-radius: 14px; cursor: pointer; color: var(--text-muted); display: flex; align-items: center;">
                 <i data-lucide="laptop" style="width: 15px; height: 15px;"></i>
             </button>
+            </div>
         </div>
     </header>
 
