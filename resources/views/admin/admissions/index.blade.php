@@ -4,7 +4,6 @@
 
 @section('content')
 <div style="display: flex; flex-direction: column; gap: 1.5rem;" x-data="{ 
-    openCandidateModal: false,
     activeAccessModal: null,
     copyStatus: false,
     copyCredentials(email, password, sysId, name) {
@@ -23,20 +22,67 @@
                 <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
                 <span>Administration</span>
                 <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
-                <span style="color: var(--primary); font-weight: 600;">Admissions & Intake</span>
+                <span style="color: var(--primary); font-weight: 600;">Admissions &amp; Intake</span>
             </div>
             <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px;">
-                Student Admission & Intake Pipeline
+                Student Admission &amp; Intake Pipeline
             </h1>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
-                Process prospective candidates, evaluate secondary merit scores, and approve admission to automatically generate student user accounts and access credentials.
+                Evaluate prospective students across all academic programs, manage SSC/HSC merit tuition waivers, and provision student accounts on approval.
             </p>
         </div>
         <div style="display: flex; gap: 0.75rem;">
-            <button type="button" @click="openCandidateModal = true" class="tc-btn tc-btn-primary" style="display: flex; align-items: center; gap: 0.5rem;">
+            <a href="{{ route('admin.admissions.create') }}" class="tc-btn tc-btn-primary" style="display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none;">
                 <i data-lucide="user-plus" style="width: 16px; height: 16px;"></i>
-                <span>Register Admission Candidate</span>
-            </button>
+                <span>New Admission Registration</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Admission Pipeline KPIs -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem;">
+        <div class="tc-card tc-stat-card">
+            <div class="tc-stat-icon-wrapper" style="background: rgba(37, 99, 235, 0.12); color: #3B82F6;">
+                <i data-lucide="file-text" style="width: 22px; height: 22px;"></i>
+            </div>
+            <div>
+                <div class="tc-stat-label">Total Applications</div>
+                <div class="tc-stat-value">{{ $stats['total'] }}</div>
+                <div class="tc-stat-sub">All active intake forms</div>
+            </div>
+        </div>
+
+        <div class="tc-card tc-stat-card">
+            <div class="tc-stat-icon-wrapper" style="background: rgba(245, 158, 11, 0.12); color: #F59E0B;">
+                <i data-lucide="clock" style="width: 22px; height: 22px;"></i>
+            </div>
+            <div>
+                <div class="tc-stat-label">Awaiting Approval</div>
+                <div class="tc-stat-value">{{ $stats['applied'] }}</div>
+                <div class="tc-stat-sub">Ready for account provisioning</div>
+            </div>
+        </div>
+
+        <div class="tc-card tc-stat-card">
+            <div class="tc-stat-icon-wrapper" style="background: rgba(16, 185, 129, 0.12); color: #10B981;">
+                <i data-lucide="check-circle-2" style="width: 22px; height: 22px;"></i>
+            </div>
+            <div>
+                <div class="tc-stat-label">Approved &amp; Enrolled</div>
+                <div class="tc-stat-value">{{ $stats['approved'] }}</div>
+                <div class="tc-stat-sub">Active student accounts issued</div>
+            </div>
+        </div>
+
+        <div class="tc-card tc-stat-card">
+            <div class="tc-stat-icon-wrapper" style="background: rgba(139, 92, 246, 0.12); color: #8B5CF6;">
+                <i data-lucide="award" style="width: 22px; height: 22px;"></i>
+            </div>
+            <div>
+                <div class="tc-stat-label">Merit Waiver Recipients</div>
+                <div class="tc-stat-value">{{ $stats['with_waiver'] }}</div>
+                <div class="tc-stat-sub">Tuition scholarship granted</div>
+            </div>
         </div>
     </div>
 
@@ -49,15 +95,15 @@
                     <i data-lucide="key" style="width: 22px; height: 22px;"></i>
                 </div>
                 <div>
-                    <div style="font-weight: 800; color: #FFFFFF; font-size: 1rem;">
+                    <div style="font-weight: 800; color: var(--text-main); font-size: 1rem;">
                         Student Account Provisioned: {{ $ns['name'] }}
                     </div>
-                    <div style="font-size: 0.825rem; color: #CBD5E1; margin-top: 2px;">
-                        System ID: <strong>{{ $ns['system_id'] }}</strong> &bull; Login Email: <strong>{{ $ns['email'] }}</strong> &bull; Initial Password: <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px; color: #34D399; font-weight: 700;">{{ $ns['password'] }}</code>
+                    <div style="font-size: 0.825rem; color: var(--text-muted); margin-top: 2px;">
+                        System ID: <strong>{{ $ns['system_id'] }}</strong> &bull; Login Email: <strong>{{ $ns['email'] }}</strong> &bull; Initial Password: <code style="background: rgba(16, 185, 129, 0.2); padding: 2px 6px; border-radius: 4px; color: #059669; font-weight: 700;">{{ $ns['password'] }}</code>
                     </div>
                 </div>
             </div>
-            <button type="button" @click="copyCredentials('{{ $ns['email'] }}', '{{ $ns['password'] }}', '{{ $ns['system_id'] }}', '{{ $ns['name'] }}')" class="tc-btn tc-btn-success" style="gap: 0.4rem;">
+            <button type="button" @click="copyCredentials('{{ $ns['email'] }}', '{{ $ns['password'] }}', '{{ $ns['system_id'] }}', '{{ addslashes($ns['name']) }}')" class="tc-btn tc-btn-success" style="gap: 0.4rem;">
                 <i data-lucide="copy" style="width: 15px; height: 15px;"></i>
                 <span x-text="copyStatus ? 'Credentials Copied!' : 'Copy Login Info for Student'"></span>
             </button>
@@ -69,7 +115,7 @@
         <div class="tc-card-header" style="display: flex; justify-content: space-between; align-items: center;">
             <h2 class="tc-card-title">
                 <i data-lucide="graduation-cap" style="width: 20px; height: 20px; color: var(--primary);"></i>
-                Intake Applications
+                Intake Applications Registry
             </h2>
             <span class="tc-badge tc-badge-neutral">{{ $admissions->total() }} Candidates</span>
         </div>
@@ -81,10 +127,10 @@
                         <tr>
                             <th>Application #</th>
                             <th>Applicant Details</th>
-                            <th>Program & Term</th>
-                            <th>Merit Profile</th>
+                            <th>Program, Batch &amp; Session</th>
+                            <th>SSC / HSC &amp; Waiver</th>
                             <th>Admission Status</th>
-                            <th style="text-align: right;">Action & Account Access</th>
+                            <th style="text-align: right;">Action &amp; Account Access</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -94,8 +140,11 @@
                                     <div style="font-family: monospace; font-weight: 800; color: var(--primary);">
                                         {{ $adm->application_number }}
                                     </div>
-                                    <div style="font-size: 0.7rem; color: var(--text-subtle);">
+                                    <div style="font-size: 0.72rem; color: var(--text-subtle);">
                                         {{ $adm->created_at->format('M d, Y') }}
+                                        @if($adm->shift)
+                                            &bull; {{ ucfirst($adm->shift) }} Shift
+                                        @endif
                                     </div>
                                 </td>
                                 <td>
@@ -103,21 +152,44 @@
                                     <div style="font-size: 0.75rem; color: var(--text-muted);">
                                         {{ $adm->email }} &bull; {{ $adm->phone }}
                                     </div>
+                                    @if($adm->father_name)
+                                        <div style="font-size: 0.7rem; color: var(--text-subtle);">
+                                            S/D/o: {{ $adm->father_name }}
+                                        </div>
+                                    @endif
                                 </td>
                                 <td>
-                                    <div style="font-weight: 600;">{{ $adm->program?->name }}</div>
-                                    <div style="font-size: 0.75rem; color: var(--text-muted);">
-                                        <span class="tc-badge tc-badge-neutral">{{ $adm->program?->code }}</span>
-                                        {{ $adm->semester?->name }}
+                                    @php
+                                        $shortProg = $adm->program?->code === 'BSCSE' ? 'CSE' : ($adm->program?->code ?? 'N/A');
+                                    @endphp
+                                    <div style="font-weight: 600; color: var(--text-main);">
+                                        <span class="tc-badge tc-badge-info" style="font-weight: 800;">{{ $shortProg }}</span>
+                                        {{ $adm->program?->name }}
+                                    </div>
+                                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                                        @if($adm->batch)
+                                            <span class="tc-badge tc-badge-neutral" style="font-weight: 700;">{{ $adm->batch }}</span>
+                                        @endif
+                                        <span>{{ ucfirst($adm->admission_session ?? $adm->semester?->term ?? 'Spring') }} &bull; {{ $adm->semester?->name }}</span>
+                                        @if($adm->student_category && $adm->student_category !== 'regular')
+                                            <span class="tc-badge tc-badge-warning">{{ ucwords(str_replace('_', ' ', $adm->student_category)) }}</span>
+                                        @endif
                                     </div>
                                 </td>
                                 <td>
                                     <div style="font-size: 0.8rem;">
-                                        <span>SSC: <strong>{{ number_format($adm->ssc_gpa, 2) }}</strong></span> &bull;
-                                        <span>HSC: <strong>{{ number_format($adm->hsc_gpa, 2) }}</strong></span>
+                                        <span>SSC: <strong>{{ number_format((float) $adm->ssc_gpa, 2) }}</strong></span> &bull;
+                                        <span>HSC: <strong>{{ number_format((float) $adm->hsc_gpa, 2) }}</strong></span>
                                     </div>
-                                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 1px;">
-                                        Test Score: <strong>{{ $adm->test_score ? number_format($adm->test_score, 1) : 'Waived' }}</strong>
+                                    <div style="display: flex; align-items: center; gap: 0.4rem; margin-top: 3px; flex-wrap: wrap;">
+                                        @php $waiver = (float) ($adm->waiver_percentage ?? 0); @endphp
+                                        <span class="tc-badge {{ $waiver > 0 ? 'tc-badge-success' : 'tc-badge-neutral' }}" style="font-weight: 800; font-size: 0.72rem;">
+                                            {{ rtrim(rtrim(number_format($waiver, 2), '0'), '.') }}% Waiver
+                                            @if($adm->is_waiver_manual) (Edited) @endif
+                                        </span>
+                                        <span style="font-size: 0.72rem; color: var(--text-muted);">
+                                            Test: <strong>{{ $adm->test_score ? number_format((float) $adm->test_score, 1) : 'N/A' }}</strong>
+                                        </span>
                                     </div>
                                 </td>
                                 <td>
@@ -130,15 +202,14 @@
                                 <td style="text-align: right;">
                                     <div style="display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap;">
                                         @if($adm->status === 'applied')
-                                            <form action="{{ route('admin.admissions.approve', $adm) }}" method="POST" onsubmit="return confirm('Approve admission for {{ $adm->applicant_name }}? This will automatically create their Student user account.');">
+                                            <form action="{{ route('admin.admissions.approve', $adm) }}" method="POST" onsubmit="return confirm('Approve admission for {{ addslashes($adm->applicant_name) }}? This will automatically create their Student user account, Student Profile, and Tuition Waiver.');">
                                                 @csrf
                                                 <button type="submit" class="tc-btn tc-btn-primary tc-btn-sm" style="gap: 0.35rem;">
                                                     <i data-lucide="check" style="width: 14px; height: 14px;"></i>
-                                                    Approve & Create Account
+                                                    Approve &amp; Enroll
                                                 </button>
                                             </form>
                                         @else
-                                            <!-- Approved: Enrolled Badge & View Access Button -->
                                             <button type="button" 
                                                     @click="activeAccessModal = {
                                                         id: {{ $adm->id }},
@@ -170,7 +241,7 @@
                         @empty
                             <tr>
                                 <td colspan="6" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
-                                    No admission applications currently in the queue.
+                                    No admission applications currently in the queue. Click <strong>New Admission Registration</strong> to enroll a candidate.
                                 </td>
                             </tr>
                         @endforelse
@@ -192,7 +263,7 @@
             <div class="tc-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
                 <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
                     <i data-lucide="key" style="width: 18px; height: 18px; color: var(--primary);"></i>
-                    Student Account Access & Credentials
+                    Student Account Access &amp; Credentials
                 </h3>
                 <button type="button" @click="activeAccessModal = null" style="background: none; border: none; color: var(--text-muted); cursor: pointer;">
                     <i data-lucide="x" style="width: 18px; height: 18px;"></i>
@@ -233,7 +304,7 @@
                 <div style="margin-bottom: 1.5rem;">
                     <button type="button" @click="copyCredentials(activeAccessModal.email, activeAccessModal.defaultPassword, activeAccessModal.systemId, activeAccessModal.name)" class="tc-btn tc-btn-primary" style="width: 100%; justify-content: center; gap: 0.5rem; padding: 0.75rem;">
                         <i data-lucide="copy" style="width: 16px; height: 16px;"></i>
-                        <span x-text="copyStatus ? '✓ Copied to Clipboard!' : 'Copy Full Login Details for Student'"></span>
+                        <span x-text="copyStatus ? 'Copied to Clipboard!' : 'Copy Full Login Details for Student'"></span>
                     </button>
                     <span class="tc-help-text" style="text-align: center; display: block; margin-top: 0.4rem;">
                         Copies complete login message with portal URL, email, and password to share via SMS or Email.
@@ -268,81 +339,6 @@
                     Close
                 </button>
             </div>
-        </div>
-    </div>
-
-    <!-- Candidate Registration Modal (Clean Custom CSS) -->
-    <div x-show="openCandidateModal" class="tc-modal-backdrop" style="display: none;" x-cloak>
-        <div class="tc-modal" @click.outside="openCandidateModal = false" style="max-width: 600px;">
-            <div class="tc-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
-                <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
-                    <i data-lucide="user-plus" style="width: 18px; height: 18px; color: var(--primary);"></i>
-                    Register Admission Candidate
-                </h3>
-                <button type="button" @click="openCandidateModal = false" style="background: none; border: none; color: var(--text-muted); cursor: pointer;">
-                    <i data-lucide="x" style="width: 18px; height: 18px;"></i>
-                </button>
-            </div>
-
-            <form action="{{ route('admin.admissions.store') }}" method="POST">
-                @csrf
-                <div class="tc-modal-body" style="padding: 1.5rem;">
-                    <div class="tc-form-group">
-                        <label class="tc-label">Applicant Full Legal Name <span class="required">*</span></label>
-                        <input type="text" name="applicant_name" class="tc-input" placeholder="e.g. Farhan Ahmed" required>
-                    </div>
-
-                    <div class="tc-grid tc-grid-2">
-                        <div class="tc-form-group">
-                            <label class="tc-label">Email Address <span class="required">*</span></label>
-                            <input type="email" name="email" class="tc-input" placeholder="candidate@example.com" required>
-                        </div>
-                        <div class="tc-form-group">
-                            <label class="tc-label">Phone Number <span class="required">*</span></label>
-                            <input type="text" name="phone" class="tc-input" placeholder="+880 1800 000000" required>
-                        </div>
-                    </div>
-
-                    <div class="tc-grid tc-grid-2">
-                        <div class="tc-form-group">
-                            <label class="tc-label">Degree Program <span class="required">*</span></label>
-                            <select name="program_id" class="tc-select" required>
-                                @foreach($programs as $prog)
-                                    <option value="{{ $prog->id }}">{{ $prog->code }} - {{ $prog->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="tc-form-group">
-                            <label class="tc-label">Intake Term <span class="required">*</span></label>
-                            <select name="semester_id" class="tc-select" required>
-                                @foreach($semesters as $sem)
-                                    <option value="{{ $sem->id }}">{{ $sem->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="tc-grid tc-grid-3">
-                        <div class="tc-form-group">
-                            <label class="tc-label">SSC GPA <span class="required">*</span></label>
-                            <input type="number" step="0.01" min="0" max="5.00" name="ssc_gpa" class="tc-input" placeholder="5.00" required>
-                        </div>
-                        <div class="tc-form-group">
-                            <label class="tc-label">HSC GPA <span class="required">*</span></label>
-                            <input type="number" step="0.01" min="0" max="5.00" name="hsc_gpa" class="tc-input" placeholder="5.00" required>
-                        </div>
-                        <div class="tc-form-group">
-                            <label class="tc-label">Admission Score</label>
-                            <input type="number" step="0.5" min="0" max="100" name="test_score" class="tc-input" placeholder="85.5">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="tc-modal-footer" style="display: flex; justify-content: flex-end; gap: 0.75rem; padding: 1rem 1.5rem;">
-                    <button type="button" @click="openCandidateModal = false" class="tc-btn tc-btn-outline">Cancel</button>
-                    <button type="submit" class="tc-btn tc-btn-primary">Register Candidate</button>
-                </div>
-            </form>
         </div>
     </div>
 </div>

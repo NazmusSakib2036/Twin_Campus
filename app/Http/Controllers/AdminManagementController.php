@@ -387,6 +387,10 @@ class AdminManagementController extends Controller
             return back()->with('info', "Admission {$admission->application_number} is already approved.");
         }
 
+        if (User::withTrashed()->where('email', $admission->email)->exists()) {
+            return back()->with('error', "Cannot approve admission: a user account with email '{$admission->email}' already exists (active or in Recycle Bin).");
+        }
+
         $user = DB::transaction(function () use ($admission) {
             $admission->load(['program.department', 'semester']);
 
