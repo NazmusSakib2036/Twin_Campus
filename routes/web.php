@@ -113,6 +113,7 @@ Route::middleware(['auth', 'active.account'])->group(function () {
         Route::get('/admissions', [AdminManagementController::class, 'admissions'])->name('admissions.index');
         Route::get('/admissions/create', [AdminManagementController::class, 'createAdmission'])->name('admissions.create');
         Route::post('/admissions', [AdminManagementController::class, 'storeAdmission'])->name('admissions.store');
+        Route::patch('/admissions/{admission}/email', [AdminManagementController::class, 'updateAdmissionEmail'])->name('admissions.update-email');
         Route::post('/admissions/{admission}/approve', [AdminManagementController::class, 'approveAdmission'])->name('admissions.approve');
         Route::delete('/admissions/{admission}', [AdminManagementController::class, 'destroyAdmission'])->name('admissions.destroy');
 

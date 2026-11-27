@@ -5,6 +5,12 @@
 @section('content')
 <div style="display: flex; flex-direction: column; gap: 1.5rem;" x-data="{ 
     activeAccessModal: null,
+    openEditEmailModal: false,
+    editEmailData: { id: 0, appNo: '', name: '', email: '' },
+    openEmailEditor(id, appNo, name, email) {
+        this.editEmailData = { id, appNo, name, email };
+        this.openEditEmailModal = true;
+    },
     copyStatus: false,
     copyCredentials(email, password, sysId, name) {
         const text = `Twin Campus University - Student Account Access\n--------------------------------------------\nStudent Name: ${name}\nSystem ID: ${sysId}\nLogin Email: ${email}\nPassword: ${password}\nPortal URL: {{ url('/login') }}\n\nPlease log in to access your digital campus portal and complete your official institutional profile.`;
@@ -85,6 +91,35 @@
             </div>
         </div>
     </div>
+
+    <!-- Account Conflict Helper Banner (Shows exact active user or Recycle Bin state + 1-click actions) -->
+    @if(session('admission_conflict'))
+        @php $cf = session('admission_conflict'); @endphp
+        <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 12px; padding: 1rem 1.25rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.85rem;">
+            <div style="font-size: 0.825rem; color: var(--text-main);">
+                <strong>Existing Account Found:</strong>
+                {{ $cf['user_name'] }} (<code>{{ $cf['system_id'] }}</code> &bull; {{ ucfirst($cf['account_type']) }})
+                uses <strong>{{ $cf['email'] }}</strong>
+                &mdash; Status: <span class="tc-badge {{ $cf['is_trashed'] ? 'tc-badge-danger' : 'tc-badge-success' }}">{{ $cf['is_trashed'] ? 'In Recycle Bin' : 'Active in User Accounts' }}</span>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button type="button"
+                        @click="openEmailEditor({{ $cf['admission_id'] }}, '{{ $cf['application_number'] }}', '{{ addslashes($cf['applicant_name']) }}', '{{ $cf['email'] }}')"
+                        class="tc-btn tc-btn-primary tc-btn-sm">
+                    Change Email for {{ $cf['application_number'] }}
+                </button>
+                @if($cf['is_trashed'])
+                    <a href="{{ route('admin.recycle-bin.index', ['category' => 'users']) }}" class="tc-btn tc-btn-outline tc-btn-sm" style="text-decoration: none;">
+                        Open Recycle Bin
+                    </a>
+                @else
+                    <a href="{{ route('admin.users.show', $cf['user_id']) }}" class="tc-btn tc-btn-outline tc-btn-sm" style="text-decoration: none;">
+                        View Existing User Account
+                    </a>
+                @endif
+            </div>
+        </div>
+    @endif
 
     <!-- Immediate Flash Banner for Newly Approved Student -->
     @if(session('new_student_access'))
@@ -202,6 +237,14 @@
                                 <td style="text-align: right;">
                                     <div style="display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap;">
                                         @if($adm->status === 'applied')
+                                            <button type="button"
+                                                    @click="openEmailEditor({{ $adm->id }}, '{{ $adm->application_number }}', '{{ addslashes($adm->applicant_name) }}', '{{ $adm->email }}')"
+                                                    class="tc-btn tc-btn-outline tc-btn-sm"
+                                                    style="padding: 0.35rem 0.6rem; gap: 0.3rem;"
+                                                    title="Edit Applicant Email">
+                                                <i data-lucide="mail" style="width: 13px; height: 13px;"></i>
+                                                <span>Edit Email</span>
+                                            </button>
                                             <form action="{{ route('admin.admissions.approve', $adm) }}" method="POST" onsubmit="return confirm('Approve admission for {{ addslashes($adm->applicant_name) }}? This will automatically create their Student user account, Student Profile, and Tuition Waiver.');">
                                                 @csrf
                                                 <button type="submit" class="tc-btn tc-btn-primary tc-btn-sm" style="gap: 0.35rem;">
@@ -339,6 +382,38 @@
                     Close
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- Edit Applicant Email Modal (Resolve Duplicate Email Conflicts) -->
+    <div x-show="openEditEmailModal" class="tc-modal-backdrop" style="display: none;" x-cloak>
+        <div class="tc-modal" @click.outside="openEditEmailModal = false" style="max-width: 460px;">
+            <div class="tc-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
+                    <i data-lucide="mail" style="width: 17px; height: 17px; color: var(--primary);"></i>
+                    Update Applicant Email
+                </h3>
+                <button type="button" @click="openEditEmailModal = false" style="background: none; border: none; color: var(--text-muted); cursor: pointer;">
+                    <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+                </button>
+            </div>
+            <form :action="'{{ url('admin/admissions') }}/' + editEmailData.id + '/email'" method="POST">
+                @csrf
+                @method('PATCH')
+                <div class="tc-modal-body" style="padding: 1.35rem;">
+                    <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1rem;">
+                        Updating email for <strong x-text="editEmailData.name"></strong> (<code x-text="editEmailData.appNo"></code>). Use an email address not already linked to another user account.
+                    </p>
+                    <div class="tc-form-group" style="margin-bottom: 0;">
+                        <label class="tc-label">New Student Login Email <span class="required">*</span></label>
+                        <input type="email" name="email" x-model="editEmailData.email" class="tc-input" required placeholder="student.unique@example.com">
+                    </div>
+                </div>
+                <div class="tc-modal-footer" style="display: flex; justify-content: flex-end; gap: 0.65rem; padding: 1rem 1.35rem;">
+                    <button type="button" @click="openEditEmailModal = false" class="tc-btn tc-btn-outline tc-btn-sm">Cancel</button>
+                    <button type="submit" class="tc-btn tc-btn-primary tc-btn-sm">Save Email</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

@@ -307,7 +307,21 @@ class AdminManagementController extends Controller
     {
         $data = $request->validate([
             'applicant_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:150'],
+            'email' => [
+                'required',
+                'email',
+                'max:150',
+                function ($attribute, $value, $fail) {
+                    $existing = User::withTrashed()->where('email', $value)->first();
+                    if ($existing) {
+                        if ($existing->trashed()) {
+                            $fail("Email '{$value}' belongs to a deleted user in the Recycle Bin ({$existing->name}). Restore or permanently delete it from Recycle Bin first, or use a different email.");
+                        } else {
+                            $fail("An active " . ucfirst($existing->account_type) . " account ({$existing->name}, {$existing->system_id}) already uses email '{$value}'. Please use a unique email address.");
+                        }
+                    }
+                },
+            ],
             'phone' => ['required', 'string', 'max:30'],
             'program_id' => ['required', 'exists:programs,id'],
             'semester_id' => ['required', 'exists:semesters,id'],
@@ -381,14 +395,61 @@ class AdminManagementController extends Controller
             ->with('success', "Admission candidate registered (App No: {$appNumber}, {$batch}, " . ucfirst($sessionTerm) . " Session, Waiver: {$finalWaiver}%).");
     }
 
+    public function updateAdmissionEmail(Request $request, Admission $admission)
+    {
+        if ($admission->status === 'approved') {
+            return back()->with('error', 'Cannot modify email of an already approved admission.');
+        }
+
+        $data = $request->validate([
+            'email' => [
+                'required',
+                'email',
+                'max:150',
+                function ($attribute, $value, $fail) {
+                    $existing = User::withTrashed()->where('email', $value)->first();
+                    if ($existing) {
+                        if ($existing->trashed()) {
+                            $fail("Email '{$value}' is used by a deleted account in the Recycle Bin ({$existing->name}).");
+                        } else {
+                            $fail("Email '{$value}' is already used by active account {$existing->name} ({$existing->system_id}).");
+                        }
+                    }
+                },
+            ],
+        ]);
+
+        $admission->update(['email' => $data['email']]);
+
+        return back()->with('success', "Updated email for {$admission->application_number} ({$admission->applicant_name}) to {$data['email']}. You can now click Approve & Enroll.");
+    }
+
     public function approveAdmission(Admission $admission)
     {
         if ($admission->status === 'approved' && $admission->enrolled_user_id) {
             return back()->with('info', "Admission {$admission->application_number} is already approved.");
         }
 
-        if (User::withTrashed()->where('email', $admission->email)->exists()) {
-            return back()->with('error', "Cannot approve admission: a user account with email '{$admission->email}' already exists (active or in Recycle Bin).");
+        $existingUser = User::withTrashed()->where('email', $admission->email)->first();
+        if ($existingUser) {
+            $isTrashed = $existingUser->trashed();
+            $msg = $isTrashed
+                ? "Cannot approve admission: a deleted account for '{$existingUser->name}' ({$existingUser->email}) is currently in the Recycle Bin. Restore or permanently delete it there first, or edit this applicant's email."
+                : "Cannot approve admission: an active " . ucfirst($existingUser->account_type) . " account ({$existingUser->name}, {$existingUser->system_id}) already uses email '{$admission->email}' in User Accounts. Either change this applicant's email or manage the existing account.";
+
+            return back()
+                ->with('error', $msg)
+                ->with('admission_conflict', [
+                    'admission_id' => $admission->id,
+                    'application_number' => $admission->application_number,
+                    'applicant_name' => $admission->applicant_name,
+                    'email' => $admission->email,
+                    'is_trashed' => $isTrashed,
+                    'user_id' => $existingUser->id,
+                    'user_name' => $existingUser->name,
+                    'system_id' => $existingUser->system_id,
+                    'account_type' => $existingUser->account_type,
+                ]);
         }
 
         $user = DB::transaction(function () use ($admission) {

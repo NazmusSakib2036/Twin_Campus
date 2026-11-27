@@ -198,4 +198,61 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
         $this->assertEquals(60.00, (float) $waiver->discount_percentage);
         $this->assertEquals('approved', $waiver->status);
     }
+
+    public function test_duplicate_email_conflict_distinguishes_active_vs_recycle_bin_and_email_can_be_updated(): void
+    {
+        $prog = Program::where('code', 'BSCSE')->firstOrFail();
+        $sem = Semester::where('is_current', true)->firstOrFail();
+
+        $existingActive = User::create([
+            'system_id' => 'USR-2027-DUP1',
+            'name' => 'Existing Active Student',
+            'email' => 'duplicate.student@example.com',
+            'password' => Hash::make('password'),
+            'account_type' => 'student',
+            'status' => 'active',
+        ]);
+
+        // Creating new admission with existing user email fails upfront cleanly
+        $this->actingAs($this->adminUser)->post(route('admin.admissions.store'), [
+            'applicant_name' => 'Dup Candidate',
+            'email' => 'duplicate.student@example.com',
+            'phone' => '+8801700000001',
+            'program_id' => $prog->id,
+            'semester_id' => $sem->id,
+            'ssc_gpa' => 4.50,
+            'hsc_gpa' => 4.60,
+        ])->assertSessionHasErrors('email');
+
+        // Simulate legacy pending admission already having conflicting active user email
+        $legacyAdm = Admission::create([
+            'application_number' => 'ADM-2026-0099',
+            'applicant_name' => 'Legacy Candidate',
+            'email' => 'duplicate.student@example.com',
+            'phone' => '+8801700000002',
+            'program_id' => $prog->id,
+            'semester_id' => $sem->id,
+            'ssc_gpa' => 4.80,
+            'hsc_gpa' => 4.90,
+            'waiver_percentage' => 30.00,
+            'status' => 'applied',
+        ]);
+
+        $approveConflict = $this->actingAs($this->adminUser)->post(route('admin.admissions.approve', $legacyAdm));
+        $approveConflict->assertRedirect();
+        $approveConflict->assertSessionHas('error');
+        $approveConflict->assertSessionHas('admission_conflict', fn ($c) => $c['is_trashed'] === false && $c['user_id'] === $existingActive->id);
+
+        // Update email on pending admission and approve cleanly
+        $this->actingAs($this->adminUser)->patch(route('admin.admissions.update-email', $legacyAdm), [
+            'email' => 'legacy.unique@example.com',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $this->actingAs($this->adminUser)->post(route('admin.admissions.approve', $legacyAdm))
+            ->assertRedirect()
+            ->assertSessionHas('new_student_access');
+
+        $this->assertEquals('approved', $legacyAdm->fresh()->status);
+        $this->assertNotNull(User::where('email', 'legacy.unique@example.com')->first());
+    }
 }
