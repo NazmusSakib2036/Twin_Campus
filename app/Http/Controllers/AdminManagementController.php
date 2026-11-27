@@ -18,7 +18,6 @@ use App\Models\Room;
 use App\Models\RoomBooking;
 use App\Models\Semester;
 use App\Models\StudentInvoice;
-use App\Models\SupportTicket;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\AcademicIntelligenceService;
@@ -116,7 +115,6 @@ class AdminManagementController extends Controller
             'profileDocuments',
             'profileSubmissions.reviewer',
             'profileAuditLogs.actor',
-            'supportTickets',
             'taughtSections.course',
         ]);
 

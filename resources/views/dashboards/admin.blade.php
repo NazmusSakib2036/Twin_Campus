@@ -21,10 +21,6 @@
                     <i data-lucide="shield-check" style="width: 18px; height: 18px;"></i>
                     Profile Approvals ({{ $stats['pending_profile_approvals'] }})
                 </a>
-                <a href="{{ route('digital-twin.index') }}" class="tc-btn tc-btn-outline" style="border-color: rgba(255,255,255,0.3); color: white;">
-                    <i data-lucide="map" style="width: 18px; height: 18px;"></i>
-                    2D Digital Twin
-                </a>
             </div>
         </div>
     </div>
@@ -152,7 +148,7 @@
             </div>
         </div>
 
-        <!-- Campus Facilities & Live Twin Overview -->
+        <!-- Campus Infrastructure & Financial Overview -->
         <div class="tc-card">
             <div class="tc-card-header">
                 <h2 class="tc-card-title">
@@ -172,20 +168,8 @@
                     </div>
                 </div>
 
-                <!-- Digital Twin Map Banner -->
-                <div style="background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.25rem; text-align: center;">
-                    <i data-lucide="map-pin" style="width: 32px; height: 32px; color: var(--primary); margin: 0 auto 0.5rem;"></i>
-                    <div style="font-weight: 700; font-size: 0.95rem;">Interactive 2D Campus Map</div>
-                    <p style="font-size: 0.75rem; color: var(--text-muted); margin: 0.25rem 0 0.85rem;">
-                        Inspect architectural layout, room availability & schedules in real time.
-                    </p>
-                    <a href="{{ route('digital-twin.index') }}" class="tc-btn tc-btn-primary tc-btn-sm" style="width: 100%; justify-content: center;">
-                        Launch Digital Twin &rarr;
-                    </a>
-                </div>
-
                 <!-- Financial Status -->
-                <div style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-subtle);">
+                <div style="margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border-subtle);">
                     <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem;">
                         Financial Reconciliation
                     </div>

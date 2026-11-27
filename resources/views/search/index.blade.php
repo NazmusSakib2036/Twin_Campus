@@ -14,7 +14,7 @@
             Campus Intelligence Search
         </h1>
         <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
-            Search across enrolled students, faculty profiles, official ID records, course catalogs, and digital twin rooms.
+            Search across enrolled students, faculty profiles, official ID records, course catalogs, and campus rooms.
         </p>
     </div>
 
@@ -111,10 +111,10 @@
                 </div>
             </div>
 
-            <!-- Digital Twin Facility Rooms -->
+            <!-- Campus Facility Rooms -->
             <div class="tc-card">
                 <div class="tc-card-header">
-                    <h2 class="tc-card-title"><i data-lucide="map-pin" style="width: 18px; height: 18px; color: var(--primary);"></i> Digital Twin Campus Rooms</h2>
+                    <h2 class="tc-card-title"><i data-lucide="map-pin" style="width: 18px; height: 18px; color: var(--primary);"></i> Campus Rooms & Facilities</h2>
                     <span class="tc-badge tc-badge-neutral">{{ count($results['rooms'] ?? []) }} found</span>
                 </div>
                 <div class="tc-card-body" style="display: flex; flex-direction: column; gap: 0.75rem;">

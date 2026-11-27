@@ -20,12 +20,6 @@
                 Manage university buildings, room scheduling conflicts, and maintenance work orders.
             </p>
         </div>
-        <div class="flex items-center gap-3">
-            <a href="{{ route('digital-twin.index') }}" class="btn btn-primary flex items-center gap-2 shadow-sm">
-                <i data-lucide="box" class="w-4 h-4"></i>
-                <span>Open 2D Digital Twin Visualizer</span>
-            </a>
-        </div>
     </div>
 
     <!-- Buildings Summary Cards -->
@@ -42,9 +36,7 @@
                 </div>
                 <div class="mt-4 pt-3 border-t flex items-center justify-between text-xs" style="border-color: var(--border-color);">
                     <span class="text-muted">Total Seating: {{ $b->rooms->sum('capacity') }} pax</span>
-                    <a href="{{ route('digital-twin.building', $b) }}" class="text-blue-500 font-semibold hover:underline">
-                        Inspect Floors &rarr;
-                    </a>
+                    <span class="text-muted font-semibold">{{ $b->floors->count() }} Levels</span>
                 </div>
             </div>
         @endforeach

@@ -59,7 +59,7 @@ class GlobalSearchController extends Controller
             ->take(6)
             ->get();
 
-        // Search Rooms in Digital Twin
+        // Search Campus Rooms
         $results['rooms'] = Room::where('status', '!=', 'closed')
             ->where(function ($q) use ($query) {
                 $q->where('room_number', 'like', "%{$query}%")

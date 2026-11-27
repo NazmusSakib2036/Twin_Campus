@@ -127,8 +127,6 @@ class RouteSmokeTest extends TestCase
             '/examinations',
             '/finance',
             '/transcript',
-            '/digital-twin',
-            '/support',
             '/notices',
         ];
 
@@ -147,12 +145,30 @@ class RouteSmokeTest extends TestCase
             '/dashboard',
             '/routine',
             '/attendance',
-            '/digital-twin',
         ];
 
         foreach ($routes as $route) {
             $response = $this->actingAs($this->faculty)->get($route);
             $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * Test removed sections are no longer accessible or rendered in navigation/dashboards.
+     */
+    public function test_removed_digital_twin_and_tickets_sections_are_absent(): void
+    {
+        $this->actingAs($this->admin)->get('/digital-twin')->assertStatus(404);
+        $this->actingAs($this->student)->get('/digital-twin')->assertStatus(404);
+        $this->actingAs($this->student)->get('/support')->assertStatus(404);
+        $this->actingAs($this->admin)->get('/support')->assertStatus(404);
+
+        foreach ([$this->admin, $this->student, $this->faculty] as $actor) {
+            $dash = $this->actingAs($actor)->get('/dashboard');
+            $dash->assertStatus(200);
+            $dash->assertDontSee('Digital Twin Campus');
+            $dash->assertDontSee('Tickets & Grievances');
+            $dash->assertDontSee('2D Digital Twin');
         }
     }
 

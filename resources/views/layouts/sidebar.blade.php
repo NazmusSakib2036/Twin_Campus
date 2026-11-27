@@ -20,12 +20,6 @@
             <span class="tc-sidebar-text">Dashboard</span>
         </a>
 
-        <a href="{{ route('digital-twin.index') }}" class="tc-nav-link {{ request()->routeIs('digital-twin.*') ? 'active' : '' }}">
-            <i data-lucide="map" class="tc-nav-icon"></i>
-            <span class="tc-sidebar-text">Digital Twin Campus</span>
-            <span class="tc-sidebar-badge tc-badge tc-badge-info">2D Live</span>
-        </a>
-
         <!-- Identity & Profile -->
         <div class="tc-nav-section-title">Digital Identity</div>
         <a href="{{ route('profile.index') }}" class="tc-nav-link {{ request()->routeIs('profile.*') ? 'active' : '' }}">
@@ -142,11 +136,6 @@
         @endif
 
         <div class="tc-nav-section-title">Support & Services</div>
-        <a href="{{ route('support.index') }}" class="tc-nav-link {{ request()->routeIs('support.*') ? 'active' : '' }}">
-            <i data-lucide="life-buoy" class="tc-nav-icon"></i>
-            <span class="tc-sidebar-text">Tickets & Grievances</span>
-        </a>
-
         <a href="{{ route('notices.index') }}" class="tc-nav-link {{ request()->routeIs('notices.*') ? 'active' : '' }}">
             <i data-lucide="bell" class="tc-nav-icon"></i>
             <span class="tc-sidebar-text">University Notices</span>

@@ -7,7 +7,6 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DigitalIdCardController;
-use App\Http\Controllers\DigitalTwinController;
 use App\Http\Controllers\FaceAuthController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\GlobalSearchController;
@@ -65,12 +64,6 @@ Route::middleware(['auth', 'active.account'])->group(function () {
     Route::post('/face-auth/verify-test', [FaceAuthController::class, 'verifyTest'])->name('face-auth.verify-test');
     Route::post('/face-auth/remove', [FaceAuthController::class, 'remove'])->name('face-auth.remove');
 
-    // Digital Twin 2D Campus
-    Route::get('/digital-twin', [DigitalTwinController::class, 'index'])->name('digital-twin.index');
-    Route::get('/campus/building/{building}', [DigitalTwinController::class, 'building'])->name('digital-twin.building');
-    Route::post('/campus/room/{room}/book', [DigitalTwinController::class, 'bookRoom'])->name('digital-twin.book-room');
-    Route::post('/campus/building/{building}/maintenance', [DigitalTwinController::class, 'submitMaintenance'])->name('digital-twin.maintenance');
-
     // Academic Operations
     Route::get('/routine', [AcademicOperationsController::class, 'routine'])->name('routine.index');
     Route::get('/attendance', [AcademicOperationsController::class, 'attendance'])->name('attendance.index');
@@ -88,12 +81,9 @@ Route::middleware(['auth', 'active.account'])->group(function () {
     Route::post('/finance/invoice/{invoice}/pay', [FinanceController::class, 'processPayment'])->name('finance.pay');
     Route::get('/finance/payment/{payment}/receipt', [FinanceController::class, 'receipt'])->name('finance.receipt');
 
-    // Notices, Support & Notifications
+    // Notices & Notifications
     Route::get('/notices', [CommunicationController::class, 'notices'])->name('notices.index');
     Route::get('/notices/{notice}', [CommunicationController::class, 'showNotice'])->name('notices.show');
-    Route::get('/support', [CommunicationController::class, 'support'])->name('support.index');
-    Route::post('/support/ticket', [CommunicationController::class, 'storeTicket'])->name('support.ticket');
-    Route::post('/support/grievance', [CommunicationController::class, 'storeGrievance'])->name('support.grievance');
     Route::post('/notifications/read-all', [CommunicationController::class, 'markAllNotificationsRead'])->name('notifications.read-all');
 
     // Administrative Governance Modules (Protected by Role/Permission)

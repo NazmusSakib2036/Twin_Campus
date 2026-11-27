@@ -96,8 +96,10 @@
                         'facilities' => 'Facilities (' . $counts['facilities'] . ')',
                         'communication' => 'Notices (' . $counts['communication'] . ')',
                         'finance' => 'Finance (' . $counts['finance'] . ')',
-                        'support' => 'Tickets (' . $counts['support'] . ')',
                     ];
+                    if ($counts['support'] > 0) {
+                        $cats['support'] = 'Tickets (' . $counts['support'] . ')';
+                    }
                 @endphp
                 @foreach($cats as $key => $label)
                     <a href="{{ route('admin.recycle-bin.index', ['category' => $key, 'search' => $search]) }}"

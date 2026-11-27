@@ -21,10 +21,6 @@
                     <i data-lucide="qr-code" style="width: 18px; height: 18px;"></i>
                     Attendance Portal
                 </a>
-                <a href="{{ route('digital-twin.index') }}" class="tc-btn tc-btn-outline" style="border-color: rgba(255,255,255,0.3); color: white;">
-                    <i data-lucide="map" style="width: 18px; height: 18px;"></i>
-                    Campus Map
-                </a>
             </div>
         </div>
     </div>
