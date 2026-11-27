@@ -30,12 +30,62 @@
 <style>
     .adm-layout-grid {
         display: grid;
-        grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+        grid-template-columns: minmax(0, 1.85fr) minmax(290px, 1fr);
         gap: 1.5rem;
         align-items: start;
     }
-    @media (max-width: 1080px) {
+    .adm-layout-grid > * {
+        min-width: 0;
+    }
+    .adm-row-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+    }
+    .adm-row-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+    }
+    .adm-row-4 {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.85rem;
+    }
+    .adm-subrow-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.85rem;
+    }
+    .adm-subcard {
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 1.05rem;
+        background: var(--bg-card);
+        min-width: 0;
+    }
+    .adm-section-card .tc-form-group {
+        margin-bottom: 0;
+        min-width: 0;
+    }
+    @media (max-width: 1120px) {
         .adm-layout-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+    @media (max-width: 820px) {
+        .adm-row-3,
+        .adm-row-4 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .adm-row-2 {
+            grid-template-columns: 1fr;
+        }
+    }
+    @media (max-width: 540px) {
+        .adm-row-3,
+        .adm-row-4,
+        .adm-subrow-2 {
             grid-template-columns: 1fr;
         }
     }
@@ -182,7 +232,7 @@
                             <input type="text" name="applicant_name" value="{{ old('applicant_name') }}" class="tc-input" placeholder="e.g. Md. Farhan Ahmed (as per SSC/HSC certificate)" required>
                         </div>
 
-                        <div class="tc-grid tc-grid-2">
+                        <div class="adm-row-2">
                             <div class="tc-form-group">
                                 <label class="tc-label">Official Login Email Address <span class="required">*</span></label>
                                 <input type="email" name="email" value="{{ old('email') }}" class="tc-input" placeholder="student.name@example.com" required>
@@ -220,7 +270,7 @@
                             </div>
                         </div>
 
-                        <div class="tc-grid tc-grid-2">
+                        <div class="adm-row-2">
                             <div class="tc-form-group">
                                 <label class="tc-label">Degree Program <span class="required">*</span></label>
                                 <select name="program_id" x-model="selectedProgramId" @change="selectProgram(selectedProgramId)" class="tc-select" required>
@@ -243,7 +293,7 @@
                             </div>
                         </div>
 
-                        <div class="tc-grid tc-grid-3">
+                        <div class="adm-row-3">
                             <div class="tc-form-group">
                                 <label class="tc-label">Admission Session (Auto)</label>
                                 <select name="admission_session" x-model="admissionSession" @change="syncSemesterFromSession()" class="tc-select">
@@ -270,7 +320,7 @@
                             </div>
                         </div>
 
-                        <div class="tc-grid tc-grid-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.85rem;">
+                        <div class="adm-row-4">
                             <div class="tc-form-group">
                                 <label class="tc-label">Intake Category</label>
                                 <select name="student_category" x-model="studentCategory" class="tc-select">
@@ -367,11 +417,11 @@
                         </div>
 
                         <!-- Optional Academic Transcript Particulars -->
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; padding-top: 0.35rem;">
+                        <div class="adm-row-2" style="padding-top: 0.35rem;">
                             <!-- SSC Particulars -->
-                            <div style="border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0.9rem;">
-                                <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 0.65rem; text-transform: uppercase;">SSC / O-Level Details (Optional)</div>
-                                <div class="tc-grid tc-grid-2">
+                            <div class="adm-subcard">
+                                <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 0.75rem; text-transform: uppercase;">SSC / O-Level Details (Optional)</div>
+                                <div class="adm-subrow-2">
                                     <div class="tc-form-group">
                                         <label class="tc-label">Education Board</label>
                                         <select name="ssc_board" class="tc-select">
@@ -402,9 +452,9 @@
                             </div>
 
                             <!-- HSC / Diploma Particulars -->
-                            <div style="border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0.9rem;">
-                                <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 0.65rem; text-transform: uppercase;">HSC / Diploma Details (Optional)</div>
-                                <div class="tc-grid tc-grid-2">
+                            <div class="adm-subcard">
+                                <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 0.75rem; text-transform: uppercase;">HSC / Diploma Details (Optional)</div>
+                                <div class="adm-subrow-2">
                                     <div class="tc-form-group">
                                         <label class="tc-label">Education Board</label>
                                         <select name="hsc_board" class="tc-select">
@@ -484,8 +534,8 @@
                             </div>
                         </div>
 
-                        <div style="border-top: 1px dashed var(--border-subtle); padding-top: 1rem;">
-                            <div class="tc-grid tc-grid-2">
+                        <div style="border-top: 1px dashed var(--border-subtle); padding-top: 1rem; display: flex; flex-direction: column; gap: 1rem;">
+                            <div class="adm-row-2">
                                 <div class="tc-form-group">
                                     <label class="tc-label">Father's Full Name</label>
                                     <input type="text" name="father_name" value="{{ old('father_name') }}" class="tc-input" placeholder="Father's legal name">
@@ -496,7 +546,7 @@
                                 </div>
                             </div>
 
-                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.85rem;">
+                            <div class="adm-row-4">
                                 <div class="tc-form-group">
                                     <label class="tc-label">Emergency Guardian Name</label>
                                     <input type="text" name="guardian_name" value="{{ old('guardian_name') }}" class="tc-input" placeholder="Local / parent guardian">
@@ -528,7 +578,7 @@
                         <span class="adm-badge-opt">Optional Details</span>
                     </div>
                     <div class="adm-section-body">
-                        <div class="tc-grid tc-grid-2">
+                        <div class="adm-row-2">
                             <div class="tc-form-group">
                                 <label class="tc-label">Present Address</label>
                                 <textarea name="present_address" x-model="presentAddress" @input="if(sameAsPresent) permanentAddress = presentAddress" rows="2" class="tc-textarea" placeholder="House, Road, Area, Thana, District"></textarea>

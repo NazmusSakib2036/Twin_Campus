@@ -645,6 +645,9 @@ a:hover {
 
 .tc-input, .tc-select, .tc-textarea {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 0.65rem 0.95rem;
   background: var(--bg-input);
   border: 1px solid var(--border-strong);
@@ -1262,11 +1265,14 @@ a:hover {
 /* Responsive Grid helpers */
 .tc-grid {
   display: grid;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
-.tc-grid-4 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.tc-grid-3 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
-.tc-grid-2 { grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); }
+.tc-grid > * {
+  min-width: 0;
+}
+.tc-grid-4 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.tc-grid-3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.tc-grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
 
 /* ==========================================================================
    TWIN CAMPUS - Enterprise Components, Utilities & Responsive Engine
