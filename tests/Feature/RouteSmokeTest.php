@@ -98,6 +98,7 @@ class RouteSmokeTest extends TestCase
             '/admin/profile-approvals',
             '/admin/users',
             '/admin/admissions',
+            '/admin/admissions/create',
             '/admin/academics',
             '/admin/facilities',
             '/admin/intelligence',

@@ -123,106 +123,7 @@
     }
 </style>
 
-<div style="display: flex; flex-direction: column; gap: 1.5rem;"
-     x-data="{
-        semesterMap: {{ json_encode($semesterMeta) }},
-        programMap: {{ json_encode($programMeta) }},
-        selectedProgramId: '{{ old('program_id', $programs->first()?->id) }}',
-        selectedSemesterId: '{{ old('semester_id', $defaultSemester?->id) }}',
-        admissionSession: '{{ old('admission_session', $defaultSession) }}',
-        batch: '{{ old('batch', $defaultBatch) }}',
-        shift: '{{ old('shift', 'day') }}',
-        studentCategory: '{{ old('student_category', 'regular') }}',
-        sscGpa: '{{ $initialSsc }}',
-        hscGpa: '{{ $initialHsc }}',
-        waiverPct: '{{ $initialWaiver }}',
-        isManualWaiver: {{ old('is_waiver_manual', false) ? 'true' : 'false' }},
-        sameAsPresent: false,
-        presentAddress: {{ json_encode(old('present_address', '')) }},
-        permanentAddress: {{ json_encode(old('permanent_address', '')) }},
-
-        get autoWaiver() {
-            const s = parseFloat(this.sscGpa);
-            const h = parseFloat(this.hscGpa);
-            if (isNaN(s) || isNaN(h) || s < 0 || h < 0) return 0;
-            const minGpa = Math.min(s, h);
-            if (s >= 5.00 && h >= 5.00) return 50;
-            if (minGpa >= 4.80) return 30;
-            if (minGpa >= 4.50) return 20;
-            if (minGpa >= 4.00) return 10;
-            if (minGpa >= 3.50) return 5;
-            return 0;
-        },
-
-        get activeTierKey() {
-            const s = parseFloat(this.sscGpa);
-            const h = parseFloat(this.hscGpa);
-            if (isNaN(s) || isNaN(h)) return 'none';
-            const minGpa = Math.min(s, h);
-            if (s >= 5.00 && h >= 5.00) return '50';
-            if (minGpa >= 4.80) return '30';
-            if (minGpa >= 4.50) return '20';
-            if (minGpa >= 4.00) return '10';
-            if (minGpa >= 3.50) return '5';
-            return '0';
-        },
-
-        onGpaChanged() {
-            if (!this.isManualWaiver) {
-                this.waiverPct = this.autoWaiver;
-            }
-        },
-
-        onManualWaiverInput() {
-            const current = parseFloat(this.waiverPct);
-            this.isManualWaiver = isNaN(current) || Math.abs(current - this.autoWaiver) > 0.01;
-        },
-
-        resetWaiverToAuto() {
-            this.isManualWaiver = false;
-            this.waiverPct = this.autoWaiver;
-        },
-
-        setCustomWaiver(val) {
-            this.waiverPct = val;
-            this.isManualWaiver = Math.abs(val - this.autoWaiver) > 0.01;
-        },
-
-        syncSessionFromSemester() {
-            const meta = this.semesterMap[this.selectedSemesterId];
-            if (meta && meta.term) {
-                this.admissionSession = meta.term;
-            }
-        },
-
-        syncSemesterFromSession() {
-            for (const [id, meta] of Object.entries(this.semesterMap)) {
-                if (meta.term === this.admissionSession) {
-                    this.selectedSemesterId = id;
-                    break;
-                }
-            }
-        },
-
-        selectProgram(id) {
-            this.selectedProgramId = String(id);
-            const p = this.programMap[id];
-            if (p && p.raw_code === 'ECSE') {
-                this.shift = 'evening';
-                if (this.studentCategory === 'regular') {
-                    this.studentCategory = 'diploma_transfer';
-                }
-            } else {
-                this.shift = 'day';
-            }
-        },
-
-        toggleSameAddress() {
-            if (this.sameAsPresent) {
-                this.permanentAddress = this.presentAddress;
-            }
-        }
-     }">
+<div style="display: flex; flex-direction: column; gap: 1.5rem;" x-data="admissionIntakeForm()">
 
     <!-- Breadcrumb & Header -->
     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
@@ -773,4 +674,108 @@
         </div>
     </form>
 </div>
+
+<script>
+    function admissionIntakeForm() {
+        return {
+            semesterMap: @json($semesterMeta),
+            programMap: @json($programMeta),
+            selectedProgramId: @json((string) old('program_id', $programs->first()?->id)),
+            selectedSemesterId: @json((string) old('semester_id', $defaultSemester?->id)),
+            admissionSession: @json((string) old('admission_session', $defaultSession)),
+            batch: @json((string) old('batch', $defaultBatch)),
+            shift: @json((string) old('shift', 'day')),
+            studentCategory: @json((string) old('student_category', 'regular')),
+            sscGpa: @json((string) $initialSsc),
+            hscGpa: @json((string) $initialHsc),
+            waiverPct: @json((string) $initialWaiver),
+            isManualWaiver: @json((bool) old('is_waiver_manual', false)),
+            sameAsPresent: false,
+            presentAddress: @json((string) old('present_address', '')),
+            permanentAddress: @json((string) old('permanent_address', '')),
+
+            get autoWaiver() {
+                const s = parseFloat(this.sscGpa);
+                const h = parseFloat(this.hscGpa);
+                if (isNaN(s) || isNaN(h) || s < 0 || h < 0) return 0;
+                const minGpa = Math.min(s, h);
+                if (s >= 5.00 && h >= 5.00) return 50;
+                if (minGpa >= 4.80) return 30;
+                if (minGpa >= 4.50) return 20;
+                if (minGpa >= 4.00) return 10;
+                if (minGpa >= 3.50) return 5;
+                return 0;
+            },
+
+            get activeTierKey() {
+                const s = parseFloat(this.sscGpa);
+                const h = parseFloat(this.hscGpa);
+                if (isNaN(s) || isNaN(h)) return 'none';
+                const minGpa = Math.min(s, h);
+                if (s >= 5.00 && h >= 5.00) return '50';
+                if (minGpa >= 4.80) return '30';
+                if (minGpa >= 4.50) return '20';
+                if (minGpa >= 4.00) return '10';
+                if (minGpa >= 3.50) return '5';
+                return '0';
+            },
+
+            onGpaChanged() {
+                if (!this.isManualWaiver) {
+                    this.waiverPct = this.autoWaiver;
+                }
+            },
+
+            onManualWaiverInput() {
+                const current = parseFloat(this.waiverPct);
+                this.isManualWaiver = isNaN(current) || Math.abs(current - this.autoWaiver) > 0.01;
+            },
+
+            resetWaiverToAuto() {
+                this.isManualWaiver = false;
+                this.waiverPct = this.autoWaiver;
+            },
+
+            setCustomWaiver(val) {
+                this.waiverPct = val;
+                this.isManualWaiver = Math.abs(val - this.autoWaiver) > 0.01;
+            },
+
+            syncSessionFromSemester() {
+                const meta = this.semesterMap[this.selectedSemesterId];
+                if (meta && meta.term) {
+                    this.admissionSession = meta.term;
+                }
+            },
+
+            syncSemesterFromSession() {
+                for (const [id, meta] of Object.entries(this.semesterMap)) {
+                    if (meta.term === this.admissionSession) {
+                        this.selectedSemesterId = id;
+                        break;
+                    }
+                }
+            },
+
+            selectProgram(id) {
+                this.selectedProgramId = String(id);
+                const p = this.programMap[id];
+                if (p && p.raw_code === 'ECSE') {
+                    this.shift = 'evening';
+                    if (this.studentCategory === 'regular') {
+                        this.studentCategory = 'diploma_transfer';
+                    }
+                } else {
+                    this.shift = 'day';
+                }
+            },
+
+            toggleSameAddress() {
+                if (this.sameAsPresent) {
+                    this.permanentAddress = this.presentAddress;
+                }
+            }
+        };
+    }
+</script>
 @endsection
