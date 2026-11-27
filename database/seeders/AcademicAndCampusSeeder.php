@@ -122,6 +122,16 @@ class AcademicAndCampusSeeder extends Seeder
             ]
         );
 
+        $deptBtex = Department::updateOrCreate(
+            ['code' => 'BTEX'],
+            [
+                'faculty_id' => $fse->id,
+                'name' => 'Department of Textile Engineering',
+                'contact_email' => 'textile@twincampus.edu',
+                'contact_phone' => '+880-2-9887711-206',
+            ]
+        );
+
         // 4. Designations
         $designations = [
             ['title' => 'Professor', 'code' => 'PROF', 'rank_order' => 1, 'type' => 'faculty'],
@@ -171,14 +181,70 @@ class AcademicAndCampusSeeder extends Seeder
             ]
         );
 
+        $fall2027 = Semester::updateOrCreate(
+            ['name' => 'Fall 2027'],
+            [
+                'academic_session_id' => $session2027->id,
+                'term' => 'fall',
+                'start_date' => Carbon::parse('2027-09-20'),
+                'end_date' => Carbon::parse('2027-12-30'),
+                'is_current' => false,
+                'registration_open' => false,
+            ]
+        );
+
         // 6. Programs
         $progCse = Program::updateOrCreate(
             ['code' => 'BSCSE'],
             [
                 'department_id' => $deptCse->id,
-                'name' => 'Bachelor of Science in Computer Science & Engineering',
+                'name' => 'Bachelor of Science in Computer Science & Engineering (CSE)',
                 'degree_level' => 'undergraduate',
                 'total_credits' => 140.0,
+                'duration_semesters' => 8,
+            ]
+        );
+
+        $progEcse = Program::updateOrCreate(
+            ['code' => 'ECSE'],
+            [
+                'department_id' => $deptCse->id,
+                'name' => 'B.Sc. in Computer Science & Engineering (Evening / Diploma Holders)',
+                'degree_level' => 'undergraduate',
+                'total_credits' => 116.0,
+                'duration_semesters' => 6,
+            ]
+        );
+
+        $progEee = Program::updateOrCreate(
+            ['code' => 'EEE'],
+            [
+                'department_id' => $deptEee->id,
+                'name' => 'Bachelor of Science in Electrical & Electronic Engineering (EEE)',
+                'degree_level' => 'undergraduate',
+                'total_credits' => 142.0,
+                'duration_semesters' => 8,
+            ]
+        );
+
+        $progBtex = Program::updateOrCreate(
+            ['code' => 'BTEX'],
+            [
+                'department_id' => $deptBtex->id,
+                'name' => 'Bachelor of Science in Textile Engineering (BTEX)',
+                'degree_level' => 'undergraduate',
+                'total_credits' => 160.0,
+                'duration_semesters' => 8,
+            ]
+        );
+
+        $progEng = Program::updateOrCreate(
+            ['code' => 'ENG'],
+            [
+                'department_id' => $deptEng->id,
+                'name' => 'Bachelor of Arts (Hons) in English',
+                'degree_level' => 'undergraduate',
+                'total_credits' => 124.0,
                 'duration_semesters' => 8,
             ]
         );
@@ -187,9 +253,20 @@ class AcademicAndCampusSeeder extends Seeder
             ['code' => 'BBA'],
             [
                 'department_id' => $deptBba->id,
-                'name' => 'Bachelor of Business Administration',
+                'name' => 'Bachelor of Business Administration (BBA)',
                 'degree_level' => 'undergraduate',
                 'total_credits' => 126.0,
+                'duration_semesters' => 8,
+            ]
+        );
+
+        $progLlb = Program::updateOrCreate(
+            ['code' => 'LLB'],
+            [
+                'department_id' => $deptLaw->id,
+                'name' => 'Bachelor of Laws (LL.B. Hons)',
+                'degree_level' => 'undergraduate',
+                'total_credits' => 132.0,
                 'duration_semesters' => 8,
             ]
         );
@@ -261,7 +338,27 @@ class AcademicAndCampusSeeder extends Seeder
         );
         Scholarship::updateOrCreate(
             ['code' => 'MERIT-50'],
-            ['name' => 'Dean\'s Honor List Scholarship', 'waiver_percentage' => 50.00, 'description' => '50% tuition waiver for semester GPA >= 3.85']
+            ['name' => 'SSC & HSC Merit Waiver - 50% (GPA 5.00 in both)', 'waiver_percentage' => 50.00, 'description' => '50% tuition waiver for achieving GPA 5.00 in both SSC and HSC']
+        );
+        Scholarship::updateOrCreate(
+            ['code' => 'MERIT-30'],
+            ['name' => 'SSC & HSC Merit Waiver - 30% (GPA 4.80 - 4.99)', 'waiver_percentage' => 30.00, 'description' => '30% tuition waiver for achieving GPA 4.80 - 4.99 in both SSC and HSC']
+        );
+        Scholarship::updateOrCreate(
+            ['code' => 'MERIT-20'],
+            ['name' => 'SSC & HSC Merit Waiver - 20% (GPA 4.50 - 4.79)', 'waiver_percentage' => 20.00, 'description' => '20% tuition waiver for achieving GPA 4.50 - 4.79 in both SSC and HSC']
+        );
+        Scholarship::updateOrCreate(
+            ['code' => 'MERIT-10'],
+            ['name' => 'SSC & HSC Merit Waiver - 10% (GPA 4.00 - 4.49)', 'waiver_percentage' => 10.00, 'description' => '10% tuition waiver for achieving GPA 4.00 - 4.49 in both SSC and HSC']
+        );
+        Scholarship::updateOrCreate(
+            ['code' => 'MERIT-05'],
+            ['name' => 'SSC & HSC Merit Waiver - 5% (GPA 3.50 - 3.99)', 'waiver_percentage' => 5.00, 'description' => '5% tuition waiver for achieving GPA 3.50 - 3.99 in both SSC and HSC']
+        );
+        Scholarship::updateOrCreate(
+            ['code' => 'MERIT-CUSTOM'],
+            ['name' => 'Admission Merit / Special Approved Waiver', 'waiver_percentage' => 0.00, 'description' => 'Custom admission waiver approved by Admissions Committee']
         );
         Scholarship::updateOrCreate(
             ['code' => 'AID-25'],

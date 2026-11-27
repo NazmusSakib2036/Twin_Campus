@@ -85,14 +85,14 @@
                 </div>
             </a>
 
-            <a href="{{ route('admin.users.index', ['type' => 'guardian']) }}" class="tc-card tc-stat-card" style="text-decoration: none;">
+            <a href="{{ route('admin.users.index', ['type' => 'alumni']) }}" class="tc-card tc-stat-card" style="text-decoration: none;">
                 <div class="tc-stat-icon-wrapper" style="background: rgba(245, 158, 11, 0.12); color: #F59E0B;">
-                    <i data-lucide="users" style="width: 24px; height: 24px;"></i>
+                    <i data-lucide="award" style="width: 24px; height: 24px;"></i>
                 </div>
                 <div>
-                    <div class="tc-stat-label">Guardians &amp; Alumni</div>
-                    <div class="tc-stat-value">{{ $roleStats['guardian_alumni'] }}</div>
-                    <div class="tc-stat-sub">Parent &amp; graduate registry</div>
+                    <div class="tc-stat-label">Alumni Network</div>
+                    <div class="tc-stat-value">{{ $roleStats['alumni'] }}</div>
+                    <div class="tc-stat-sub">Verified graduate directory</div>
                 </div>
             </a>
         </div>
@@ -110,7 +110,6 @@
                         'faculty' => 'Faculty',
                         'staff' => 'Staff',
                         'admin' => 'Administrators',
-                        'guardian' => 'Guardians',
                         'alumni' => 'Alumni'
                     ];
                 @endphp
@@ -221,11 +220,6 @@
                                                 {{ $user->taughtSections->count() }} Active Section(s)
                                                 @if($user->facultyProfile?->room_number) &bull; Room {{ $user->facultyProfile->room_number }} @endif
                                             </span>
-                                        </div>
-                                    @elseif($user->account_type === 'guardian')
-                                        <div style="font-size: 0.75rem;">
-                                            <span style="color: var(--text-muted);">Ward:</span>
-                                            <strong>{{ $user->guardianProfile?->linkedStudent?->name ?? 'Unlinked' }}</strong>
                                         </div>
                                     @elseif($user->account_type === 'staff')
                                         <div style="font-size: 0.75rem;">
@@ -444,7 +438,6 @@
                                 <option value="faculty">Faculty Member</option>
                                 <option value="staff">Staff Personnel</option>
                                 <option value="admin">Administrator</option>
-                                <option value="guardian">Guardian</option>
                                 <option value="alumni">Alumni</option>
                             </select>
                         </div>

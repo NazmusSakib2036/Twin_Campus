@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Admission;
 use App\Models\Building;
+use App\Models\Campus;
 use App\Models\Course;
 use App\Models\Department;
 use App\Models\Faculty;
@@ -16,8 +17,11 @@ use App\Models\RecycleBinEntry;
 use App\Models\Role;
 use App\Models\Room;
 use App\Models\RoomBooking;
+use App\Models\Scholarship;
 use App\Models\Semester;
 use App\Models\StudentInvoice;
+use App\Models\StudentProfile;
+use App\Models\StudentWaiver;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\AcademicIntelligenceService;
@@ -60,7 +64,6 @@ class AdminManagementController extends Controller
             'facultyProfile.designation',
             'taughtSections.course',
             'staffProfile.designation',
-            'guardianProfile.linkedStudent',
         ])->latest();
 
         if ($accountType !== 'all') {
@@ -93,7 +96,7 @@ class AdminManagementController extends Controller
             'students' => User::where('account_type', 'student')->count(),
             'faculty' => User::where('account_type', 'faculty')->count(),
             'staff_admin' => User::whereIn('account_type', ['staff', 'admin'])->count(),
-            'guardian_alumni' => User::whereIn('account_type', ['guardian', 'alumni'])->count(),
+            'alumni' => User::where('account_type', 'alumni')->count(),
             'total_student_due' => (float) StudentInvoice::sum('due_amount'),
         ];
 
@@ -127,7 +130,6 @@ class AdminManagementController extends Controller
             'facultyProfile.department',
             'staffProfile.designation',
             'staffProfile.department',
-            'guardianProfile.linkedStudent',
             'alumniProfile',
             'officialIdentityRecord',
             'digitalIdCard',
@@ -197,7 +199,7 @@ class AdminManagementController extends Controller
             'email' => ['required', 'string', 'email', 'max:150', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:30'],
             'password' => ['required', 'string', 'min:8'],
-            'account_type' => ['required', 'string', 'in:student,faculty,staff,admin,guardian,alumni'],
+            'account_type' => ['required', 'string', 'in:student,faculty,staff,admin,alumni'],
             'role_id' => ['required', 'exists:roles,id'],
             'department_id' => ['nullable', 'exists:departments,id'],
         ]);
@@ -256,67 +258,238 @@ class AdminManagementController extends Controller
     // 2. ADMISSION MANAGEMENT
     public function admissions()
     {
-        $admissions = Admission::with(['program', 'semester', 'approver', 'enrolledUser'])->latest()->paginate(15);
-        $programs = Program::all();
-        $semesters = Semester::where('is_current', true)->get();
+        $admissions = Admission::with(['program', 'semester', 'campus', 'approver', 'enrolledUser'])->latest()->paginate(15);
+        $stats = [
+            'total' => Admission::count(),
+            'applied' => Admission::where('status', 'applied')->count(),
+            'approved' => Admission::where('status', 'approved')->count(),
+            'with_waiver' => Admission::where('waiver_percentage', '>', 0)->count(),
+        ];
 
-        return view('admin.admissions.index', compact('admissions', 'programs', 'semesters'));
+        return view('admin.admissions.index', compact('admissions', 'stats'));
+    }
+
+    public function createAdmission()
+    {
+        $preferredOrder = ['BSCSE' => 1, 'ECSE' => 2, 'EEE' => 3, 'BTEX' => 4, 'ENG' => 5, 'BBA' => 6, 'LLB' => 7];
+        $programs = Program::with('department.faculty')
+            ->where('status', 'active')
+            ->get()
+            ->sortBy(fn ($prog) => $preferredOrder[$prog->code] ?? 99)
+            ->values();
+
+        $semesters = Semester::with('academicSession')
+            ->orderByDesc('is_current')
+            ->orderBy('start_date')
+            ->get();
+
+        $campuses = Campus::where('status', 'active')
+            ->orderByDesc('is_main')
+            ->get();
+
+        $defaultSemester = $semesters->firstWhere('is_current', true) ?? $semesters->first();
+        $defaultSession = Admission::suggestIntakeSession($defaultSemester);
+        $defaultBatch = Admission::suggestNextBatch($defaultSemester);
+        $defaultCampus = $campuses->first();
+
+        return view('admin.admissions.create', compact(
+            'programs',
+            'semesters',
+            'campuses',
+            'defaultSemester',
+            'defaultSession',
+            'defaultBatch',
+            'defaultCampus'
+        ));
     }
 
     public function storeAdmission(Request $request)
     {
         $data = $request->validate([
             'applicant_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email'],
-            'phone' => ['required', 'string'],
+            'email' => ['required', 'email', 'max:150'],
+            'phone' => ['required', 'string', 'max:30'],
             'program_id' => ['required', 'exists:programs,id'],
             'semester_id' => ['required', 'exists:semesters,id'],
             'ssc_gpa' => ['required', 'numeric', 'min:0', 'max:5'],
             'hsc_gpa' => ['required', 'numeric', 'min:0', 'max:5'],
+            'campus_id' => ['nullable', 'exists:campuses,id'],
+            'admission_session' => ['nullable', 'string', 'in:spring,summer,fall'],
+            'batch' => ['nullable', 'string', 'max:30'],
+            'section' => ['nullable', 'string', 'max:20'],
+            'shift' => ['nullable', 'string', 'in:day,evening'],
+            'student_category' => ['nullable', 'string', 'in:regular,diploma_transfer,credit_transfer,international'],
+            'quota_type' => ['nullable', 'string', 'max:40'],
             'test_score' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'waiver_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'is_waiver_manual' => ['nullable', 'boolean'],
+            'date_of_birth' => ['nullable', 'date'],
+            'gender' => ['nullable', 'string', 'in:male,female,other'],
+            'blood_group' => ['nullable', 'string', 'max:10'],
+            'religion' => ['nullable', 'string', 'max:30'],
+            'nationality' => ['nullable', 'string', 'max:50'],
+            'national_id' => ['nullable', 'string', 'max:50'],
+            'present_address' => ['nullable', 'string', 'max:500'],
+            'permanent_address' => ['nullable', 'string', 'max:500'],
+            'father_name' => ['nullable', 'string', 'max:100'],
+            'mother_name' => ['nullable', 'string', 'max:100'],
+            'guardian_name' => ['nullable', 'string', 'max:100'],
+            'guardian_phone' => ['nullable', 'string', 'max:30'],
+            'guardian_email' => ['nullable', 'email', 'max:100'],
+            'guardian_relationship' => ['nullable', 'string', 'max:30'],
+            'ssc_board' => ['nullable', 'string', 'max:50'],
+            'ssc_year' => ['nullable', 'integer', 'min:1990', 'max:2035'],
+            'ssc_group' => ['nullable', 'string', 'max:40'],
+            'ssc_roll' => ['nullable', 'string', 'max:40'],
+            'hsc_board' => ['nullable', 'string', 'max:50'],
+            'hsc_year' => ['nullable', 'integer', 'min:1990', 'max:2035'],
+            'hsc_group' => ['nullable', 'string', 'max:40'],
+            'hsc_roll' => ['nullable', 'string', 'max:40'],
+            'remarks' => ['nullable', 'string', 'max:1000'],
+            'documents_checklist' => ['nullable', 'array'],
         ]);
+
+        $semester = Semester::find($data['semester_id']);
+        $autoWaiver = Admission::calculateMeritWaiver((float) $data['ssc_gpa'], (float) $data['hsc_gpa']);
+        $finalWaiver = $request->filled('waiver_percentage')
+            ? round((float) $data['waiver_percentage'], 2)
+            : $autoWaiver;
+
+        $isManualWaiver = $request->boolean('is_waiver_manual') || abs($finalWaiver - $autoWaiver) > 0.01;
+        $sessionTerm = $data['admission_session'] ?? Admission::suggestIntakeSession($semester);
+        $batch = !empty($data['batch']) ? trim($data['batch']) : Admission::suggestNextBatch($semester);
+        $documents = $request->input('documents_checklist', []);
+        unset($data['documents_checklist']);
 
         $appNumber = Admission::generateUniqueApplicationNumber();
 
-        Admission::create(array_merge($data, [
+        $admission = Admission::create(array_merge($data, [
             'application_number' => $appNumber,
+            'admission_session' => $sessionTerm,
+            'batch' => $batch,
+            'section' => $data['section'] ?? 'A',
+            'shift' => $data['shift'] ?? 'day',
+            'student_category' => $data['student_category'] ?? 'regular',
+            'nationality' => $data['nationality'] ?? 'Bangladeshi',
+            'waiver_percentage' => $finalWaiver,
+            'is_waiver_manual' => $isManualWaiver,
+            'documents' => !empty($documents) ? ['verified_checklist' => $documents] : null,
             'status' => 'applied',
         ]));
 
-        return back()->with('success', "Admission candidate registered (App No: {$appNumber}).");
+        return redirect()->route('admin.admissions.index')
+            ->with('success', "Admission candidate registered (App No: {$appNumber}, {$batch}, " . ucfirst($sessionTerm) . " Session, Waiver: {$finalWaiver}%).");
     }
 
     public function approveAdmission(Admission $admission)
     {
-        $admission->update([
-            'status' => 'approved',
-            'approved_by' => Auth::id(),
-            'approved_at' => now(),
-        ]);
-
-        // Automatically create provisioned student user account!
-        $systemId = User::generateUniqueSystemId();
-
-        $studentRole = Role::where('slug', 'student')->first();
-
-        $user = User::create([
-            'system_id' => $systemId,
-            'name' => $admission->applicant_name,
-            'email' => $admission->email,
-            'phone' => $admission->phone,
-            'password' => Hash::make('Student@2027'),
-            'account_type' => 'student',
-            'status' => 'active',
-            'profile_completion_status' => 'uninitiated',
-            'verification_status' => 'unverified',
-            'department_id' => $admission->program->department_id,
-        ]);
-
-        if ($studentRole) {
-            $user->roles()->sync([$studentRole->id]);
+        if ($admission->status === 'approved' && $admission->enrolled_user_id) {
+            return back()->with('info', "Admission {$admission->application_number} is already approved.");
         }
 
-        $admission->update(['enrolled_user_id' => $user->id]);
+        $user = DB::transaction(function () use ($admission) {
+            $admission->load(['program.department', 'semester']);
+
+            $admission->update([
+                'status' => 'approved',
+                'approved_by' => Auth::id(),
+                'approved_at' => now(),
+            ]);
+
+            $systemId = User::generateUniqueSystemId();
+            $studentRole = Role::where('slug', 'student')->first();
+
+            $user = User::create([
+                'system_id' => $systemId,
+                'name' => $admission->applicant_name,
+                'email' => $admission->email,
+                'phone' => $admission->phone,
+                'password' => Hash::make('Student@2027'),
+                'account_type' => 'student',
+                'status' => 'active',
+                'profile_completion_status' => 'uninitiated',
+                'verification_status' => 'unverified',
+                'campus_id' => $admission->campus_id ?? Campus::where('is_main', true)->value('id'),
+                'department_id' => $admission->program?->department_id,
+            ]);
+
+            if ($studentRole) {
+                $user->roles()->sync([$studentRole->id]);
+            }
+
+            // Pre-populate StudentProfile with full onboarding details collected during admission
+            StudentProfile::create([
+                'user_id' => $user->id,
+                'full_legal_name' => $admission->applicant_name,
+                'date_of_birth' => $admission->date_of_birth,
+                'gender' => $admission->gender,
+                'blood_group' => $admission->blood_group,
+                'nationality' => $admission->nationality ?? 'Bangladeshi',
+                'national_id' => $admission->national_id,
+                'present_address' => $admission->present_address,
+                'permanent_address' => $admission->permanent_address,
+                'phone' => $admission->phone,
+                'emergency_contact' => $admission->guardian_phone,
+                'faculty_id' => $admission->program?->department?->faculty_id,
+                'department_id' => $admission->program?->department_id,
+                'program_id' => $admission->program_id,
+                'degree_level' => $admission->program?->degree_level ?? 'undergraduate',
+                'admission_semester_id' => $admission->semester_id,
+                'academic_session_id' => $admission->semester?->academic_session_id,
+                'batch' => $admission->batch ?? Admission::suggestNextBatch($admission->semester),
+                'section' => $admission->section ?? 'A',
+                'enrollment_date' => now(),
+                'student_category' => $admission->student_category ?? 'regular',
+                'father_name' => $admission->father_name,
+                'mother_name' => $admission->mother_name,
+                'guardian_name' => $admission->guardian_name,
+                'guardian_phone' => $admission->guardian_phone,
+                'guardian_email' => $admission->guardian_email,
+                'guardian_relationship' => $admission->guardian_relationship,
+                'remaining_credits' => $admission->program?->total_credits ?? 140.0,
+                'academic_status' => 'good_standing',
+            ]);
+
+            // Auto-attach approved Merit/Admission Tuition Waiver if > 0%
+            $waiverPct = (float) ($admission->waiver_percentage ?? 0);
+            if ($waiverPct <= 0 && $admission->ssc_gpa !== null && $admission->hsc_gpa !== null && !$admission->is_waiver_manual) {
+                $waiverPct = Admission::calculateMeritWaiver((float) $admission->ssc_gpa, (float) $admission->hsc_gpa);
+            }
+
+            if ($waiverPct > 0 && $admission->semester_id) {
+                $codeMap = [
+                    '50' => 'MERIT-50',
+                    '30' => 'MERIT-30',
+                    '20' => 'MERIT-20',
+                    '10' => 'MERIT-10',
+                    '5' => 'MERIT-05',
+                ];
+                $lookupCode = $codeMap[(string) ((int) $waiverPct)] ?? 'MERIT-CUSTOM';
+                $scholarship = Scholarship::where('code', $lookupCode)->first()
+                    ?? Scholarship::firstOrCreate(
+                        ['code' => $lookupCode],
+                        [
+                            'name' => "Admission Merit Waiver ({$waiverPct}%)",
+                            'waiver_percentage' => $waiverPct,
+                            'description' => 'Automatically granted upon Admission approval',
+                            'status' => 'active',
+                        ]
+                    );
+
+                StudentWaiver::create([
+                    'student_user_id' => $user->id,
+                    'scholarship_id' => $scholarship->id,
+                    'semester_id' => $admission->semester_id,
+                    'discount_percentage' => $waiverPct,
+                    'approved_by' => Auth::id(),
+                    'status' => 'approved',
+                ]);
+            }
+
+            $admission->update(['enrolled_user_id' => $user->id]);
+
+            return $user;
+        });
 
         session()->flash('new_student_access', [
             'name' => $user->name,
@@ -326,7 +499,7 @@ class AdminManagementController extends Controller
             'phone' => $user->phone,
         ]);
 
-        return back()->with('success', "Admission approved! Created student account for {$admission->applicant_name} ({$admission->email}) with initial password 'Student@2027'. You can now provide these login credentials to the student.");
+        return back()->with('success', "Admission approved! Created student account for {$admission->applicant_name} ({$admission->email}) with initial password 'Student@2027'.");
     }
 
     /**
@@ -466,7 +639,7 @@ class AdminManagementController extends Controller
     public function updateUserRole(Request $request, User $user)
     {
         $data = $request->validate([
-            'account_type' => ['required', 'string', 'in:student,faculty,staff,admin,guardian,alumni'],
+            'account_type' => ['required', 'string', 'in:student,faculty,staff,admin,alumni'],
             'role_id' => ['required', 'exists:roles,id'],
             'department_id' => ['nullable', 'exists:departments,id'],
         ]);

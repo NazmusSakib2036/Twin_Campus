@@ -83,7 +83,6 @@
                     <button type="button" onclick="fillCredentials('student.pending@twincampus.edu', 'password')" class="tc-badge tc-badge-info" style="cursor: pointer; border: 1px solid var(--accent-info);">Student (Pending)</button>
                     <button type="button" onclick="fillCredentials('student.correction@twincampus.edu', 'password')" class="tc-badge tc-badge-danger" style="cursor: pointer; border: 1px solid var(--accent-danger);">Student (Correction)</button>
                     <button type="button" onclick="fillCredentials('staff@twincampus.edu', 'password')" class="tc-badge tc-badge-neutral" style="cursor: pointer; border: 1px solid var(--border-strong);">Staff</button>
-                    <button type="button" onclick="fillCredentials('guardian@twincampus.edu', 'password')" class="tc-badge tc-badge-neutral" style="cursor: pointer; border: 1px solid var(--border-strong);">Guardian</button>
                 </div>
             </div>
         </div>

@@ -32,7 +32,7 @@ class RolesAndPermissionsSeeder extends Seeder
             SystemSetting::updateOrCreate(['key' => $s['key']], $s);
         }
 
-        // 2. Roles (19 required roles)
+        // 2. Roles (18 required roles)
         $roles = [
             ['name' => 'Super Administrator', 'slug' => 'super-admin', 'is_system' => true, 'description' => 'Complete institutional authority and full root system privileges'],
             ['name' => 'University Administrator', 'slug' => 'university-administrator', 'is_system' => true, 'description' => 'Institutional administrative and operations management'],
@@ -50,7 +50,6 @@ class RolesAndPermissionsSeeder extends Seeder
             ['name' => 'Teacher / Faculty', 'slug' => 'teacher-faculty', 'is_system' => true, 'description' => 'Course delivery, QR attendance, assessment grading and student mentoring'],
             ['name' => 'Student', 'slug' => 'student', 'is_system' => true, 'description' => 'Course registration, routines, class QR attendance, fee payments and results'],
             ['name' => 'Staff', 'slug' => 'staff', 'is_system' => true, 'description' => 'Campus operational tasks, facilities management and departmental support'],
-            ['name' => 'Guardian', 'slug' => 'guardian', 'is_system' => true, 'description' => 'Linked ward academic progress, attendance monitoring and fee status'],
             ['name' => 'Alumni', 'slug' => 'alumni', 'is_system' => true, 'description' => 'Graduate network, alumni directory and career connections'],
             ['name' => 'Auditor', 'slug' => 'auditor', 'is_system' => true, 'description' => 'Institutional compliance, financial and activity audit oversight'],
         ];

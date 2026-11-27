@@ -178,23 +178,6 @@
                                 <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">OFFICE &amp; HOURS</div>
                                 <div style="font-weight: 600;">{{ $p->room_number ?? 'TBA' }} &bull; {{ $p->office_hours ?? 'By appointment' }}</div>
                             </div>
-                        @elseif($user->account_type === 'guardian' && $p)
-                            <div>
-                                <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">OCCUPATION / ORGANIZATION</div>
-                                <div style="font-weight: 600;">{{ $p->occupation ?? 'N/A' }} &bull; {{ $p->organization ?? '' }}</div>
-                            </div>
-                            <div>
-                                <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">LINKED STUDENT WARD</div>
-                                <div style="font-weight: 700;">
-                                    @if($p->linkedStudent)
-                                        <a href="{{ route('admin.users.show', $p->linkedStudent) }}" style="color: var(--primary);">
-                                            {{ $p->linkedStudent->name }} ({{ $p->linkedStudent->official_id ?? $p->linkedStudent->system_id }})
-                                        </a>
-                                    @else
-                                        Unlinked
-                                    @endif
-                                </div>
-                            </div>
                         @endif
 
                         <div style="grid-column: 1 / -1;">
@@ -577,7 +560,7 @@
                         <div class="tc-form-group">
                             <label class="tc-label">Account Category</label>
                             <select name="account_type" class="tc-select" required>
-                                @foreach(['student', 'faculty', 'staff', 'admin', 'guardian', 'alumni'] as $type)
+                                @foreach(['student', 'faculty', 'staff', 'admin', 'alumni'] as $type)
                                     <option value="{{ $type }}" {{ $user->account_type === $type ? 'selected' : '' }}>{{ ucfirst($type) }}</option>
                                 @endforeach
                             </select>

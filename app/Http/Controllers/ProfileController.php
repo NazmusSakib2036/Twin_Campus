@@ -39,7 +39,6 @@ class ProfileController extends Controller
             'studentProfile',
             'facultyProfile',
             'staffProfile',
-            'guardianProfile',
             'officialIdentityRecord',
             'digitalIdCard',
             'faceAuthConsent',
@@ -123,12 +122,6 @@ class ProfileController extends Controller
             $rules = array_merge($rules, [
                 'department_id' => ['nullable', 'exists:departments,id'],
                 'duties_description' => ['nullable', 'string'],
-            ]);
-        } elseif ($user->account_type === 'guardian') {
-            $rules = array_merge($rules, [
-                'occupation' => ['nullable', 'string', 'max:100'],
-                'organization' => ['nullable', 'string', 'max:150'],
-                'student_relationship' => ['nullable', 'string', 'max:30'],
             ]);
         } elseif ($user->account_type === 'alumni') {
             $rules = array_merge($rules, [
@@ -362,12 +355,6 @@ class ProfileController extends Controller
         } elseif ($user->account_type === 'staff' || $user->account_type === 'admin') {
             $rules = array_merge($rules, [
                 'duties_description' => ['nullable', 'string'],
-            ]);
-        } elseif ($user->account_type === 'guardian') {
-            $rules = array_merge($rules, [
-                'occupation' => ['nullable', 'string', 'max:100'],
-                'organization' => ['nullable', 'string', 'max:150'],
-                'student_relationship' => ['nullable', 'string', 'max:30'],
             ]);
         } elseif ($user->account_type === 'alumni') {
             $rules = array_merge($rules, [

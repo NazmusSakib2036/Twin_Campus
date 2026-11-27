@@ -14,7 +14,6 @@ use App\Models\Designation;
 use App\Models\Exam;
 use App\Models\Faculty;
 use App\Models\FacultyProfile;
-use App\Models\GuardianProfile;
 use App\Models\Mark;
 use App\Models\Notice;
 use App\Models\Program;
@@ -383,40 +382,7 @@ class UsersAndProfilesSeeder extends Seeder
         );
         $identityService->generateOfficialId($staffUser, $admin);
 
-        // 9. Guardian User
-        $guardianUser = User::updateOrCreate(
-            ['email' => 'guardian@twincampus.edu'],
-            [
-                'system_id' => 'USR-2027-0009',
-                'name' => 'Nurul Hasan',
-                'phone' => '+880-1712-998877',
-                'password' => Hash::make('password'),
-                'account_type' => 'guardian',
-                'status' => 'active',
-                'profile_completion_status' => 'approved',
-                'verification_status' => 'verified',
-                'campus_id' => $mainCampus?->id,
-                'email_verified_at' => now(),
-            ]
-        );
-        $guardianRole = Role::where('slug', 'guardian')->first();
-        if ($guardianRole) $guardianUser->roles()->syncWithoutDetaching([$guardianRole->id]);
-
-        GuardianProfile::updateOrCreate(
-            ['user_id' => $guardianUser->id],
-            [
-                'full_legal_name' => 'Nurul Hasan',
-                'phone' => '+880-1712-998877',
-                'address' => 'Plot 55, Road 11, Banani, Dhaka',
-                'occupation' => 'Chief Financial Consultant',
-                'organization' => 'Apex Financial Advisory Ltd.',
-                'national_id' => '19682691234567890',
-                'student_relationship' => 'Father',
-                'linked_student_user_id' => $verifiedStudent->id,
-            ]
-        );
-
-        // 10. Courses Sections, Routines, and Registrations
+        // 9. Courses Sections, Routines, and Registrations
         $cse101 = Course::where('code', 'CSE101')->first();
         $cse211 = Course::where('code', 'CSE211')->first();
         $cse301 = Course::where('code', 'CSE301')->first();

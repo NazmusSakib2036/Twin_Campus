@@ -169,23 +169,7 @@ class DashboardController extends Controller
             ));
         }
 
-        // 4. GUARDIAN DASHBOARD
-        if ($user->isGuardian()) {
-            $linkedStudent = $user->guardianProfile?->linkedStudent;
-            $wardAttendance = null;
-            $wardRisk = null;
-            $wardInvoice = null;
-
-            if ($linkedStudent) {
-                $wardAttendance = $this->academicIntelligence->calculateAttendancePercentage($linkedStudent);
-                $wardRisk = $this->academicIntelligence->assessAcademicRisk($linkedStudent);
-                $wardInvoice = StudentInvoice::where('student_user_id', $linkedStudent->id)->latest()->first();
-            }
-
-            return view('dashboards.guardian', compact('linkedStudent', 'wardAttendance', 'wardRisk', 'wardInvoice'));
-        }
-
-        // 5. STAFF DASHBOARD
+        // 4. STAFF DASHBOARD
         return view('dashboards.staff');
     }
 }

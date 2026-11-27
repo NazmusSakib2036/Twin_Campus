@@ -152,11 +152,6 @@ class User extends Authenticatable
         return $this->hasOne(StaffProfile::class);
     }
 
-    public function guardianProfile(): HasOne
-    {
-        return $this->hasOne(GuardianProfile::class);
-    }
-
     public function alumniProfile(): HasOne
     {
         return $this->hasOne(AlumniProfile::class);
@@ -319,11 +314,6 @@ class User extends Authenticatable
         return $this->account_type === 'staff' || $this->hasRole(['staff', 'hr-manager', 'accounts-officer', 'admission-officer', 'librarian']);
     }
 
-    public function isGuardian(): bool
-    {
-        return $this->account_type === 'guardian' || $this->hasRole('guardian');
-    }
-
     public function isProfileApproved(): bool
     {
         return $this->profile_completion_status === 'approved' || $this->profile_completion_status === 'locked';
@@ -340,7 +330,6 @@ class User extends Authenticatable
             'student' => $this->studentProfile,
             'faculty' => $this->facultyProfile,
             'staff', 'admin' => $this->staffProfile,
-            'guardian' => $this->guardianProfile,
             'alumni' => $this->alumniProfile,
             default => $this->staffProfile ?? $this->studentProfile ?? $this->facultyProfile,
         };

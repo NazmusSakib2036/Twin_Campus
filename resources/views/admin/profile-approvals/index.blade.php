@@ -18,7 +18,7 @@
                 Profile Verification, Edit Permissions & Approval Center
             </h1>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
-                Review profile submissions, edit modification requests, and manage edit permissions across <strong>all university roles</strong> (Students, Faculty, Staff, Admin, Guardians, Alumni).
+                Review profile submissions, edit modification requests, and manage edit permissions across <strong>all university roles</strong> (Students, Faculty, Staff, Admin, Alumni).
             </p>
         </div>
     </div>
@@ -34,7 +34,6 @@
                     'faculty' => 'Faculty / Teachers',
                     'staff' => 'Staff',
                     'admin' => 'Administrators & Officers',
-                    'guardian' => 'Guardians',
                     'alumni' => 'Alumni',
                 ];
             @endphp
