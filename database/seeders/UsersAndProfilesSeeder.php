@@ -102,7 +102,7 @@ class UsersAndProfilesSeeder extends Seeder
         $deptHead = User::updateOrCreate(
             ['email' => 'head.cse@twincampus.edu'],
             [
-                'system_id' => 'USR-2027-0003',
+                'system_id' => User::generateUniqueSystemId(null, '20'),
                 'name' => 'Prof. Dr. Tariq Ahmed',
                 'phone' => '+880-1711-000003',
                 'password' => Hash::make('password'),
@@ -150,7 +150,7 @@ class UsersAndProfilesSeeder extends Seeder
         $teacher = User::updateOrCreate(
             ['email' => 'dr.kamal@twincampus.edu'],
             [
-                'system_id' => 'USR-2027-0004',
+                'system_id' => User::generateUniqueSystemId(null, '20'),
                 'name' => 'Dr. Kamal Hossain',
                 'phone' => '+880-1711-000004',
                 'password' => Hash::make('password'),
@@ -194,7 +194,7 @@ class UsersAndProfilesSeeder extends Seeder
         $verifiedStudent = User::updateOrCreate(
             ['email' => 'student.verified@twincampus.edu'],
             [
-                'system_id' => 'USR-2027-0005',
+                'system_id' => User::generateUniqueSystemId(null, '41'),
                 'name' => 'Tanvir Hasan',
                 'phone' => '+880-1811-000101',
                 'password' => Hash::make('password'),
@@ -258,7 +258,7 @@ class UsersAndProfilesSeeder extends Seeder
         $pendingStudent = User::updateOrCreate(
             ['email' => 'student.pending@twincampus.edu'],
             [
-                'system_id' => 'USR-2027-0006',
+                'system_id' => User::generateUniqueSystemId(null, '41'),
                 'name' => 'Nusrat Jahan',
                 'phone' => '+880-1811-000102',
                 'password' => Hash::make('password'),
@@ -307,7 +307,7 @@ class UsersAndProfilesSeeder extends Seeder
         $correctionStudent = User::updateOrCreate(
             ['email' => 'student.correction@twincampus.edu'],
             [
-                'system_id' => 'USR-2027-0007',
+                'system_id' => User::generateUniqueSystemId(null, '41'),
                 'name' => 'Sabbir Ahmed',
                 'phone' => '+880-1811-000103',
                 'password' => Hash::make('password'),
@@ -347,7 +347,7 @@ class UsersAndProfilesSeeder extends Seeder
         $staffUser = User::updateOrCreate(
             ['email' => 'staff@twincampus.edu'],
             [
-                'system_id' => 'USR-2027-0008',
+                'system_id' => User::generateUniqueSystemId(null, '30'),
                 'name' => 'Kamrul Islam',
                 'phone' => '+880-1611-000008',
                 'password' => Hash::make('password'),

@@ -183,6 +183,12 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
         $customAdm->refresh();
         $enrolledStudent = User::findOrFail($customAdm->enrolled_user_id);
 
+        // Verify permanent hyphen-free numeric ID (44=BTEX + YY + 03=Fall + 60=Batch 60 + 0001) & ID login
+        $y2 = date('y');
+        $this->assertEquals("44{$y2}03600001", $enrolledStudent->official_id);
+        $this->assertEquals($enrolledStudent->official_id, $enrolledStudent->system_id);
+        $this->assertStringNotContainsString('-', $enrolledStudent->official_id);
+
         $profile = StudentProfile::where('user_id', $enrolledStudent->id)->first();
         $this->assertNotNull($profile);
         $this->assertEquals($btex->id, $profile->program_id);
@@ -254,7 +260,18 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
             ->assertSessionHas('new_student_access');
 
         $this->assertEquals('approved', $legacyAdm->fresh()->status);
-        $this->assertNotNull(User::where('email', 'legacy.unique@example.com')->first());
+        $enrolledLegacy = User::where('email', 'legacy.unique@example.com')->first();
+        $this->assertNotNull($enrolledLegacy);
+        $this->assertNotNull($enrolledLegacy->official_id);
+        $this->assertStringNotContainsString('-', $enrolledLegacy->official_id);
+
+        // Enrolled student logs in with issued numeric ID + initial password, NOT email
+        auth()->logout();
+        $this->post('/login', ['login_id' => $enrolledLegacy->email, 'password' => 'Student@2027'])
+            ->assertSessionHasErrors('login_id');
+        $this->post('/login', ['login_id' => $enrolledLegacy->official_id, 'password' => 'Student@2027'])
+            ->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($enrolledLegacy);
     }
 
     public function test_public_online_admission_with_photo_displays_pending_office_notice_and_contact(): void

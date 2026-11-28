@@ -108,13 +108,21 @@ class OfficialIdentityGenerationTest extends TestCase
         $idRecord1 = $service->generateOfficialId($student1, $this->adminUser);
         $idRecord2 = $service->generateOfficialId($student2, $this->adminUser);
 
-        $this->assertEquals('TC-STU-2027-CSE-0001', $idRecord1->official_id);
-        $this->assertEquals('TC-STU-2027-CSE-0002', $idRecord2->official_id);
+        $y2 = date('y');
+        $this->assertEquals("41{$y2}01010001", $idRecord1->official_id);
+        $this->assertEquals("41{$y2}01010002", $idRecord2->official_id);
+        $this->assertStringNotContainsString('-', $idRecord1->official_id);
+        $this->assertMatchesRegularExpression('/^\d{12}$/', $idRecord1->official_id);
+
+        // Verify immutability: calling generateOfficialId again returns identical record
+        $recheck = $service->generateOfficialId($student1->fresh(), $this->adminUser);
+        $this->assertEquals($idRecord1->official_id, $recheck->official_id);
 
         $student1->refresh();
         $student2->refresh();
-        $this->assertEquals('TC-STU-2027-CSE-0001', $student1->official_id);
-        $this->assertEquals('TC-STU-2027-CSE-0002', $student2->official_id);
+        $this->assertEquals("41{$y2}01010001", $student1->official_id);
+        $this->assertEquals("41{$y2}01010002", $student2->official_id);
+        $this->assertEquals($student1->official_id, $student1->system_id);
     }
 
     /**

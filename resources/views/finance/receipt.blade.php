@@ -10,7 +10,7 @@
     
     // Resolve Student Details
     $studentName = $student?->name ?? 'Registered Student';
-    $studentId = $student?->official_id ?? ($student?->system_id ?? 'TC-STU-2027-0001');
+    $studentId = $student?->official_id ?? ($student?->system_id ?? '412601600001');
     $semesterName = $semester?->name ?? 'Spring 2027';
 
     // Resolve Program Short Name:

@@ -19,7 +19,6 @@ class AuthenticationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // Seed basic role & settings
         Role::firstOrCreate(
             ['slug' => 'student'],
             ['name' => 'Student', 'description' => 'Enrolled Student', 'is_system' => true]
@@ -31,12 +30,13 @@ class AuthenticationTest extends TestCase
     }
 
     /**
-     * Test successful email + password login.
+     * Users sign in strictly using their hyphen-free University Official/System ID + password.
      */
-    public function test_user_can_login_with_valid_credentials(): void
+    public function test_user_can_login_with_valid_university_id_and_password(): void
     {
         $user = User::create([
-            'system_id' => 'USR-2027-0001',
+            'system_id' => '412601600001',
+            'official_id' => '412601600001',
             'name' => 'Alice Rahman',
             'email' => 'alice@twincampus.edu',
             'password' => Hash::make('SecretPass123!'),
@@ -47,7 +47,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $response = $this->post('/login', [
-            'email' => 'alice@twincampus.edu',
+            'login_id' => '412601600001',
             'password' => 'SecretPass123!',
         ]);
 
@@ -56,12 +56,45 @@ class AuthenticationTest extends TestCase
     }
 
     /**
+     * Email login and hyphenated IDs must be rejected on the login endpoint.
+     */
+    public function test_email_and_hyphenated_ids_are_rejected_at_login(): void
+    {
+        User::create([
+            'system_id' => '412601600002',
+            'official_id' => '412601600002',
+            'name' => 'Email Blocked User',
+            'email' => 'blocked.email@twincampus.edu',
+            'password' => Hash::make('SecretPass123!'),
+            'account_type' => 'student',
+            'status' => 'active',
+        ]);
+
+        $emailResp = $this->from('/login')->post('/login', [
+            'login_id' => 'blocked.email@twincampus.edu',
+            'password' => 'SecretPass123!',
+        ]);
+        $emailResp->assertRedirect('/login');
+        $emailResp->assertSessionHasErrors('login_id');
+        $this->assertGuest();
+
+        $hyphenResp = $this->from('/login')->post('/login', [
+            'login_id' => '41-26-0002',
+            'password' => 'SecretPass123!',
+        ]);
+        $hyphenResp->assertRedirect('/login');
+        $hyphenResp->assertSessionHasErrors('login_id');
+        $this->assertGuest();
+    }
+
+    /**
      * Test login failure with incorrect credentials.
      */
     public function test_user_cannot_login_with_invalid_password(): void
     {
         User::create([
-            'system_id' => 'USR-2027-0002',
+            'system_id' => '412601600003',
+            'official_id' => '412601600003',
             'name' => 'Bob Ahmed',
             'email' => 'bob@twincampus.edu',
             'password' => Hash::make('SecretPass123!'),
@@ -70,7 +103,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $response = $this->from('/login')->post('/login', [
-            'email' => 'bob@twincampus.edu',
+            'login_id' => '412601600003',
             'password' => 'WrongPassword',
         ]);
 
@@ -79,7 +112,7 @@ class AuthenticationTest extends TestCase
     }
 
     /**
-     * Strict Policy Test: No public registration is permitted in Twin Campus.
+     * Strict Policy Test: No public user account /register endpoint is permitted.
      */
     public function test_public_registration_route_does_not_exist(): void
     {
@@ -101,28 +134,28 @@ class AuthenticationTest extends TestCase
     {
         for ($i = 0; $i < 5; $i++) {
             $this->post('/login', [
-                'email' => 'ratelimit@twincampus.edu',
+                'login_id' => '412601609999',
                 'password' => 'wrongpass',
             ]);
         }
 
-        // 6th attempt should trigger lockout with error on email
         $response = $this->post('/login', [
-            'email' => 'ratelimit@twincampus.edu',
+            'login_id' => '412601609999',
             'password' => 'wrongpass',
         ]);
 
         $response->assertStatus(302);
-        $response->assertSessionHasErrors('email');
+        $response->assertSessionHasErrors('login_id');
     }
 
     /**
-     * Test optional Face Login authentication.
+     * Test optional Face Login authentication via University ID.
      */
     public function test_face_login_authenticates_user_with_valid_template(): void
     {
         $user = User::create([
-            'system_id' => 'USR-2027-0003',
+            'system_id' => '412601600004',
+            'official_id' => '412601600004',
             'name' => 'Charlie Face',
             'email' => 'charlie@twincampus.edu',
             'password' => Hash::make('Password123!'),
@@ -136,9 +169,8 @@ class AuthenticationTest extends TestCase
         $sampleVector = array_fill(0, 128, 0.088);
         $faceService->enrollFace($user, $sampleVector, 0.95, 95.0);
 
-        // Submit face login request with matching descriptor
         $response = $this->postJson('/face-login', [
-            'email_hint' => 'charlie@twincampus.edu',
+            'email_hint' => '412601600004',
             'embedding' => json_encode($sampleVector),
             'liveness_score' => 0.95,
         ]);
@@ -157,7 +189,8 @@ class AuthenticationTest extends TestCase
     public function test_face_login_fails_gracefully_with_non_matching_face(): void
     {
         $user = User::create([
-            'system_id' => 'USR-2027-0004',
+            'system_id' => '412601600005',
+            'official_id' => '412601600005',
             'name' => 'David Stranger',
             'email' => 'david@twincampus.edu',
             'password' => Hash::make('Password123!'),
@@ -171,12 +204,11 @@ class AuthenticationTest extends TestCase
         $storedVector = array_fill(0, 128, 0.088);
         $faceService->enrollFace($user, $storedVector, 0.95, 95.0);
 
-        // Submit orthogonal/different vector
         $differentVector = array_fill(0, 64, -0.5);
         $differentVector = array_merge($differentVector, array_fill(0, 64, 0.5));
 
         $response = $this->postJson('/face-login', [
-            'email_hint' => 'david@twincampus.edu',
+            'email_hint' => '412601600005',
             'embedding' => json_encode($differentVector),
             'liveness_score' => 0.95,
         ]);

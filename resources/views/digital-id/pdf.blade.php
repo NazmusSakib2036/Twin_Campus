@@ -315,7 +315,7 @@
                     <tr>
                         <td class="lbl">Student ID Number</td>
                         <td class="col">:</td>
-                        <td class="val val-id">{{ $user->official_id ?? 'TC-STU-2027-0001' }}</td>
+                        <td class="val val-id">{{ $user->official_id ?? ($user->system_id ?? '412601600001') }}</td>
                     </tr>
                     <tr>
                         <td class="lbl">Semester Enrolled</td>

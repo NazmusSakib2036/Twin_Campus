@@ -213,8 +213,11 @@ class RecycleBinAndGovernanceTest extends TestCase
         $facultyRole = Role::where('slug', 'faculty')->first() ?? Role::first();
         $dept = Department::first();
 
+        $y2 = date('y');
+        $seededExistingId = "99{$y2}00000010";
+
         User::create([
-            'system_id' => 'USR-2026-0010',
+            'system_id' => $seededExistingId,
             'name' => 'Existing User 10',
             'email' => 'existing10@example.com',
             'password' => bcrypt('password123'),
@@ -241,11 +244,12 @@ class RecycleBinAndGovernanceTest extends TestCase
         $response->assertSessionHasNoErrors();
         $response->assertRedirect();
 
-        // Must have created user without unique constraint violation and with system_id > 0010
+        // Must have created user without unique constraint violation and with hyphen-free numeric ID
         $createdUser = User::where('email', 'admin@jannat.com')->first();
         $this->assertNotNull($createdUser);
-        $this->assertNotEquals('USR-2026-0010', $createdUser->system_id);
-        $this->assertMatchesRegularExpression('/^USR-\d{4}-\d{4}$/', $createdUser->system_id);
+        $this->assertNotEquals($seededExistingId, $createdUser->system_id);
+        $this->assertStringNotContainsString('-', $createdUser->system_id);
+        $this->assertMatchesRegularExpression('/^\d{12}$/', $createdUser->system_id);
     }
 }
 
