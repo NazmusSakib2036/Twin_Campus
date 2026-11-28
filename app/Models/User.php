@@ -290,6 +290,11 @@ class User extends Authenticatable
         return $this->roles->pluck('slug')->intersect($roles)->isNotEmpty();
     }
 
+    public function hasAnyRole(string|array $roles): bool
+    {
+        return $this->hasRole($roles);
+    }
+
     public function hasPermission(string $permissionSlug): bool
     {
         if ($this->hasRole('super-admin')) {

@@ -31,7 +31,7 @@ class StudentPortalController extends Controller
     protected function resolveStudent(Request $request): array
     {
         $actor = Auth::user();
-        $canInspectAll = $actor->hasAnyRole([
+        $canInspectAll = $actor->hasRole([
             'super-admin', 'university-administrator', 'accounts-finance-officer',
             'admission-officer', 'examination-controller', 'department-head', 'dean',
         ]);
@@ -197,7 +197,7 @@ class StudentPortalController extends Controller
     public function registerCourse(Request $request)
     {
         $actor = Auth::user();
-        $isAdmin = $actor->hasAnyRole(['super-admin', 'university-administrator', 'department-head', 'dean']);
+        $isAdmin = $actor->hasRole(['super-admin', 'university-administrator', 'department-head', 'dean']);
 
         if (!$actor->isStudent() && !$isAdmin) {
             abort(403, 'Unauthorized.');
@@ -278,7 +278,7 @@ class StudentPortalController extends Controller
     public function dropCourse(Request $request, CourseRegistration $registration)
     {
         $actor = Auth::user();
-        $isAdmin = $actor->hasAnyRole(['super-admin', 'university-administrator', 'department-head', 'dean']);
+        $isAdmin = $actor->hasRole(['super-admin', 'university-administrator', 'department-head', 'dean']);
 
         if (!$isAdmin && (int) $registration->student_user_id !== (int) $actor->id) {
             abort(403, 'You cannot drop another student\'s course.');

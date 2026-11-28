@@ -57,7 +57,7 @@ class FacultyResultController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $isOversight = $user->hasAnyRole([
+        $isOversight = $user->hasRole([
             'super-admin', 'university-administrator', 'examination-controller', 'department-head', 'dean',
         ]);
 
@@ -130,7 +130,7 @@ class FacultyResultController extends Controller
     public function saveMarks(Request $request)
     {
         $user = Auth::user();
-        $isOversight = $user->hasAnyRole([
+        $isOversight = $user->hasRole([
             'super-admin', 'university-administrator', 'examination-controller', 'department-head', 'dean',
         ]);
 
