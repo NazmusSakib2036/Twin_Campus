@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AcademicOperationsController;
+use App\Http\Controllers\AdminErpControlController;
 use App\Http\Controllers\AdminManagementController;
 use App\Http\Controllers\AdminProfileApprovalController;
 use App\Http\Controllers\AuthController;
@@ -8,12 +9,14 @@ use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DigitalIdCardController;
 use App\Http\Controllers\FaceAuthController;
+use App\Http\Controllers\FacultyResultController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicAdmissionController;
 use App\Http\Controllers\PublicPortfolioController;
 use App\Http\Controllers\RecycleBinController;
+use App\Http\Controllers\StudentPortalController;
 use Illuminate\Support\Facades\Route;
 
 // Public University Portfolio & Official Showcase

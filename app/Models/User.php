@@ -223,6 +223,11 @@ class User extends Authenticatable
     }
 
     // Academic & Finance Relations
+    public function studentWaivers(): HasMany
+    {
+        return $this->hasMany(StudentWaiver::class, 'student_user_id');
+    }
+
     public function courseRegistrations(): HasMany
     {
         return $this->hasMany(CourseRegistration::class, 'student_user_id');

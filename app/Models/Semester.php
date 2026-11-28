@@ -19,6 +19,20 @@ class Semester extends Model
         'end_date',
         'is_current',
         'registration_open',
+        'registration_start_date',
+        'registration_end_date',
+        'class_start_date',
+        'class_end_date',
+        'first_installment_last_date',
+        'second_installment_last_date',
+        'third_installment_last_date',
+        'semester_drop_last_date',
+        'add_drop_start_date',
+        'add_drop_end_date',
+        'midterm_start_date',
+        'midterm_end_date',
+        'final_exam_start_date',
+        'final_exam_end_date',
     ];
 
     protected $casts = [
@@ -26,6 +40,20 @@ class Semester extends Model
         'end_date' => 'date',
         'is_current' => 'boolean',
         'registration_open' => 'boolean',
+        'registration_start_date' => 'date',
+        'registration_end_date' => 'date',
+        'class_start_date' => 'date',
+        'class_end_date' => 'date',
+        'first_installment_last_date' => 'date',
+        'second_installment_last_date' => 'date',
+        'third_installment_last_date' => 'date',
+        'semester_drop_last_date' => 'date',
+        'add_drop_start_date' => 'date',
+        'add_drop_end_date' => 'date',
+        'midterm_start_date' => 'date',
+        'midterm_end_date' => 'date',
+        'final_exam_start_date' => 'date',
+        'final_exam_end_date' => 'date',
     ];
 
     public function academicSession(): BelongsTo

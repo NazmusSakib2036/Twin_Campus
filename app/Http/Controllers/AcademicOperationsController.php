@@ -344,6 +344,10 @@ class AcademicOperationsController extends Controller
         $section = Section::findOrFail($request->input('section_id'));
         $semester = Semester::where('is_current', true)->first();
 
+        if (!$isAdmin && (!$semester || !$semester->registration_open)) {
+            return back()->with('error', 'Semester & Course Registration is currently CLOSED by Super Admin.');
+        }
+
         // Capacity check
         if ($section->enrolled_count >= $section->capacity) {
             return back()->with('error', 'Selected section has reached maximum seating capacity.');

@@ -44,7 +44,67 @@ class FinanceService
                 $totalCredits = 12.0; // Standard 4-course default
             }
 
-            // Fee rates (configurable or defaults)
+            // Load assigned Cost Package if any (preserve default 2500/3500/2500/1000 when unassigned for legacy compatibility)
+            $student->loadMissing('studentProfile.costPackage');
+            $costPackage = $student->studentProfile?->costPackage;
+
+            // Check waiver first
+            $waiver = StudentWaiver::where('student_user_id', $student->id)
+                ->where('semester_id', $semester->id)
+                ->where('status', 'approved')
+                ->first();
+
+            if (!$waiver) {
+                // Fallback to student's latest approved standing waiver if no semester-specific override exists
+                $waiver = StudentWaiver::where('student_user_id', $student->id)
+                    ->where('status', 'approved')
+                    ->latest('id')
+                    ->first();
+            }
+
+            $discountPct = $waiver ? (float) $waiver->discount_percentage : 0.0;
+
+            if ($costPackage) {
+                $perCreditFee = (float) $costPackage->per_credit_fee;
+                $semesterFee = (float) $costPackage->semester_fee;
+
+                $tuitionTotal = $totalCredits * $perCreditFee;
+                $subtotal = $tuitionTotal + $semesterFee;
+                $waiverAmount = round(($tuitionTotal * ($discountPct / 100.0)), 2);
+                $payableAmount = $subtotal - $waiverAmount;
+
+                $invoice = StudentInvoice::create([
+                    'invoice_number' => $invoiceNumber,
+                    'student_user_id' => $student->id,
+                    'semester_id' => $semester->id,
+                    'total_amount' => $subtotal,
+                    'waiver_amount' => $waiverAmount,
+                    'payable_amount' => $payableAmount,
+                    'paid_amount' => 0.00,
+                    'due_amount' => $payableAmount,
+                    'issue_date' => Carbon::now(),
+                    'due_date' => Carbon::now()->addDays(30),
+                    'status' => 'unpaid',
+                ]);
+
+                InvoiceItem::create([
+                    'student_invoice_id' => $invoice->id,
+                    'fee_type' => 'tuition',
+                    'description' => "Total Course Fee ({$totalCredits} Credits @ BDT " . number_format($perCreditFee, 0) . "/Credit)",
+                    'amount' => $tuitionTotal,
+                ]);
+
+                InvoiceItem::create([
+                    'student_invoice_id' => $invoice->id,
+                    'fee_type' => 'semester',
+                    'description' => 'Semester Fee',
+                    'amount' => $semesterFee,
+                ]);
+
+                return $invoice;
+            }
+
+            // Default fallback rates when no CostPackage is attached
             $perCreditFee = 2500.00; // 2500 BDT per credit
             $semesterActivityFee = 3500.00;
             $labFacilityFee = 2500.00;
@@ -53,13 +113,6 @@ class FinanceService
             $tuitionTotal = $totalCredits * $perCreditFee;
             $subtotal = $tuitionTotal + $semesterActivityFee + $labFacilityFee + $libraryFee;
 
-            // Check waiver
-            $waiver = StudentWaiver::where('student_user_id', $student->id)
-                ->where('semester_id', $semester->id)
-                ->where('status', 'approved')
-                ->first();
-
-            $discountPct = $waiver ? (float) $waiver->discount_percentage : 0.0;
             $waiverAmount = round(($tuitionTotal * ($discountPct / 100.0)), 2);
             $payableAmount = $subtotal - $waiverAmount;
 
@@ -168,6 +221,47 @@ class FinanceService
 
             return $payment;
         });
+    }
+
+    /**
+     * Calculate 40% / 30% / 30% installment payables and remaining dues against a semester charge.
+     */
+    public function calculateInstallmentBreakdown(float $chargePresentSemester, float $previousDues, float $receivedAmount): array
+    {
+        $totalReceivable = round($chargePresentSemester + $previousDues, 2);
+        $presentDues = round($totalReceivable - $receivedAmount, 2);
+
+        $firstPayable = round($chargePresentSemester * 0.40, 2);
+        $secondPayable = round($chargePresentSemester * 0.30, 2);
+        $thirdPayable = round($chargePresentSemester - $firstPayable - $secondPayable, 2);
+
+        // Apply payments first toward previous dues, then sequentially across the 3 installments
+        $pool = max(0.0, $receivedAmount - max(0.0, $previousDues));
+
+        $firstPaid = min($firstPayable, $pool);
+        $firstDue = round(max(0.0, $firstPayable - $firstPaid), 2);
+        $pool = max(0.0, $pool - $firstPaid);
+
+        $secondPaid = min($secondPayable, $pool);
+        $secondDue = round(max(0.0, $secondPayable - $secondPaid), 2);
+        $pool = max(0.0, $pool - $secondPaid);
+
+        $thirdPaid = min($thirdPayable, $pool);
+        $thirdDue = round(max(0.0, $thirdPayable - $thirdPaid), 2);
+
+        return [
+            'charge_present' => round($chargePresentSemester, 2),
+            'previous_dues' => round($previousDues, 2),
+            'total_receivable' => $totalReceivable,
+            'total_received' => round($receivedAmount, 2),
+            'present_dues' => $presentDues,
+            'first_payable' => $firstPayable,
+            'first_dues' => $firstDue,
+            'second_payable' => $secondPayable,
+            'second_dues' => $secondDue,
+            'third_payable' => $thirdPayable,
+            'third_dues' => $thirdDue,
+        ];
     }
 }
 

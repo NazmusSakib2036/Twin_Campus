@@ -26,6 +26,7 @@ class StudentProfile extends Model
         'faculty_id',
         'department_id',
         'program_id',
+        'cost_package_id',
         'degree_level',
         'admission_semester_id',
         'academic_session_id',
@@ -73,6 +74,11 @@ class StudentProfile extends Model
     public function program(): BelongsTo
     {
         return $this->belongsTo(Program::class);
+    }
+
+    public function costPackage(): BelongsTo
+    {
+        return $this->belongsTo(CostPackage::class);
     }
 
     public function admissionSemester(): BelongsTo
