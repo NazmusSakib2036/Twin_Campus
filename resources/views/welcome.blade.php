@@ -662,7 +662,12 @@
                 <a href="#contact" class="uni-nav-link">Contact</a>
             </nav>
 
-            <div class="uni-header-actions">
+            <div class="uni-header-actions" style="display: flex; align-items: center; gap: 0.55rem;">
+                <a href="{{ route('public.admission.track') }}" class="uni-nav-link" style="font-size: 0.82rem; font-weight: 700; padding: 0.45rem 0.7rem;">Track Admission</a>
+                <a href="{{ route('public.admission.create') }}" class="uni-portal-btn" style="background: #0F766E; border-color: #0F766E;" title="Apply Online for Admission">
+                    <i data-lucide="user-plus" style="width: 16px; height: 16px;"></i>
+                    <span>Apply Online</span>
+                </a>
                 <a href="{{ route('login') }}" class="uni-portal-btn" title="Sign in to Twin Campus Portal">
                     <i data-lucide="log-in" style="width: 16px; height: 16px;"></i>
                     <span>Portal</span>
@@ -683,6 +688,11 @@
                 <a href="#campuses" @click="mobileNavOpen = false" class="uni-nav-link">Campuses & Facilities</a>
                 <a href="#notices" @click="mobileNavOpen = false" class="uni-nav-link">Official Notices</a>
                 <a href="#contact" @click="mobileNavOpen = false" class="uni-nav-link">Contact Directory</a>
+                <a href="{{ route('public.admission.create') }}" class="uni-portal-btn" style="background: #0F766E; border-color: #0F766E; justify-content: center; margin-top: 0.25rem;">
+                    <i data-lucide="user-plus" style="width: 16px; height: 16px;"></i>
+                    <span>Apply Online</span>
+                </a>
+                <a href="{{ route('public.admission.track') }}" class="uni-nav-link" style="text-align: center;">Track Admission Application</a>
                 <a href="{{ route('login') }}" class="uni-portal-btn" style="justify-content: center; margin-top: 0.25rem;">
                     <i data-lucide="log-in" style="width: 16px; height: 16px;"></i>
                     <span>Portal</span>

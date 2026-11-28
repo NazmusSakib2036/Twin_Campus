@@ -60,12 +60,22 @@
                 </button>
             </form>
 
-            <!-- Face Login Link -->
-            <div style="margin-top: 1.5rem; text-align: center; padding-top: 1.25rem; border-top: 1px solid var(--border-subtle);">
+            <!-- Face Login & Online Admission Link -->
+            <div style="margin-top: 1.5rem; text-align: center; padding-top: 1.25rem; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 0.6rem;">
                 <a href="{{ route('face-login') }}" class="tc-btn tc-btn-outline" style="width: 100%; justify-content: center; font-size: 0.85rem;">
                     <i data-lucide="scan-face" style="width: 18px; height: 18px; color: var(--primary);"></i>
                     Sign In with Face Verification (Biometric)
                 </a>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                    <a href="{{ route('public.admission.create') }}" class="tc-btn tc-btn-outline" style="justify-content: center; font-size: 0.78rem; color: #10B981; border-color: rgba(16, 185, 129, 0.35);">
+                        <i data-lucide="user-plus" style="width: 14px; height: 14px;"></i>
+                        Online Admission
+                    </a>
+                    <a href="{{ route('public.admission.track') }}" class="tc-btn tc-btn-outline" style="justify-content: center; font-size: 0.78rem;">
+                        <i data-lucide="search" style="width: 14px; height: 14px;"></i>
+                        Track Application
+                    </a>
+                </div>
             </div>
 
             <!-- Quick Demo Persona Switcher (For rapid testing across all roles) -->

@@ -210,7 +210,7 @@
         </div>
     @endif
 
-    <form action="{{ route('admin.admissions.store') }}" method="POST">
+    <form action="{{ route('admin.admissions.store') }}" method="POST" enctype="multipart/form-data">
         @csrf
 
         <div class="adm-layout-grid">
@@ -227,6 +227,21 @@
                         <span class="adm-badge-req">Core Required</span>
                     </div>
                     <div class="adm-section-body">
+                        <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 0.8rem 1rem; border: 1px dashed var(--border-strong); border-radius: 10px; background: var(--bg-card-hover);">
+                            <div style="width: 68px; height: 80px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg-card); overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                <template x-if="photoPreview">
+                                    <img :src="photoPreview" alt="Preview" style="width: 100%; height: 100%; object-fit: cover;">
+                                </template>
+                                <template x-if="!photoPreview">
+                                    <i data-lucide="camera" style="width: 24px; height: 24px; color: var(--text-muted);"></i>
+                                </template>
+                            </div>
+                            <div style="flex: 1; min-width: 200px;">
+                                <label class="tc-label">Student Photograph (Optional)</label>
+                                <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" @change="previewPhoto($event)" class="tc-input" style="padding: 0.42rem;">
+                            </div>
+                        </div>
+
                         <div class="tc-form-group">
                             <label class="tc-label">Applicant Full Legal Name <span class="required">*</span></label>
                             <input type="text" name="applicant_name" value="{{ old('applicant_name') }}" class="tc-input" placeholder="e.g. Md. Farhan Ahmed (as per SSC/HSC certificate)" required>
@@ -741,8 +756,16 @@
             waiverPct: @json((string) $initialWaiver),
             isManualWaiver: @json((bool) old('is_waiver_manual', false)),
             sameAsPresent: false,
+            photoPreview: null,
             presentAddress: @json((string) old('present_address', '')),
             permanentAddress: @json((string) old('permanent_address', '')),
+
+            previewPhoto(e) {
+                const file = e.target.files?.[0];
+                if (file) {
+                    this.photoPreview = URL.createObjectURL(file);
+                }
+            },
 
             get autoWaiver() {
                 const s = parseFloat(this.sscGpa);

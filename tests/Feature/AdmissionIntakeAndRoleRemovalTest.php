@@ -15,6 +15,7 @@ use App\Models\User;
 use Database\Seeders\AcademicAndCampusSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -254,5 +255,146 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
 
         $this->assertEquals('approved', $legacyAdm->fresh()->status);
         $this->assertNotNull(User::where('email', 'legacy.unique@example.com')->first());
+    }
+
+    public function test_public_online_admission_with_photo_displays_pending_office_notice_and_contact(): void
+    {
+        $prog = Program::where('code', 'BSCSE')->firstOrFail();
+        $sem = Semester::where('is_current', true)->firstOrFail();
+
+        $this->get(route('public.admission.create'))
+            ->assertOk()
+            ->assertSee('Online Student Admission Registration')
+            ->assertSee('Admission Office Desk');
+
+        $photo = UploadedFile::fake()->image('candidate_portrait.jpg', 300, 360);
+
+        $postResp = $this->post(route('public.admission.store'), [
+            'applicant_name' => 'Rafiul Islam',
+            'email' => 'rafiul.online@example.com',
+            'phone' => '+8801712345678',
+            'photo' => $photo,
+            'program_id' => $prog->id,
+            'semester_id' => $sem->id,
+            'ssc_gpa' => 5.00,
+            'hsc_gpa' => 4.88,
+            'father_name' => 'Kamrul Islam',
+        ]);
+
+        $admission = Admission::where('email', 'rafiul.online@example.com')->firstOrFail();
+        $postResp->assertRedirect(route('public.admission.status', $admission->application_number));
+
+        $this->assertEquals('online', $admission->submission_source);
+        $this->assertEquals(30.00, (float) $admission->waiver_percentage);
+        $this->assertNotNull($admission->photo_path);
+        $this->assertFileExists(public_path($admission->photo_path));
+
+        $this->get(route('public.admission.status', $admission->application_number))
+            ->assertOk()
+            ->assertSee('Your registration is currently Pending. Please bring all of your original academic and identity documents and visit our Admission Office as soon as possible')
+            ->assertSee('+880-1711-000100');
+
+        @unlink(public_path($admission->photo_path));
+    }
+
+    public function test_admin_see_details_modify_resubmit_reject_and_approve_flows(): void
+    {
+        $prog = Program::where('code', 'EEE')->firstOrFail();
+        $sem = Semester::where('is_current', true)->firstOrFail();
+        $photo = UploadedFile::fake()->image('applicant_modify.png', 280, 320);
+
+        $this->post(route('public.admission.store'), [
+            'applicant_name' => 'Nadia Sultana',
+            'email' => 'nadia.online@example.com',
+            'phone' => '+8801812345678',
+            'photo' => $photo,
+            'program_id' => $prog->id,
+            'semester_id' => $sem->id,
+            'ssc_gpa' => 4.60,
+            'hsc_gpa' => 4.70,
+        ]);
+
+        $admission = Admission::where('email', 'nadia.online@example.com')->firstOrFail();
+
+        // Admin index shows See Details before approval
+        $this->actingAs($this->adminUser)->get(route('admin.admissions.index'))
+            ->assertOk()
+            ->assertSee(route('admin.admissions.show', $admission))
+            ->assertSee('See Details');
+
+        // Admin See Details page renders submitted dossier + actions
+        $this->actingAs($this->adminUser)->get(route('admin.admissions.show', $admission))
+            ->assertOk()
+            ->assertSee('Nadia Sultana')
+            ->assertSee('Approve & Enroll Student')
+            ->assertSee('Send Modification Message')
+            ->assertSee('Reject Application');
+
+        // 1. Reject with modification message
+        $this->actingAs($this->adminUser)->post(route('admin.admissions.modify', $admission), [
+            'review_notes' => 'Please update your father name and upload a clearer photo.',
+        ])->assertRedirect(route('admin.admissions.show', $admission));
+
+        $admission->refresh();
+        $this->assertEquals('modification_required', $admission->status);
+        $this->assertEquals('Please update your father name and upload a clearer photo.', $admission->review_notes);
+
+        // 2. Public tracker redirects & allows resubmission
+        $this->get(route('public.admission.track', ['app_no' => $admission->application_number]))
+            ->assertRedirect(route('public.admission.status', $admission->application_number));
+
+        $this->get(route('public.admission.status', $admission->application_number))
+            ->assertOk()
+            ->assertSee('Please update your father name and upload a clearer photo.')
+            ->assertSee('Resubmit Updated Application');
+
+        $this->put(route('public.admission.resubmit', $admission->application_number), [
+            'applicant_name' => 'Nadia Sultana',
+            'phone' => '+8801812345678',
+            'program_id' => $prog->id,
+            'semester_id' => $sem->id,
+            'ssc_gpa' => 4.60,
+            'hsc_gpa' => 4.70,
+            'father_name' => 'Mizanur Rahman',
+        ])->assertRedirect(route('public.admission.status', $admission->application_number));
+
+        $this->assertEquals('applied', $admission->fresh()->status);
+
+        // 3. Approve & verify photo syncs to StudentProfile avatar_url
+        $this->actingAs($this->adminUser)->post(route('admin.admissions.approve', $admission))
+            ->assertRedirect(route('admin.admissions.index'))
+            ->assertSessionHas('new_student_access');
+
+        $admission->refresh();
+        $profile = StudentProfile::where('user_id', $admission->enrolled_user_id)->firstOrFail();
+        $this->assertEquals($admission->photo_path, $profile->avatar_url);
+
+        if ($admission->photo_path && file_exists(public_path($admission->photo_path))) {
+            @unlink(public_path($admission->photo_path));
+        }
+
+        // 4. Separate application rejection flow
+        $rejectedAdm = Admission::create([
+            'application_number' => Admission::generateUniqueApplicationNumber(),
+            'submission_source' => 'online',
+            'applicant_name' => 'Rejected Applicant',
+            'email' => 'rejected.applicant@example.com',
+            'phone' => '+8801900000001',
+            'program_id' => $prog->id,
+            'semester_id' => $sem->id,
+            'ssc_gpa' => 3.10,
+            'hsc_gpa' => 3.00,
+            'status' => 'applied',
+        ]);
+
+        $this->actingAs($this->adminUser)->post(route('admin.admissions.reject', $rejectedAdm), [
+            'review_notes' => 'Minimum GPA requirement not satisfied for Engineering.',
+        ])->assertRedirect(route('admin.admissions.index'));
+
+        $this->assertEquals('rejected', $rejectedAdm->fresh()->status);
+        $this->get(route('public.admission.status', $rejectedAdm->application_number))
+            ->assertOk()
+            ->assertSee('Application Rejected')
+            ->assertSee('Minimum GPA requirement not satisfied for Engineering.');
     }
 }

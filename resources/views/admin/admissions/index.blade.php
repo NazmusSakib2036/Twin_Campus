@@ -175,23 +175,37 @@
                                     <div style="font-family: monospace; font-weight: 800; color: var(--primary);">
                                         {{ $adm->application_number }}
                                     </div>
-                                    <div style="font-size: 0.72rem; color: var(--text-subtle);">
+                                    <div style="font-size: 0.72rem; color: var(--text-subtle); margin-top: 2px;">
                                         {{ $adm->created_at->format('M d, Y') }}
                                         @if($adm->shift)
                                             &bull; {{ ucfirst($adm->shift) }} Shift
                                         @endif
                                     </div>
+                                    @if($adm->submission_source === 'online')
+                                        <span class="tc-badge tc-badge-info" style="font-size: 0.65rem; margin-top: 3px;">Online Self-Reg</span>
+                                    @endif
                                 </td>
                                 <td>
-                                    <div style="font-weight: 700; color: var(--text-main);">{{ $adm->applicant_name }}</div>
-                                    <div style="font-size: 0.75rem; color: var(--text-muted);">
-                                        {{ $adm->email }} &bull; {{ $adm->phone }}
-                                    </div>
-                                    @if($adm->father_name)
-                                        <div style="font-size: 0.7rem; color: var(--text-subtle);">
-                                            S/D/o: {{ $adm->father_name }}
+                                    <div style="display: flex; align-items: center; gap: 0.65rem;">
+                                        <div style="width: 38px; height: 38px; border-radius: 9px; overflow: hidden; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                            @if($adm->photo_url)
+                                                <img src="{{ $adm->photo_url }}" alt="{{ $adm->applicant_name }}" style="width: 100%; height: 100%; object-fit: cover;">
+                                            @else
+                                                <span style="font-size: 0.72rem; font-weight: 800; color: var(--text-muted);">{{ strtoupper(substr($adm->applicant_name, 0, 2)) }}</span>
+                                            @endif
                                         </div>
-                                    @endif
+                                        <div>
+                                            <div style="font-weight: 700; color: var(--text-main);">{{ $adm->applicant_name }}</div>
+                                            <div style="font-size: 0.75rem; color: var(--text-muted);">
+                                                {{ $adm->email }} &bull; {{ $adm->phone }}
+                                            </div>
+                                            @if($adm->father_name)
+                                                <div style="font-size: 0.7rem; color: var(--text-subtle);">
+                                                    S/D/o: {{ $adm->father_name }}
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
                                 </td>
                                 <td>
                                     @php
@@ -230,13 +244,22 @@
                                 <td>
                                     @if($adm->status === 'approved')
                                         <span class="tc-badge tc-badge-success">Approved</span>
+                                    @elseif($adm->status === 'modification_required')
+                                        <span class="tc-badge tc-badge-warning">Modify Requested</span>
+                                    @elseif($adm->status === 'rejected')
+                                        <span class="tc-badge tc-badge-danger">Rejected</span>
                                     @else
                                         <span class="tc-badge tc-badge-warning">Applied</span>
                                     @endif
                                 </td>
                                 <td style="text-align: right;">
-                                    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap;">
-                                        @if($adm->status === 'applied')
+                                    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 0.45rem; flex-wrap: wrap;">
+                                        <a href="{{ route('admin.admissions.show', $adm) }}" class="tc-btn tc-btn-outline tc-btn-sm" style="padding: 0.35rem 0.65rem; gap: 0.3rem; text-decoration: none;">
+                                            <i data-lucide="eye" style="width: 13px; height: 13px;"></i>
+                                            <span>See Details</span>
+                                        </a>
+
+                                        @if(in_array($adm->status, ['applied', 'modification_required']))
                                             <button type="button"
                                                     @click="openEmailEditor({{ $adm->id }}, '{{ $adm->application_number }}', '{{ addslashes($adm->applicant_name) }}', '{{ $adm->email }}')"
                                                     class="tc-btn tc-btn-outline tc-btn-sm"
@@ -252,7 +275,7 @@
                                                     Approve &amp; Enroll
                                                 </button>
                                             </form>
-                                        @else
+                                        @elseif($adm->status === 'approved')
                                             <button type="button" 
                                                     @click="activeAccessModal = {
                                                         id: {{ $adm->id }},
