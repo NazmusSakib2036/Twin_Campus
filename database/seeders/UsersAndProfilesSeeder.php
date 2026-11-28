@@ -58,7 +58,7 @@ class UsersAndProfilesSeeder extends Seeder
         $superAdmin = User::updateOrCreate(
             ['email' => 'superadmin@twincampus.edu'],
             [
-                'system_id' => 'USR-2027-0001',
+                'system_id' => User::generateUniqueSystemId(null, '10'),
                 'name' => 'Dr. Shamsul Alam',
                 'phone' => '+880-1711-000001',
                 'password' => Hash::make('password'),
@@ -80,7 +80,7 @@ class UsersAndProfilesSeeder extends Seeder
         $admin = User::updateOrCreate(
             ['email' => 'admin@twincampus.edu'],
             [
-                'system_id' => 'USR-2027-0002',
+                'system_id' => User::generateUniqueSystemId(null, '10'),
                 'name' => 'Mahmudur Rahman',
                 'phone' => '+880-1711-000002',
                 'password' => Hash::make('password'),
