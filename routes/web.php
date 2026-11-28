@@ -92,6 +92,27 @@ Route::middleware(['auth', 'active.account'])->group(function () {
     Route::post('/finance/student/{student}/generate-invoice', [FinanceController::class, 'generateStudentInvoice'])->name('finance.generate-invoice');
     Route::get('/finance/payment/{payment}/receipt', [FinanceController::class, 'receipt'])->name('finance.receipt');
 
+    // Student ERP 9 Core Modules (with Admin Inspection support)
+    Route::prefix('student')->name('student.')->group(function () {
+        Route::get('/waiver-info', [StudentPortalController::class, 'waiverInfo'])->name('waiver-info');
+        Route::get('/cost-package', [StudentPortalController::class, 'costPackage'])->name('cost-package');
+        Route::get('/semester-schedule', [StudentPortalController::class, 'semesterSchedule'])->name('semester-schedule');
+        Route::get('/semester-registration', [StudentPortalController::class, 'semesterRegistration'])->name('semester-registration');
+        Route::post('/semester-registration/register', [StudentPortalController::class, 'registerCourse'])->name('semester-registration.register');
+        Route::delete('/semester-registration/{registration}/drop', [StudentPortalController::class, 'dropCourse'])->name('semester-registration.drop');
+        Route::get('/result', [StudentPortalController::class, 'results'])->name('result');
+        Route::get('/payable-list', [StudentPortalController::class, 'payableList'])->name('payable-list');
+        Route::get('/payment-information', [StudentPortalController::class, 'paymentInfo'])->name('payment-information');
+        Route::get('/financial-summary', [StudentPortalController::class, 'financialSummary'])->name('financial-summary');
+        Route::get('/financial-details', [StudentPortalController::class, 'financialDetails'])->name('financial-details');
+    });
+
+    // Faculty 100-Mark Assessment & Result Publishing Portal
+    Route::prefix('faculty')->name('faculty.')->middleware('role:super-admin,university-administrator,examination-controller,department-head,dean,teacher-faculty')->group(function () {
+        Route::get('/results', [FacultyResultController::class, 'index'])->name('results.index');
+        Route::post('/results/save', [FacultyResultController::class, 'saveMarks'])->name('results.save');
+    });
+
     // Notices & Notifications
     Route::get('/notices', [CommunicationController::class, 'notices'])->name('notices.index');
     Route::get('/notices/{notice}', [CommunicationController::class, 'showNotice'])->name('notices.show');
@@ -135,6 +156,17 @@ Route::middleware(['auth', 'active.account'])->group(function () {
         Route::get('/academics', [AdminManagementController::class, 'academics'])->name('academics.index');
         Route::delete('/courses/{course}', [AdminManagementController::class, 'destroyCourse'])->name('courses.destroy');
         Route::delete('/departments/{department}', [AdminManagementController::class, 'destroyDepartment'])->name('departments.destroy');
+
+        // Super Admin ERP & Registration Controls (Registration Toggle, Schedules, Cost Packages, Waivers)
+        Route::get('/erp-controls', [AdminErpControlController::class, 'index'])->name('erp-controls.index');
+        Route::post('/erp-controls/semester/{semester}/toggle-registration', [AdminErpControlController::class, 'toggleRegistration'])->name('erp-controls.toggle-registration');
+        Route::post('/erp-controls/semester/{semester}/set-current', [AdminErpControlController::class, 'setCurrentSemester'])->name('erp-controls.set-current');
+        Route::post('/erp-controls/semester/{semester}/schedule', [AdminErpControlController::class, 'saveSemesterSchedule'])->name('erp-controls.save-schedule');
+        Route::post('/erp-controls/cost-packages', [AdminErpControlController::class, 'storeCostPackage'])->name('erp-controls.cost-packages.store');
+        Route::post('/erp-controls/assign-package', [AdminErpControlController::class, 'assignStudentPackage'])->name('erp-controls.assign-package');
+        Route::post('/erp-controls/waivers', [AdminErpControlController::class, 'grantWaiver'])->name('erp-controls.waivers.store');
+        Route::delete('/erp-controls/waivers/{waiver}', [AdminErpControlController::class, 'revokeWaiver'])->name('erp-controls.waivers.destroy');
+        Route::post('/erp-controls/generate-invoice', [AdminErpControlController::class, 'generateStudentInvoice'])->name('erp-controls.generate-invoice');
 
         // Facilities & Campus Management
         Route::get('/facilities', [AdminManagementController::class, 'facilities'])->name('facilities.index');

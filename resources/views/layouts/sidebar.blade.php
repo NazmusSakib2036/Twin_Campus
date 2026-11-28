@@ -107,9 +107,61 @@
                 <i data-lucide="book-marked" class="tc-nav-icon"></i>
                 <span class="tc-sidebar-text">Assigned Courses</span>
             </a>
+
+            <a href="{{ route('faculty.results.index') }}" class="tc-nav-link {{ request()->routeIs('faculty.results.*') ? 'active' : '' }}">
+                <i data-lucide="file-spreadsheet" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Result Publishing (100M)</span>
+            </a>
         @elseif($navUser->isStudent())
-            <!-- Student Academic Operations -->
-            <div class="tc-nav-section-title">Academic Operations</div>
+            <!-- Student Academic & ERP Modules -->
+            <div class="tc-nav-section-title">Student Portal</div>
+            <a href="{{ route('student.waiver-info') }}" class="tc-nav-link {{ request()->routeIs('student.waiver-info') ? 'active' : '' }}">
+                <i data-lucide="percent" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Waiver Info</span>
+            </a>
+
+            <a href="{{ route('student.cost-package') }}" class="tc-nav-link {{ request()->routeIs('student.cost-package') ? 'active' : '' }}">
+                <i data-lucide="package" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Cost Package</span>
+            </a>
+
+            <a href="{{ route('student.semester-schedule') }}" class="tc-nav-link {{ request()->routeIs('student.semester-schedule') ? 'active' : '' }}">
+                <i data-lucide="calendar-days" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Semester Schedule</span>
+            </a>
+
+            <a href="{{ route('student.semester-registration') }}" class="tc-nav-link {{ request()->routeIs('student.semester-registration*') ? 'active' : '' }}">
+                <i data-lucide="clipboard-check" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Semester Registration</span>
+            </a>
+
+            <a href="{{ route('student.result') }}" class="tc-nav-link {{ request()->routeIs('student.result') ? 'active' : '' }}">
+                <i data-lucide="award" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Result</span>
+            </a>
+
+            <div class="tc-nav-section-title">Student Accounts</div>
+            <a href="{{ route('student.payable-list') }}" class="tc-nav-link {{ request()->routeIs('student.payable-list') ? 'active' : '' }}">
+                <i data-lucide="receipt" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Payable List</span>
+            </a>
+
+            <a href="{{ route('student.payment-information') }}" class="tc-nav-link {{ request()->routeIs('student.payment-information') ? 'active' : '' }}">
+                <i data-lucide="credit-card" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Payment Information</span>
+            </a>
+
+            <a href="{{ route('student.financial-summary') }}" class="tc-nav-link {{ request()->routeIs('student.financial-summary') ? 'active' : '' }}">
+                <i data-lucide="bar-chart-3" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Financial Summary</span>
+            </a>
+
+            <a href="{{ route('student.financial-details') }}" class="tc-nav-link {{ request()->routeIs('student.financial-details') ? 'active' : '' }}">
+                <i data-lucide="file-text" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Financial Details</span>
+            </a>
+
+            <div class="tc-nav-section-title">Campus Operations</div>
             <a href="{{ route('routine.index') }}" class="tc-nav-link {{ request()->routeIs('routine.*') ? 'active' : '' }}">
                 <i data-lucide="calendar" class="tc-nav-icon"></i>
                 <span class="tc-sidebar-text">Class Routine</span>
@@ -120,19 +172,14 @@
                 <span class="tc-sidebar-text">Attendance Portal</span>
             </a>
 
-            <a href="{{ route('courses.index') }}" class="tc-nav-link {{ request()->routeIs('courses.*') ? 'active' : '' }}">
-                <i data-lucide="book-marked" class="tc-nav-icon"></i>
-                <span class="tc-sidebar-text">Courses &amp; Registration</span>
-            </a>
-
             <a href="{{ route('examinations.index') }}" class="tc-nav-link {{ request()->routeIs('examinations.*') || request()->routeIs('academic.transcript') ? 'active' : '' }}">
-                <i data-lucide="award" class="tc-nav-icon"></i>
+                <i data-lucide="scroll-text" class="tc-nav-icon"></i>
                 <span class="tc-sidebar-text">Exams &amp; Transcripts</span>
             </a>
 
             <a href="{{ route('finance.index') }}" class="tc-nav-link {{ request()->routeIs('finance.*') ? 'active' : '' }}">
                 <i data-lucide="banknote" class="tc-nav-icon"></i>
-                <span class="tc-sidebar-text">Fees &amp; Payments</span>
+                <span class="tc-sidebar-text">Fee Invoices</span>
             </a>
         @endif
 
@@ -164,6 +211,16 @@
             <a href="{{ route('admin.academics.index') }}" class="tc-nav-link {{ request()->routeIs('admin.academics.*') ? 'active' : '' }}">
                 <i data-lucide="graduation-cap" class="tc-nav-icon"></i>
                 <span class="tc-sidebar-text">Curricula & Depts</span>
+            </a>
+
+            <a href="{{ route('admin.erp-controls.index') }}" class="tc-nav-link {{ request()->routeIs('admin.erp-controls.*') ? 'active' : '' }}">
+                <i data-lucide="sliders-horizontal" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">ERP &amp; Reg. Controls</span>
+            </a>
+
+            <a href="{{ route('faculty.results.index') }}" class="tc-nav-link {{ request()->routeIs('faculty.results.*') ? 'active' : '' }}">
+                <i data-lucide="file-spreadsheet" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Result Publishing (100M)</span>
             </a>
 
             <a href="{{ route('admin.facilities.index') }}" class="tc-nav-link {{ request()->routeIs('admin.facilities.*') ? 'active' : '' }}">
