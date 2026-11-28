@@ -8,6 +8,7 @@ use App\Models\AlumniProfile;
 use App\Models\Building;
 use App\Models\Campus;
 use App\Models\Course;
+use App\Models\Curriculum;
 use App\Models\Department;
 use App\Models\Faculty;
 use App\Models\FacultyProfile;
