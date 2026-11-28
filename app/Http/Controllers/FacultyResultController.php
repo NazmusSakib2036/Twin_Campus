@@ -7,7 +7,6 @@ use App\Models\GradingScale;
 use App\Models\Result;
 use App\Models\Section;
 use App\Models\Semester;
-use App\Models\User;
 use App\Services\AcademicIntelligenceService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -57,7 +56,7 @@ class FacultyResultController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $isOversight = $user->hasRole([
+        $isOversight = $user->hasAnyRole([
             'super-admin', 'university-administrator', 'examination-controller', 'department-head', 'dean',
         ]);
 
@@ -130,7 +129,7 @@ class FacultyResultController extends Controller
     public function saveMarks(Request $request)
     {
         $user = Auth::user();
-        $isOversight = $user->hasRole([
+        $isOversight = $user->hasAnyRole([
             'super-admin', 'university-administrator', 'examination-controller', 'department-head', 'dean',
         ]);
 
@@ -226,7 +225,7 @@ class FacultyResultController extends Controller
                             'letter_grade' => $letterGrade,
                         ]);
 
-                    $studentUser = User::with('studentProfile')->find($studentId);
+                    $studentUser = \App\Models\User::with('studentProfile')->find($studentId);
                     if ($studentUser) {
                         $this->academicService->calculateCumulativeGpa($studentUser);
                     }
