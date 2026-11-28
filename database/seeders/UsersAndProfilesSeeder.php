@@ -24,6 +24,7 @@ use App\Models\Room;
 use App\Models\Section;
 use App\Models\Semester;
 use App\Models\StaffProfile;
+use App\Models\StudentInvoice;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Services\FaceVerificationServiceInterface;

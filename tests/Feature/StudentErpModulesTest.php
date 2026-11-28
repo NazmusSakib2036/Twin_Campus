@@ -640,4 +640,37 @@ class StudentErpModulesTest extends TestCase
             ->assertSee('Smart Hall 401')
             ->assertSee('CSE 9999');
     }
+
+    public function test_student_registration_dynamically_updates_payable_and_excludes_dropped_or_phantom_courses(): void
+    {
+        // Before registering any course, student has ZERO phantom invoices and ZERO phantom results
+        $this->assertDatabaseMissing('student_invoices', ['student_user_id' => $this->student->id]);
+        $this->actingAs($this->student)->get('/student/payable-list')->assertStatus(200);
+        $this->assertDatabaseMissing('student_invoices', ['student_user_id' => $this->student->id]);
+
+        // Register 3-credit course -> Payable invoice auto-created: 3 * 3000 + 5500 = 14,500
+        $this->actingAs($this->student)
+            ->post('/student/semester-registration/register', [
+                'course_id' => $this->course->id,
+                'section_id' => $this->section->id,
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('student_invoices', [
+            'student_user_id' => $this->student->id,
+            'semester_id' => $this->semester->id,
+            'payable_amount' => 14500.00,
+        ]);
+
+        // Drop that course -> unpaid invoice auto-removed (no stale balance left)
+        $reg = CourseRegistration::where('student_user_id', $this->student->id)->firstOrFail();
+        $this->actingAs($this->student)
+            ->delete("/student/semester-registration/{$reg->id}/drop")
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('student_invoices', [
+            'student_user_id' => $this->student->id,
+            'deleted_at' => null,
+        ]);
+    }
 }

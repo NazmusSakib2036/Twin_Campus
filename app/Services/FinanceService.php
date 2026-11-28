@@ -41,6 +41,9 @@ class FinanceService
                 ->get();
 
             $totalCredits = (float) $registeredCourses->sum(fn($cr) => $cr->course?->credit_hours ?? 3.0);
+            if ($totalCredits == 0.0) {
+                $totalCredits = 12.0; // Direct manual invoice fallback
+            }
 
             // Load assigned Cost Package if any (preserve default 2500/3500/2500/1000 when unassigned for legacy compatibility)
             $student->loadMissing('studentProfile.costPackage');
