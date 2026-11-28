@@ -25,6 +25,8 @@ class RolesAndPermissionsSeeder extends Seeder
             ['key' => 'currency', 'value' => 'BDT', 'group' => 'finance', 'type' => 'string', 'description' => 'Default system currency'],
             ['key' => 'currency_symbol', 'value' => '৳', 'group' => 'finance', 'type' => 'string', 'description' => 'Currency symbol'],
             ['key' => 'contact_email', 'value' => 'info@twincampus.edu', 'group' => 'general', 'type' => 'string', 'description' => 'Official helpdesk email'],
+            ['key' => 'admission_office_phone', 'value' => '+880-1711-000100, +880-2-9887711 (Ext. 101)', 'group' => 'general', 'type' => 'string', 'description' => 'Official Admission Office Helpline Number'],
+            ['key' => 'admission_office_email', 'value' => 'admissions@twincampus.edu', 'group' => 'general', 'type' => 'string', 'description' => 'Official Admission Office Email'],
             ['key' => 'system_maintenance_mode', 'value' => 'false', 'group' => 'security', 'type' => 'boolean', 'description' => 'System Maintenance Mode status'],
         ];
 

@@ -11,12 +11,20 @@ use App\Http\Controllers\FaceAuthController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicAdmissionController;
 use App\Http\Controllers\PublicPortfolioController;
 use App\Http\Controllers\RecycleBinController;
 use Illuminate\Support\Facades\Route;
 
 // Public University Portfolio & Official Showcase
 Route::get('/', [PublicPortfolioController::class, 'index'])->name('home');
+
+// Public Self-Service Online Student Admission Portal
+Route::get('/apply', [PublicAdmissionController::class, 'create'])->name('public.admission.create');
+Route::post('/apply', [PublicAdmissionController::class, 'store'])->name('public.admission.store');
+Route::get('/apply/track', [PublicAdmissionController::class, 'track'])->name('public.admission.track');
+Route::get('/apply/status/{applicationNumber}', [PublicAdmissionController::class, 'status'])->name('public.admission.status');
+Route::put('/apply/resubmit/{applicationNumber}', [PublicAdmissionController::class, 'resubmit'])->name('public.admission.resubmit');
 
 // Authentication (No Public Registration allowed)
 Route::middleware('guest')->group(function () {
@@ -113,8 +121,11 @@ Route::middleware(['auth', 'active.account'])->group(function () {
         Route::get('/admissions', [AdminManagementController::class, 'admissions'])->name('admissions.index');
         Route::get('/admissions/create', [AdminManagementController::class, 'createAdmission'])->name('admissions.create');
         Route::post('/admissions', [AdminManagementController::class, 'storeAdmission'])->name('admissions.store');
+        Route::get('/admissions/{admission}', [AdminManagementController::class, 'showAdmission'])->name('admissions.show');
         Route::patch('/admissions/{admission}/email', [AdminManagementController::class, 'updateAdmissionEmail'])->name('admissions.update-email');
         Route::post('/admissions/{admission}/approve', [AdminManagementController::class, 'approveAdmission'])->name('admissions.approve');
+        Route::post('/admissions/{admission}/reject', [AdminManagementController::class, 'rejectAdmission'])->name('admissions.reject');
+        Route::post('/admissions/{admission}/request-modification', [AdminManagementController::class, 'requestAdmissionModification'])->name('admissions.modify');
         Route::delete('/admissions/{admission}', [AdminManagementController::class, 'destroyAdmission'])->name('admissions.destroy');
 
         // Academic Structure

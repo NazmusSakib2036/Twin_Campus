@@ -258,15 +258,30 @@ class AdminManagementController extends Controller
     // 2. ADMISSION MANAGEMENT
     public function admissions()
     {
-        $admissions = Admission::with(['program', 'semester', 'campus', 'approver', 'enrolledUser'])->latest()->paginate(15);
+        $admissions = Admission::with(['program', 'semester', 'campus', 'approver', 'reviewer', 'enrolledUser'])->latest()->paginate(15);
         $stats = [
             'total' => Admission::count(),
-            'applied' => Admission::where('status', 'applied')->count(),
+            'applied' => Admission::whereIn('status', ['applied', 'modification_required'])->count(),
             'approved' => Admission::where('status', 'approved')->count(),
             'with_waiver' => Admission::where('waiver_percentage', '>', 0)->count(),
+            'online' => Admission::where('submission_source', 'online')->count(),
         ];
 
         return view('admin.admissions.index', compact('admissions', 'stats'));
+    }
+
+    public function showAdmission(Admission $admission)
+    {
+        $admission->load([
+            'program.department.faculty',
+            'semester.academicSession',
+            'campus',
+            'approver',
+            'reviewer',
+            'enrolledUser.studentProfile',
+        ]);
+
+        return view('admin.admissions.show', compact('admission'));
     }
 
     public function createAdmission()
@@ -323,6 +338,7 @@ class AdminManagementController extends Controller
                 },
             ],
             'phone' => ['required', 'string', 'max:30'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'program_id' => ['required', 'exists:programs,id'],
             'semester_id' => ['required', 'exists:semesters,id'],
             'ssc_gpa' => ['required', 'numeric', 'min:0', 'max:5'],
@@ -373,12 +389,25 @@ class AdminManagementController extends Controller
         $sessionTerm = $data['admission_session'] ?? Admission::suggestIntakeSession($semester);
         $batch = !empty($data['batch']) ? trim($data['batch']) : Admission::suggestNextBatch($semester);
         $documents = $request->input('documents_checklist', []);
-        unset($data['documents_checklist']);
+        unset($data['documents_checklist'], $data['photo']);
 
         $appNumber = Admission::generateUniqueApplicationNumber();
+        $photoPath = null;
+        if ($request->hasFile('photo')) {
+            $uploadDir = public_path('uploads/admissions');
+            if (!file_exists($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $file = $request->file('photo');
+            $filename = strtolower($appNumber) . '_' . time() . '_' . uniqid() . '.' . ($file->getClientOriginalExtension() ?: 'jpg');
+            $file->move($uploadDir, $filename);
+            $photoPath = 'uploads/admissions/' . $filename;
+        }
 
         $admission = Admission::create(array_merge($data, [
             'application_number' => $appNumber,
+            'submission_source' => 'admin',
+            'photo_path' => $photoPath,
             'admission_session' => $sessionTerm,
             'batch' => $batch,
             'section' => $data['section'] ?? 'A',
@@ -424,7 +453,7 @@ class AdminManagementController extends Controller
         return back()->with('success', "Updated email for {$admission->application_number} ({$admission->applicant_name}) to {$data['email']}. You can now click Approve & Enroll.");
     }
 
-    public function approveAdmission(Admission $admission)
+    public function approveAdmission(Request $request, Admission $admission)
     {
         if ($admission->status === 'approved' && $admission->enrolled_user_id) {
             return back()->with('info', "Admission {$admission->application_number} is already approved.");
@@ -452,6 +481,15 @@ class AdminManagementController extends Controller
                 ]);
         }
 
+        if ($request->filled('waiver_percentage')) {
+            $request->validate(['waiver_percentage' => ['numeric', 'min:0', 'max:100']]);
+            $newWaiver = round((float) $request->input('waiver_percentage'), 2);
+            $autoW = Admission::calculateMeritWaiver((float) $admission->ssc_gpa, (float) $admission->hsc_gpa);
+            $admission->waiver_percentage = $newWaiver;
+            $admission->is_waiver_manual = abs($newWaiver - $autoW) > 0.01;
+            $admission->save();
+        }
+
         $user = DB::transaction(function () use ($admission) {
             $admission->load(['program.department', 'semester']);
 
@@ -459,6 +497,8 @@ class AdminManagementController extends Controller
                 'status' => 'approved',
                 'approved_by' => Auth::id(),
                 'approved_at' => now(),
+                'reviewed_by' => Auth::id(),
+                'reviewed_at' => now(),
             ]);
 
             $systemId = User::generateUniqueSystemId();
@@ -495,6 +535,7 @@ class AdminManagementController extends Controller
                 'permanent_address' => $admission->permanent_address,
                 'phone' => $admission->phone,
                 'emergency_contact' => $admission->guardian_phone,
+                'avatar_url' => $admission->photo_path,
                 'faculty_id' => $admission->program?->department?->faculty_id,
                 'department_id' => $admission->program?->department_id,
                 'program_id' => $admission->program_id,
@@ -564,7 +605,50 @@ class AdminManagementController extends Controller
             'phone' => $user->phone,
         ]);
 
-        return back()->with('success', "Admission approved! Created student account for {$admission->applicant_name} ({$admission->email}) with initial password 'Student@2027'.");
+        return redirect()->route('admin.admissions.index')
+            ->with('success', "Admission approved! Created student account for {$admission->applicant_name} ({$admission->email}) with initial password 'Student@2027'.");
+    }
+
+    public function rejectAdmission(Request $request, Admission $admission)
+    {
+        if ($admission->status === 'approved') {
+            return back()->with('error', 'Cannot reject an already approved and enrolled admission.');
+        }
+
+        $data = $request->validate([
+            'review_notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $admission->update([
+            'status' => 'rejected',
+            'review_notes' => $data['review_notes'] ?: 'Application declined after Admission Office verification.',
+            'reviewed_by' => Auth::id(),
+            'reviewed_at' => now(),
+        ]);
+
+        return redirect()->route('admin.admissions.index')
+            ->with('success', "Admission application {$admission->application_number} ({$admission->applicant_name}) marked as Rejected.");
+    }
+
+    public function requestAdmissionModification(Request $request, Admission $admission)
+    {
+        if ($admission->status === 'approved') {
+            return back()->with('error', 'Cannot request modifications for an already approved admission.');
+        }
+
+        $data = $request->validate([
+            'review_notes' => ['required', 'string', 'min:3', 'max:1000'],
+        ]);
+
+        $admission->update([
+            'status' => 'modification_required',
+            'review_notes' => $data['review_notes'],
+            'reviewed_by' => Auth::id(),
+            'reviewed_at' => now(),
+        ]);
+
+        return redirect()->route('admin.admissions.show', $admission)
+            ->with('success', "Modification request sent to applicant ({$admission->application_number}). The student can update and resubmit online.");
     }
 
     /**

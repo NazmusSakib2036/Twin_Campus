@@ -13,9 +13,11 @@ class Admission extends Model
 
     protected $fillable = [
         'application_number',
+        'submission_source',
         'applicant_name',
         'email',
         'phone',
+        'photo_path',
         'date_of_birth',
         'gender',
         'blood_group',
@@ -55,9 +57,12 @@ class Admission extends Model
         'merit_rank',
         'documents',
         'remarks',
+        'review_notes',
         'status',
         'approved_by',
         'approved_at',
+        'reviewed_by',
+        'reviewed_at',
         'enrolled_user_id',
     ];
 
@@ -73,6 +78,7 @@ class Admission extends Model
         'merit_rank' => 'integer',
         'documents' => 'array',
         'approved_at' => 'datetime',
+        'reviewed_at' => 'datetime',
     ];
 
     public function program(): BelongsTo
@@ -95,9 +101,27 @@ class Admission extends Model
         return $this->belongsTo(User::class, 'approved_by');
     }
 
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
     public function enrolledUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'enrolled_user_id');
+    }
+
+    public function getPhotoUrlAttribute(): ?string
+    {
+        if (!$this->photo_path) {
+            return null;
+        }
+
+        if (str_starts_with($this->photo_path, 'http')) {
+            return $this->photo_path;
+        }
+
+        return asset(ltrim($this->photo_path, '/'));
     }
 
     /**
