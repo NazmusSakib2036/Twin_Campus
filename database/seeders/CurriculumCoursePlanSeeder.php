@@ -6,6 +6,10 @@ use App\Models\Course;
 use App\Models\Curriculum;
 use App\Models\Department;
 use App\Models\Program;
+use App\Models\Room;
+use App\Models\Section;
+use App\Models\Semester;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class CurriculumCoursePlanSeeder extends Seeder
@@ -619,6 +623,40 @@ class CurriculumCoursePlanSeeder extends Seeder
                     'total_credits' => (float) $sumCredits,
                     'duration_semesters' => count($semestersMap),
                 ]);
+            }
+        }
+
+        // 4. Offer Open Course Sections in Active Semester for Year 1 & Year 2 (Levels 1-6) across all Programs
+        $activeSemester = Semester::where('is_current', true)->first() ?? Semester::orderBy('id')->first();
+        if ($activeSemester) {
+            $defaultFacultyId = User::where('account_type', 'faculty')->orderBy('id')->value('id');
+            $facultyByDept = User::where('account_type', 'faculty')
+                ->whereNotNull('department_id')
+                ->pluck('id', 'department_id')
+                ->toArray();
+            $defaultRoomId = Room::orderBy('id')->value('id');
+
+            $offeredCourseIds = Curriculum::where('semester_level', '<=', 6)
+                ->pluck('course_id')
+                ->unique()
+                ->values();
+
+            $offeredCourses = Course::whereIn('id', $offeredCourseIds)->get();
+            foreach ($offeredCourses as $course) {
+                $instructorId = $facultyByDept[$course->department_id] ?? $defaultFacultyId;
+                Section::firstOrCreate(
+                    [
+                        'course_id' => $course->id,
+                        'semester_id' => $activeSemester->id,
+                        'name' => 'A',
+                    ],
+                    [
+                        'capacity' => 45,
+                        'enrolled_count' => 0,
+                        'faculty_user_id' => $instructorId,
+                        'room_id' => $defaultRoomId,
+                    ]
+                );
             }
         }
     }

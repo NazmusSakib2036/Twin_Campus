@@ -444,5 +444,29 @@ class StudentErpModulesTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Program Course Plan')
             ->assertSee('CSE 4355');
+
+        // Active semester offers cross-department Year 1 Sem 1 & 2 sections for BSCSE student (ENG 1102, CSE 1101, MATH 1101, PHY 1203)
+        $this->actingAs($this->student)->get('/student/semester-registration')
+            ->assertStatus(200)
+            ->assertSee('ENG 1102')
+            ->assertSee('CSE 1101')
+            ->assertSee('MATH 1101')
+            ->assertSee('PHY 1203');
+
+        // Admin User Directory properly isolates activeUserAccess & newUserAccess modals (no blank fields on faculty)
+        $this->actingAs($this->superAdmin)->get('/admin/users')
+            ->assertStatus(200)
+            ->assertSee('x-show="newUserAccess"', false)
+            ->assertSee('loginId:')
+            ->assertSee('Prof. Rahman');
+
+        // Super Admin bulk section offering works cleanly
+        $this->actingAs($this->superAdmin)
+            ->post('/admin/erp-controls/offer-section', [
+                'semester_id' => $this->semester->id,
+                'program_id' => $bscse->id,
+                'max_semester_level' => 12,
+            ])
+            ->assertSessionHas('success');
     }
 }

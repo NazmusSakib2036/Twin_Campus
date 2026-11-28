@@ -5,7 +5,8 @@
 @section('content')
 <div style="display: flex; flex-direction: column; gap: 1.5rem;" x-data="{ 
     openCreateModal: false,
-    activeUserAccess: @json(session('new_user_access')),
+    activeUserAccess: null,
+    newUserAccess: @json(session('new_user_access')),
     dobInput: '',
     passwordInput: '',
     onDobChange() {
@@ -16,7 +17,8 @@
     },
     copied: false,
     copyLoginInfo(name, loginId, phone, password, role) {
-        const text = `Twin Campus University - Account Credentials\n---------------------------------------------\nName: ${name}\nRole: ${role}\nLogin ID: ${loginId}\nMobile Number: ${phone || 'N/A'}\nInitial Password: ${password}\nPortal URL: {{ url('/login') }}\n\nSign in using your University Login ID and initial password.`;
+        const passLine = password ? `\nInitial Password: ${password}` : '';
+        const text = `Twin Campus University - Account Credentials\n---------------------------------------------\nName: ${name}\nRole: ${role}\nLogin ID: ${loginId}\nMobile Number: ${phone || 'N/A'}${passLine}\nPortal URL: {{ url('/login') }}\n\nSign in using your University Login ID and password.`;
         navigator.clipboard.writeText(text).then(() => {
             this.copied = true;
             setTimeout(() => this.copied = false, 2500);
@@ -283,10 +285,13 @@
                                                     id: {{ $user->id }},
                                                     name: '{{ addslashes($user->name) }}',
                                                     email: '{{ $user->email }}',
+                                                    phone: '{{ addslashes($user->phone ?: 'Not provided') }}',
                                                     systemId: '{{ $user->system_id }}',
                                                     officialId: '{{ $user->official_id ?? '' }}',
-                                                    role: '{{ $user->role_name }}',
-                                                    status: '{{ $user->status }}'
+                                                    loginId: '{{ $user->official_id ?? $user->system_id }}',
+                                                    role: '{{ addslashes($user->role_name ?: ucfirst($user->account_type)) }}',
+                                                    accountType: '{{ ucfirst($user->account_type) }}',
+                                                    status: '{{ strtoupper($user->status) }}'
                                                 }" 
                                                 class="tc-btn tc-btn-outline tc-btn-sm" 
                                                 style="padding: 0.25rem 0.55rem; font-size: 0.7rem; gap: 0.25rem;" 
@@ -349,31 +354,35 @@
             </div>
 
             <div class="tc-modal-body" style="padding: 1.5rem;" x-show="activeUserAccess">
-                <div style="background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                <div style="background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.55rem;">
                     <div style="display: flex; justify-content: space-between;">
                         <span style="color: var(--text-muted);">Full Name:</span>
-                        <strong style="color: var(--text-main);" x-text="activeUserAccess.name"></strong>
+                        <strong style="color: var(--text-main);" x-text="activeUserAccess?.name"></strong>
                     </div>
                     <div style="display: flex; justify-content: space-between;">
-                        <span style="color: var(--text-muted);">System UID:</span>
-                        <strong style="font-family: monospace; color: var(--primary);" x-text="activeUserAccess.systemId"></strong>
+                        <span style="color: var(--text-muted);">Role / Category:</span>
+                        <strong style="color: var(--text-main);" x-text="(activeUserAccess?.role || '') + ' (' + (activeUserAccess?.accountType || '') + ')'"></strong>
                     </div>
                     <div style="display: flex; justify-content: space-between;">
-                        <span style="color: var(--text-muted);">Official ID:</span>
-                        <strong style="font-family: monospace; color: var(--primary);" x-text="activeUserAccess.officialId || 'Unissued'"></strong>
+                        <span style="color: var(--text-muted);">Login ID (No Hyphens):</span>
+                        <strong style="font-family: monospace; color: var(--primary);" x-text="activeUserAccess?.loginId"></strong>
                     </div>
                     <div style="display: flex; justify-content: space-between;">
-                        <span style="color: var(--text-muted);">Login Email:</span>
-                        <strong style="color: var(--text-main);" x-text="activeUserAccess.email"></strong>
+                        <span style="color: var(--text-muted);">Mobile Number:</span>
+                        <strong style="color: var(--text-main);" x-text="activeUserAccess?.phone"></strong>
                     </div>
                     <div style="display: flex; justify-content: space-between;">
-                        <span style="color: var(--text-muted);">Assigned Role:</span>
-                        <span class="tc-badge tc-badge-neutral" x-text="activeUserAccess.role"></span>
+                        <span style="color: var(--text-muted);">Contact Email:</span>
+                        <strong style="color: var(--text-main);" x-text="activeUserAccess?.email"></strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-muted);">Account Status:</span>
+                        <span class="tc-badge tc-badge-success" x-text="activeUserAccess?.status"></span>
                     </div>
                 </div>
 
                 <!-- 1-Click Copy Button -->
-                <button type="button" @click="copyLoginInfo(activeUserAccess.name, activeUserAccess.email, activeUserAccess.systemId, activeUserAccess.officialId)" class="tc-btn tc-btn-primary" style="width: 100%; justify-content: center; gap: 0.5rem; margin-bottom: 1.25rem;">
+                <button type="button" @click="copyLoginInfo(activeUserAccess.name, activeUserAccess.loginId, activeUserAccess.phone, '', activeUserAccess.role)" class="tc-btn tc-btn-primary" style="width: 100%; justify-content: center; gap: 0.5rem; margin-bottom: 1.25rem;">
                     <i data-lucide="copy" style="width: 16px; height: 16px;"></i>
                     <span x-text="copied ? '✓ Credentials Copied!' : 'Copy Portal Login Details'"></span>
                 </button>
@@ -385,11 +394,11 @@
                         Set / Reset User Password
                     </h4>
 
-                    <form :action="'{{ url('admin/users') }}/' + activeUserAccess.id + '/reset-password'" method="POST">
+                    <form :action="'{{ url('admin/users') }}/' + (activeUserAccess?.id || 0) + '/reset-password'" method="POST">
                         @csrf
                         <div class="tc-form-group">
                             <label class="tc-label">New Password for User <span class="required">*</span></label>
-                            <input type="text" name="password" required minlength="6" class="tc-input" placeholder="e.g. Pass@2027 or Student@2027">
+                            <input type="text" name="password" required minlength="6" class="tc-input" placeholder="e.g. Pass@2027 or 02122005">
                         </div>
                         <button type="submit" class="tc-btn tc-btn-outline" style="width: 100%; justify-content: center;">
                             Update User Password
@@ -398,7 +407,10 @@
                 </div>
             </div>
 
-            <div class="tc-modal-footer" style="display: flex; justify-content: flex-end; padding: 1rem 1.5rem;">
+            <div class="tc-modal-footer" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem;">
+                <a :href="'{{ url('admin/users') }}/' + (activeUserAccess?.id || 0)" class="tc-btn tc-btn-outline tc-btn-sm">
+                    Open Full Profile Inspector &rarr;
+                </a>
                 <button type="button" @click="activeUserAccess = null" class="tc-btn tc-btn-outline tc-btn-sm">
                     Close
                 </button>
@@ -406,20 +418,20 @@
         </div>
     </div>
 
-    <!-- Newly Provisioned User Credentials Popup (Shown after adding any role user) -->
-    <div x-show="activeUserAccess" class="tc-modal-backdrop" style="display: none;" x-cloak>
-        <div class="tc-modal" @click.outside="activeUserAccess = null" style="max-width: 520px;">
+    <!-- Newly Provisioned User Credentials Popup (Shown ONLY right after adding any role user) -->
+    <div x-show="newUserAccess" class="tc-modal-backdrop" style="display: none;" x-cloak>
+        <div class="tc-modal" @click.outside="newUserAccess = null" style="max-width: 520px;">
             <div class="tc-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
                 <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
                     <i data-lucide="key" style="width: 18px; height: 18px; color: var(--primary);"></i>
-                    <span>User Account Access &amp; Credentials</span>
+                    <span>Newly Provisioned User Credentials</span>
                 </h3>
-                <button type="button" @click="activeUserAccess = null" style="background: none; border: none; color: var(--text-muted); cursor: pointer;">
+                <button type="button" @click="newUserAccess = null" style="background: none; border: none; color: var(--text-muted); cursor: pointer;">
                     <i data-lucide="x" style="width: 18px; height: 18px;"></i>
                 </button>
             </div>
 
-            <div class="tc-modal-body" style="padding: 1.5rem;" x-show="activeUserAccess">
+            <div class="tc-modal-body" style="padding: 1.5rem;" x-show="newUserAccess">
                 <div style="background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem;">
                     <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 800; text-transform: uppercase; margin-bottom: 0.65rem;">
                         Provisioned Account Initial Credentials
@@ -428,38 +440,38 @@
                     <div style="display: flex; flex-direction: column; gap: 0.65rem; font-size: 0.875rem;">
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--text-muted);">Full Name:</span>
-                            <strong style="color: var(--text-main);" x-text="activeUserAccess?.name"></strong>
+                            <strong style="color: var(--text-main);" x-text="newUserAccess?.name"></strong>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--text-muted);">Role / Category:</span>
-                            <strong style="color: var(--text-main);" x-text="(activeUserAccess?.role || '') + ' (' + (activeUserAccess?.account_type || '') + ')'"></strong>
+                            <strong style="color: var(--text-main);" x-text="(newUserAccess?.role || '') + ' (' + (newUserAccess?.account_type || '') + ')'"></strong>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--text-muted);">Login ID (No Hyphens):</span>
-                            <strong style="font-family: monospace; color: var(--primary);" x-text="activeUserAccess?.login_id"></strong>
+                            <strong style="font-family: monospace; color: var(--primary);" x-text="newUserAccess?.login_id"></strong>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--text-muted);">Mobile Number:</span>
-                            <strong style="color: var(--text-main);" x-text="activeUserAccess?.phone"></strong>
+                            <strong style="color: var(--text-main);" x-text="newUserAccess?.phone"></strong>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--text-muted);">Contact Email:</span>
-                            <strong style="color: var(--text-main);" x-text="activeUserAccess?.email"></strong>
+                            <strong style="color: var(--text-main);" x-text="newUserAccess?.email"></strong>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--text-muted);">Initial Login Password:</span>
-                            <code style="background: rgba(37,99,235,0.15); color: var(--primary); padding: 2px 8px; border-radius: 4px; font-weight: 800;" x-text="activeUserAccess?.password"></code>
+                            <code style="background: rgba(37,99,235,0.15); color: var(--primary); padding: 2px 8px; border-radius: 4px; font-weight: 800;" x-text="newUserAccess?.password"></code>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--text-muted);">Account Status:</span>
-                            <span class="tc-badge tc-badge-success" x-text="activeUserAccess?.status"></span>
+                            <span class="tc-badge tc-badge-success" x-text="newUserAccess?.status"></span>
                         </div>
                     </div>
                 </div>
 
                 <div style="margin-bottom: 1.25rem;">
                     <button type="button"
-                            @click="copyLoginInfo(activeUserAccess.name, activeUserAccess.login_id, activeUserAccess.phone, activeUserAccess.password, activeUserAccess.role)"
+                            @click="copyLoginInfo(newUserAccess.name, newUserAccess.login_id, newUserAccess.phone, newUserAccess.password, newUserAccess.role)"
                             class="tc-btn tc-btn-primary"
                             style="width: 100%; justify-content: center; gap: 0.5rem; padding: 0.75rem;">
                         <i data-lucide="copy" style="width: 16px; height: 16px;"></i>
@@ -468,7 +480,7 @@
                 </div>
 
                 <div style="border-top: 1px solid var(--border-subtle); padding-top: 1.15rem;">
-                    <form :action="'{{ url('admin/users') }}/' + (activeUserAccess?.id || 0) + '/reset-password'" method="POST">
+                    <form :action="'{{ url('admin/users') }}/' + (newUserAccess?.id || 0) + '/reset-password'" method="POST">
                         @csrf
                         <div class="tc-form-group" style="margin-bottom: 0.75rem;">
                             <label class="tc-label">Set / Reset Password (Optional)</label>
@@ -480,10 +492,10 @@
             </div>
 
             <div class="tc-modal-footer" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem;">
-                <a :href="'{{ url('admin/users') }}/' + (activeUserAccess?.id || 0)" class="tc-btn tc-btn-outline tc-btn-sm">
+                <a :href="'{{ url('admin/users') }}/' + (newUserAccess?.id || 0)" class="tc-btn tc-btn-outline tc-btn-sm">
                     Open Full Profile Inspector &rarr;
                 </a>
-                <button type="button" @click="activeUserAccess = null" class="tc-btn tc-btn-outline tc-btn-sm">Close</button>
+                <button type="button" @click="newUserAccess = null" class="tc-btn tc-btn-outline tc-btn-sm">Close</button>
             </div>
         </div>
     </div>

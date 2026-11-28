@@ -183,7 +183,9 @@
                             @else
                                 @if(auth()->user()->isStudent())
                                     @php
-                                        $firstSection = \App\Models\Section::where('course_id', $course->id)->first();
+                                        $firstSection = $course->relationLoaded('sections')
+                                            ? $course->sections->first()
+                                            : \App\Models\Section::where('course_id', $course->id)->when($semester, fn ($q) => $q->where('semester_id', $semester->id))->first();
                                     @endphp
                                     @if($firstSection)
                                         <form action="{{ route('courses.register') }}" method="POST" style="width: 100%;">

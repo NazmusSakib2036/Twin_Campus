@@ -127,9 +127,18 @@
                 </thead>
                 <tbody>
                     @forelse($availableSections as $sec)
-                        @php $isFull = $sec->enrolled_count >= $sec->capacity; @endphp
+                        @php
+                            $isFull = $sec->enrolled_count >= $sec->capacity;
+                            $lvl = $curriculumLevelMap[$sec->course_id] ?? null;
+                            $yrLabel = $lvl ? ('Yr ' . (intdiv($lvl - 1, 3) + 1) . ' • Sem ' . ((($lvl - 1) % 3) + 1)) : null;
+                        @endphp
                         <tr>
-                            <td style="font-weight: 700;">{{ $sec->course?->code }}</td>
+                            <td style="font-weight: 700;">
+                                {{ $sec->course?->code }}
+                                @if($yrLabel)
+                                    <div style="font-size: 0.7rem; color: var(--primary); font-weight: 600;">{{ $yrLabel }}</div>
+                                @endif
+                            </td>
                             <td>{{ $sec->course?->title }}</td>
                             <td>{{ number_format((float) ($sec->course?->credit_hours ?? 0), 1) }}</td>
                             <td>Sec {{ $sec->name }}</td>

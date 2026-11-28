@@ -3,8 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\CostPackage;
+use App\Models\Course;
+use App\Models\Curriculum;
 use App\Models\Program;
+use App\Models\Room;
 use App\Models\Scholarship;
+use App\Models\Section;
 use App\Models\Semester;
 use App\Models\StudentProfile;
 use App\Models\StudentWaiver;
@@ -45,9 +49,17 @@ class AdminErpControlController extends Controller
             ->limit(50)
             ->get();
 
+        $courses = Course::where('status', 'active')->orderBy('code')->get();
+        $facultyMembers = User::where('account_type', 'faculty')->orderBy('name')->get();
+        $rooms = Room::orderBy('room_number')->get();
+        $offeredSectionsCount = $selectedSemester
+            ? Section::where('semester_id', $selectedSemester->id)->count()
+            : 0;
+
         return view('admin.erp-controls.index', compact(
             'semesters', 'selectedSemester', 'costPackages',
-            'programs', 'scholarships', 'students', 'waivers'
+            'programs', 'scholarships', 'students', 'waivers',
+            'courses', 'facultyMembers', 'rooms', 'offeredSectionsCount'
         ));
     }
 
@@ -237,5 +249,56 @@ class AdminErpControlController extends Controller
         $invoice = $this->financeService->generateSemesterInvoice($student, $semester);
 
         return back()->with('success', "Invoice {$invoice->invoice_number} ready for {$student->name} ({$semester->name}).");
+    }
+
+    /**
+     * Open a single course section or bulk-open curriculum courses for a semester.
+     */
+    public function offerSection(Request $request)
+    {
+        $validated = $request->validate([
+            'semester_id' => ['required', 'exists:semesters,id'],
+            'course_id' => ['nullable', 'exists:courses,id'],
+            'program_id' => ['nullable', 'exists:programs,id'],
+            'max_semester_level' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'section_name' => ['nullable', 'string', 'max:20'],
+            'capacity' => ['nullable', 'integer', 'min:5', 'max:200'],
+            'faculty_user_id' => ['nullable', 'exists:users,id'],
+            'room_id' => ['nullable', 'exists:rooms,id'],
+        ]);
+
+        $semester = Semester::findOrFail($validated['semester_id']);
+        $secName = !empty($validated['section_name']) ? $validated['section_name'] : 'A';
+        $capacity = !empty($validated['capacity']) ? (int) $validated['capacity'] : 45;
+        $defaultRoomId = $validated['room_id'] ?? Room::orderBy('id')->value('id');
+        $defaultFacultyId = $validated['faculty_user_id'] ?? User::where('account_type', 'faculty')->orderBy('id')->value('id');
+
+        if (!empty($validated['course_id'])) {
+            $course = Course::findOrFail($validated['course_id']);
+            Section::updateOrCreate(
+                ['course_id' => $course->id, 'semester_id' => $semester->id, 'name' => $secName],
+                ['capacity' => $capacity, 'faculty_user_id' => $defaultFacultyId, 'room_id' => $defaultRoomId]
+            );
+            return back()->with('success', "Section {$secName} opened for {$course->code} in {$semester->name}.");
+        }
+
+        $maxLevel = $validated['max_semester_level'] ?? 12;
+        $courseIds = Curriculum::when(!empty($validated['program_id']), fn ($q) => $q->where('program_id', $validated['program_id']))
+            ->where('semester_level', '<=', $maxLevel)
+            ->pluck('course_id')
+            ->unique();
+
+        $created = 0;
+        foreach (Course::whereIn('id', $courseIds)->get() as $course) {
+            $sec = Section::firstOrCreate(
+                ['course_id' => $course->id, 'semester_id' => $semester->id, 'name' => $secName],
+                ['capacity' => $capacity, 'enrolled_count' => 0, 'faculty_user_id' => $defaultFacultyId, 'room_id' => $defaultRoomId]
+            );
+            if ($sec->wasRecentlyCreated) {
+                $created++;
+            }
+        }
+
+        return back()->with('success', "Opened {$created} new Section {$secName} offerings for {$semester->name}.");
     }
 }

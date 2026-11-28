@@ -153,6 +153,7 @@ class StudentPortalController extends Controller
 
         $registeredCourses = collect();
         $availableSections = collect();
+        $curriculumLevelMap = [];
         $totalRegisteredCredits = 0.0;
 
         if ($student && $semester) {
@@ -165,31 +166,50 @@ class StudentPortalController extends Controller
             $totalRegisteredCredits = (float) $registeredCourses->sum(fn ($cr) => $cr->course?->credit_hours ?? 0);
             $alreadyEnrolledCourseIds = $registeredCourses->pluck('course_id')->toArray();
 
+            $programId = $student->studentProfile?->program_id;
             $deptId = $student->studentProfile?->department_id;
+
+            if ($programId) {
+                $curriculumLevelMap = Curriculum::where('program_id', $programId)
+                    ->pluck('semester_level', 'course_id')
+                    ->toArray();
+            }
+            $programCourseIds = array_keys($curriculumLevelMap);
+
             $availableSections = Section::where('semester_id', $semester->id)
-                ->whereHas('course', function ($q) use ($deptId) {
+                ->where(function ($q) use ($programCourseIds, $deptId) {
+                    if (!empty($programCourseIds)) {
+                        $q->whereIn('course_id', $programCourseIds);
+                    }
                     if ($deptId) {
-                        $q->where('department_id', $deptId);
+                        $method = !empty($programCourseIds) ? 'orWhereHas' : 'whereHas';
+                        $q->{$method}('course', fn ($cq) => $cq->where('department_id', $deptId));
                     }
                 })
                 ->with(['course.prerequisites', 'faculty', 'room'])
-                ->orderBy('course_id')
                 ->get()
-                ->reject(fn ($sec) => in_array($sec->course_id, $alreadyEnrolledCourseIds));
+                ->reject(fn ($sec) => in_array($sec->course_id, $alreadyEnrolledCourseIds))
+                ->sortBy(fn ($sec) => [
+                    $curriculumLevelMap[$sec->course_id] ?? 99,
+                    $sec->course?->code ?? '',
+                    $sec->name,
+                ])
+                ->values();
 
-            if ($availableSections->isEmpty() && $deptId) {
+            if ($availableSections->isEmpty() && ($deptId || $programId)) {
                 $availableSections = Section::where('semester_id', $semester->id)
                     ->with(['course.prerequisites', 'faculty', 'room'])
                     ->orderBy('course_id')
                     ->get()
-                    ->reject(fn ($sec) => in_array($sec->course_id, $alreadyEnrolledCourseIds));
+                    ->reject(fn ($sec) => in_array($sec->course_id, $alreadyEnrolledCourseIds))
+                    ->values();
             }
         }
 
         return view('student.semester-registration', compact(
             'actor', 'student', 'isAdminPreview', 'studentsList',
             'semester', 'registrationOpen', 'registeredCourses',
-            'availableSections', 'totalRegisteredCredits'
+            'availableSections', 'curriculumLevelMap', 'totalRegisteredCredits'
         ));
     }
 

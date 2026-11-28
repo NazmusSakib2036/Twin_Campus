@@ -312,5 +312,65 @@
             </table>
         </div>
     </div>
+
+    <!-- 5. Course Section Offering Switchboard -->
+    @if(isset($courses))
+    <div class="tc-card" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+            <div>
+                <h2 style="font-size: 1.05rem; font-weight: 700; color: var(--text-main);">
+                    5. Offered Course Sections Manager ({{ $selectedSemester?->name ?? 'Semester' }})
+                </h2>
+                <p style="font-size: 0.82rem; color: var(--text-muted);">
+                    Active offered sections in {{ $selectedSemester?->name }}: <strong>{{ $offeredSectionsCount ?? 0 }}</strong>. Open individual sections or bulk-offer a program's courses.
+                </p>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem;">
+            <form method="POST" action="{{ route('admin.erp-controls.offer-section') }}" style="display: flex; flex-direction: column; gap: 0.65rem; padding: 1rem; border: 1px solid var(--border-color); border-radius: 8px;">
+                @csrf
+                <strong style="font-size: 0.88rem;">Open Single Course Section</strong>
+                <input type="hidden" name="semester_id" value="{{ $selectedSemester?->id }}">
+                <select name="course_id" class="tc-input" required>
+                    @foreach($courses as $c)
+                        <option value="{{ $c->id }}">{{ $c->code }} &mdash; {{ $c->title }} ({{ number_format((float) $c->credit_hours, 1) }} Cr)</option>
+                    @endforeach
+                </select>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                    <input type="text" name="section_name" value="A" placeholder="Section (A, B)" class="tc-input" required>
+                    <input type="number" name="capacity" value="45" min="5" max="200" placeholder="Capacity" class="tc-input" required>
+                </div>
+                <select name="faculty_user_id" class="tc-input">
+                    <option value="">Auto-assign Faculty</option>
+                    @foreach($facultyMembers ?? [] as $fac)
+                        <option value="{{ $fac->id }}">{{ $fac->name }} ({{ $fac->official_id ?? $fac->system_id }})</option>
+                    @endforeach
+                </select>
+                <button type="submit" class="tc-btn tc-btn-primary">Open Course Section</button>
+            </form>
+
+            <form method="POST" action="{{ route('admin.erp-controls.offer-section') }}" style="display: flex; flex-direction: column; gap: 0.65rem; padding: 1rem; border: 1px solid var(--border-color); border-radius: 8px;">
+                @csrf
+                <strong style="font-size: 0.88rem;">Bulk-Open Curriculum Courses</strong>
+                <input type="hidden" name="semester_id" value="{{ $selectedSemester?->id }}">
+                <select name="program_id" class="tc-input">
+                    <option value="">All Programs (All Departments)</option>
+                    @foreach($programs as $prog)
+                        <option value="{{ $prog->id }}">{{ $prog->code }} &mdash; {{ $prog->name }}</option>
+                    @endforeach
+                </select>
+                <select name="max_semester_level" class="tc-input">
+                    <option value="3">Year 1 (Semesters 1 - 3)</option>
+                    <option value="6" selected>Year 1 &amp; Year 2 (Levels 1 - 6)</option>
+                    <option value="12">Full Degree Curriculum (Levels 1 - 12)</option>
+                </select>
+                <button type="submit" class="tc-btn" style="background: #cdecf4; color: #166579; border: 1px solid #9bd7e7; font-weight: 700;">
+                    Bulk Open Sections in {{ $selectedSemester?->name }}
+                </button>
+            </form>
+        </div>
+    </div>
+    @endif
 </div>
 @endsection

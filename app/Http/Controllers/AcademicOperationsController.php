@@ -294,9 +294,8 @@ class AcademicOperationsController extends Controller
             ));
         }
 
-        $allCourses = Course::with(['department', 'prerequisites'])->where('status', 'active')->get();
-
         if ($user->isFaculty() && !$user->isStudent()) {
+            $allCourses = Course::with(['department', 'prerequisites'])->where('status', 'active')->orderBy('code')->get();
             $teachingSections = Section::where('faculty_user_id', $user->id)
                 ->when($semester, fn ($q) => $q->where('semester_id', $semester->id))
                 ->with(['course.department', 'room'])
@@ -305,6 +304,21 @@ class AcademicOperationsController extends Controller
             return view('academic.courses', compact('allCourses', 'teachingSections', 'semester'))
                 ->with('userRegistrations', collect());
         }
+
+        $programId = $user->studentProfile?->program_id;
+        $programCourseIds = $programId
+            ? \App\Models\Curriculum::where('program_id', $programId)->pluck('course_id')->toArray()
+            : [];
+
+        $allCourses = Course::with([
+                'department',
+                'prerequisites',
+                'sections' => fn ($q) => $q->when($semester, fn ($sq) => $sq->where('semester_id', $semester->id)),
+            ])
+            ->where('status', 'active')
+            ->when(!empty($programCourseIds), fn ($q) => $q->whereIn('id', $programCourseIds))
+            ->orderBy('code')
+            ->get();
 
         $userRegistrations = CourseRegistration::where('student_user_id', $user->id)
             ->where('semester_id', $semester?->id)

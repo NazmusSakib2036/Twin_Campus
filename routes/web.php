@@ -168,6 +168,7 @@ Route::middleware(['auth', 'active.account'])->group(function () {
         Route::post('/erp-controls/waivers', [AdminErpControlController::class, 'grantWaiver'])->name('erp-controls.waivers.store');
         Route::delete('/erp-controls/waivers/{waiver}', [AdminErpControlController::class, 'revokeWaiver'])->name('erp-controls.waivers.destroy');
         Route::post('/erp-controls/generate-invoice', [AdminErpControlController::class, 'generateStudentInvoice'])->name('erp-controls.generate-invoice');
+        Route::post('/erp-controls/offer-section', [AdminErpControlController::class, 'offerSection'])->name('erp-controls.offer-section');
 
         // Facilities & Campus Management
         Route::get('/facilities', [AdminManagementController::class, 'facilities'])->name('facilities.index');
