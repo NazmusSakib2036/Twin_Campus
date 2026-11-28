@@ -74,11 +74,10 @@ Route::middleware(['auth', 'active.account'])->group(function () {
     Route::post('/face-auth/verify-test', [FaceAuthController::class, 'verifyTest'])->name('face-auth.verify-test');
     Route::post('/face-auth/remove', [FaceAuthController::class, 'remove'])->name('face-auth.remove');
 
-    // Academic Operations
+    // Academic Operations (Routine & Auto-Generated Room Assignments, Courses, Exams, Transcript)
     Route::get('/routine', [AcademicOperationsController::class, 'routine'])->name('routine.index');
-    Route::get('/attendance', [AcademicOperationsController::class, 'attendance'])->name('attendance.index');
-    Route::get('/attendance/section/{section}/qr', [AcademicOperationsController::class, 'launchQrSession'])->name('attendance.launch-qr');
-    Route::post('/attendance/scan', [AcademicOperationsController::class, 'scanQr'])->name('attendance.scan');
+    Route::post('/routine/assign', [AcademicOperationsController::class, 'assignSectionRoutine'])->name('routine.assign');
+    Route::delete('/routine/schedule/{schedule}', [AcademicOperationsController::class, 'deleteSchedule'])->name('routine.schedule.destroy');
     Route::get('/courses', [AcademicOperationsController::class, 'courses'])->name('courses.index');
     Route::post('/courses/register', [AcademicOperationsController::class, 'registerCourse'])->name('courses.register');
     Route::post('/academic/register-course', [AcademicOperationsController::class, 'registerCourse'])->name('academic.register-course');
@@ -109,7 +108,7 @@ Route::middleware(['auth', 'active.account'])->group(function () {
     });
 
     // Faculty 100-Mark Assessment & Result Publishing Portal
-    Route::prefix('faculty')->name('faculty.')->middleware('role:super-admin,university-administrator,examination-controller,department-head,dean,teacher-faculty')->group(function () {
+    Route::prefix('faculty')->name('faculty.')->middleware('role:super-admin,university-administrator,examination-controller,department-head,dean,teacher-faculty,faculty')->group(function () {
         Route::get('/results', [FacultyResultController::class, 'index'])->name('results.index');
         Route::post('/results/save', [FacultyResultController::class, 'saveMarks'])->name('results.save');
     });

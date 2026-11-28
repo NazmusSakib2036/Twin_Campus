@@ -66,14 +66,18 @@
                 </p>
             </div>
 
-            <div style="display: flex; gap: 1rem;">
-                <a href="{{ route('digital-id.index') }}" class="tc-btn tc-btn-primary" style="background: #3B82F6; border-color: #3B82F6;">
-                    <i data-lucide="credit-card" style="width: 18px; height: 18px;"></i>
-                    View Digital ID
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <a href="{{ route('student.semester-registration') }}" class="tc-btn tc-btn-primary" style="background: #3B82F6; border-color: #3B82F6;">
+                    <i data-lucide="clipboard-check" style="width: 18px; height: 18px;"></i>
+                    Semester Registration
                 </a>
-                <a href="{{ route('attendance.index') }}" class="tc-btn tc-btn-outline" style="border-color: rgba(255,255,255,0.3); color: white;">
-                    <i data-lucide="qr-code" style="width: 18px; height: 18px;"></i>
-                    Scan Class QR
+                <a href="{{ route('student.course-plan') }}" class="tc-btn tc-btn-outline" style="border-color: rgba(255,255,255,0.3); color: white;">
+                    <i data-lucide="book-open-check" style="width: 18px; height: 18px;"></i>
+                    Course Plan
+                </a>
+                <a href="{{ route('digital-id.index') }}" class="tc-btn tc-btn-outline" style="border-color: rgba(255,255,255,0.3); color: white;">
+                    <i data-lucide="credit-card" style="width: 18px; height: 18px;"></i>
+                    Digital ID
                 </a>
             </div>
         </div>
@@ -93,15 +97,15 @@
             </div>
         </div>
 
-        <!-- Attendance Percentage -->
+        <!-- Current Semester Registered Courses -->
         <div class="tc-card tc-stat-card">
             <div class="tc-stat-icon-wrapper" style="background: rgba(16, 185, 129, 0.12); color: var(--accent-success);">
-                <i data-lucide="check-square" style="width: 26px; height: 26px;"></i>
+                <i data-lucide="book-open-check" style="width: 26px; height: 26px;"></i>
             </div>
             <div>
-                <div class="tc-stat-label">Attendance Score</div>
-                <div class="tc-stat-value">{{ $attendanceData['percentage'] }}%</div>
-                <div class="tc-stat-sub">{{ $attendanceData['present_count'] }} of {{ $attendanceData['total_sessions'] }} sessions attended</div>
+                <div class="tc-stat-label">Registered Courses</div>
+                <div class="tc-stat-value">{{ $registrations->count() }}</div>
+                <div class="tc-stat-sub">{{ number_format($registrations->sum(fn($r) => $r->course?->credit_hours ?? 0), 1) }} credits active this term</div>
             </div>
         </div>
 

@@ -64,10 +64,6 @@
                     Enrolled Students: <strong>{{ $roster->count() }}</strong>
                 </div>
             </div>
-            <button type="button" id="btnAutoFillAtt" class="tc-btn" style="background: #ffffff; color: #1f6d82; border: 1px solid #9bd7e7; font-weight: 600;">
-                <i data-lucide="qr-code" style="width: 15px; height: 15px;"></i>
-                <span>Auto-Fill Attendance Marks from QR Log</span>
-            </button>
         </div>
 
         @if($roster->isNotEmpty())

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Institutional Class Routine')
+@section('title', 'Institutional Class Routine & Room Allocation')
 
 @section('content')
 <div style="display: flex; flex-direction: column; gap: 1.5rem;">
@@ -11,7 +11,7 @@
                 {{ !empty($isAdminOversight) ? 'University Master Class Timetable & Room Schedule' : 'Institutional Class Timetable & Routine' }}
             </h1>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
-                Official Academic Schedule &bull; {{ $semester?->name ?? 'Spring 2027' }} &bull; Conflict-checked timetable
+                Official Academic Schedule &bull; {{ $semester?->name ?? 'Spring 2027' }} &bull; Automated room &amp; instructor conflict detection
             </p>
         </div>
 
@@ -29,6 +29,109 @@
             </form>
         @endif
     </div>
+
+    <!-- Course, Room & Instructor Assignment -> Auto-Create Routine (Super Admin & Faculty) -->
+    @if(!empty($canManageRoutine) && $semester)
+        <div class="tc-card" style="padding: 1.35rem; border: 1px solid rgba(37, 99, 235, 0.2);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
+                <div>
+                    <h2 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
+                        <i data-lucide="calendar-plus" style="width: 18px; height: 18px; color: var(--primary);"></i>
+                        Course, Instructor &amp; Room Assignment (Auto-Generates Class Routine)
+                    </h2>
+                    <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem;">
+                        Assigning a course, section, room, and time slot automatically opens registration and publishes the class routine for {{ $semester->name }}.
+                    </p>
+                </div>
+                <span class="tc-badge tc-badge-primary">{{ $semester->name }}</span>
+            </div>
+
+            <form method="POST" action="{{ route('routine.assign') }}" style="display: flex; flex-direction: column; gap: 1rem;">
+                @csrf
+                <input type="hidden" name="semester_id" value="{{ $semester->id }}">
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.85rem;">
+                    <div>
+                        <label class="tc-label" style="font-size: 0.78rem;">Course <span class="required">*</span></label>
+                        <select name="course_id" class="tc-select" required>
+                            <option value="">Select Course...</option>
+                            @foreach($assignableCourses as $c)
+                                <option value="{{ $c->id }}">
+                                    {{ $c->code }} &mdash; {{ Str::limit($c->title, 34) }} ({{ $c->department?->code }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="tc-label" style="font-size: 0.78rem;">Section Name <span class="required">*</span></label>
+                        <input type="text" name="section_name" value="A" required maxlength="20" class="tc-input" placeholder="e.g. A, B, Sec-1">
+                    </div>
+
+                    <div>
+                        <label class="tc-label" style="font-size: 0.78rem;">Assigned Classroom / Lab <span class="required">*</span></label>
+                        <select name="room_id" class="tc-select" required>
+                            <option value="">Select Room...</option>
+                            @foreach($rooms as $room)
+                                <option value="{{ $room->id }}">
+                                    {{ $room->room_number }} &mdash; {{ $room->name }} (Cap {{ $room->capacity }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    @if(!empty($isAdminOversight))
+                        <div>
+                            <label class="tc-label" style="font-size: 0.78rem;">Course Instructor (Faculty) <span class="required">*</span></label>
+                            <select name="faculty_user_id" class="tc-select" required>
+                                <option value="">Select Faculty...</option>
+                                @foreach($facultyUsers as $fac)
+                                    <option value="{{ $fac->id }}">{{ $fac->name }} ({{ $fac->official_id ?? $fac->system_id }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @else
+                        <div>
+                            <label class="tc-label" style="font-size: 0.78rem;">Assigned Instructor</label>
+                            <input type="text" class="tc-input" value="{{ auth()->user()->name }}" readonly style="background: var(--bg-hover); color: var(--text-muted);">
+                        </div>
+                    @endif
+
+                    <div>
+                        <label class="tc-label" style="font-size: 0.78rem;">Start Time <span class="required">*</span></label>
+                        <input type="time" name="start_time" value="10:00" required class="tc-input">
+                    </div>
+
+                    <div>
+                        <label class="tc-label" style="font-size: 0.78rem;">End Time <span class="required">*</span></label>
+                        <input type="time" name="end_time" value="11:30" required class="tc-input">
+                    </div>
+
+                    <div>
+                        <label class="tc-label" style="font-size: 0.78rem;">Seat Capacity</label>
+                        <input type="number" name="capacity" value="45" min="5" max="250" class="tc-input">
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding-top: 0.25rem;">
+                    <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 0.65rem;">
+                        <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-main);">Class Days:</span>
+                        @foreach($days as $d)
+                            <label style="display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.82rem; padding: 0.25rem 0.55rem; border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer;">
+                                <input type="checkbox" name="days[]" value="{{ $d }}" {{ in_array($d, ['Sunday', 'Tuesday']) ? 'checked' : '' }}>
+                                <span>{{ substr($d, 0, 3) }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+
+                    <button type="submit" class="tc-btn tc-btn-primary">
+                        <i data-lucide="sparkles" style="width: 16px; height: 16px;"></i>
+                        <span>Assign &amp; Generate Routine</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    @endif
 
     <!-- Day Navigation Filter Pills -->
     <div style="display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border-subtle);">
@@ -49,12 +152,15 @@
                 <table class="tc-table">
                     <thead>
                         <tr>
-                            <th>Day & Time</th>
+                            <th>Day &amp; Time</th>
                             <th>Course</th>
                             <th>Section</th>
                             <th>Room / Facility</th>
                             <th>Faculty Member</th>
                             <th>Building</th>
+                            @if(!empty($canManageRoutine))
+                                <th style="text-align: right;">Action</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody>
@@ -67,25 +173,40 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <div style="font-weight: 700; color: var(--primary);">{{ $sch->section->course->code }}</div>
-                                    <div style="font-size: 0.75rem; color: var(--text-muted);">{{ $sch->section->course->title }}</div>
+                                    <div style="font-weight: 700; color: var(--primary);">{{ $sch->section?->course?->code }}</div>
+                                    <div style="font-size: 0.75rem; color: var(--text-muted);">{{ $sch->section?->course?->title }}</div>
                                 </td>
                                 <td>
-                                    <span class="tc-badge tc-badge-neutral">Sec {{ $sch->section->name }}</span>
+                                    <span class="tc-badge tc-badge-neutral">Sec {{ $sch->section?->name }}</span>
                                 </td>
                                 <td>
-                                    <span class="tc-badge tc-badge-info">{{ $sch->room->name ?? 'Room ' . $sch->room->room_number }}</span>
+                                    <span class="tc-badge tc-badge-info">
+                                        {{ $sch->room?->name ?? ($sch->room?->room_number ? 'Room ' . $sch->room->room_number : 'TBA') }}
+                                    </span>
                                 </td>
                                 <td>
-                                    <div style="font-weight: 600;">{{ $sch->faculty->name ?? 'Course Faculty' }}</div>
+                                    <div style="font-weight: 600;">{{ $sch->faculty?->name ?? 'Course Faculty' }}</div>
                                 </td>
                                 <td>
-                                    <span style="font-size: 0.8rem; color: var(--text-muted);">{{ $sch->room->building->name ?? 'Campus Building' }}</span>
+                                    <span style="font-size: 0.8rem; color: var(--text-muted);">{{ $sch->room?->building?->name ?? 'Campus Building' }}</span>
                                 </td>
+                                @if(!empty($canManageRoutine))
+                                    <td style="text-align: right;">
+                                        @if(!empty($isAdminOversight) || (int) $sch->faculty_user_id === (int) auth()->id())
+                                            <form method="POST" action="{{ route('routine.schedule.destroy', $sch) }}" style="display: inline;" onsubmit="return confirm('Remove this routine slot?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="tc-btn tc-btn-outline tc-btn-sm" style="color: var(--accent-danger); padding: 0.25rem 0.55rem;" title="Remove Slot">
+                                                    <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </td>
+                                @endif
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                                <td colspan="{{ !empty($canManageRoutine) ? 7 : 6 }}" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
                                     No lectures scheduled for this selection.
                                 </td>
                             </tr>
@@ -97,4 +218,3 @@
     </div>
 </div>
 @endsection
-

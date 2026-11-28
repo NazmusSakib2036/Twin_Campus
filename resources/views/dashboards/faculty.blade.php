@@ -16,10 +16,14 @@
                     {{ auth()->user()->facultyProfile?->designation?->title ?? 'Faculty Member' }} &bull; {{ auth()->user()->facultyProfile?->department?->name ?? 'Department of CSE' }}
                 </p>
             </div>
-            <div style="display: flex; gap: 0.75rem;">
-                <a href="{{ route('attendance.index') }}" class="tc-btn tc-btn-primary" style="background: #0D9488; border-color: #0D9488;">
-                    <i data-lucide="qr-code" style="width: 18px; height: 18px;"></i>
-                    Attendance Portal
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <a href="{{ route('routine.index') }}" class="tc-btn tc-btn-primary" style="background: #0D9488; border-color: #0D9488;">
+                    <i data-lucide="calendar-plus" style="width: 18px; height: 18px;"></i>
+                    Courses, Rooms &amp; Routine
+                </a>
+                <a href="{{ route('faculty.results.index') }}" class="tc-btn tc-btn-outline" style="border-color: rgba(255,255,255,0.35); color: #ffffff;">
+                    <i data-lucide="file-spreadsheet" style="width: 18px; height: 18px;"></i>
+                    Publish Results (100M)
                 </a>
             </div>
         </div>
@@ -47,11 +51,11 @@
                             </div>
                             <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">
                                 <div>Enrolled: <strong>{{ $sec->enrolled_count }}</strong> / {{ $sec->capacity }} students</div>
-                                <div>Assigned Room: <strong>{{ $sec->room->name ?? 'Room ' . $sec->room->room_number }}</strong></div>
+                                <div>Assigned Room: <strong>{{ $sec->room?->name ?? ($sec->room?->room_number ? 'Room ' . $sec->room->room_number : 'TBA') }}</strong></div>
                             </div>
                             <div style="display: flex; gap: 0.5rem;">
-                                <a href="{{ route('attendance.launch-qr', $sec) }}" class="tc-btn tc-btn-primary tc-btn-sm" style="flex: 1; justify-content: center;">
-                                    <i data-lucide="qr-code" style="width: 14px; height: 14px;"></i> Launch Live QR
+                                <a href="{{ route('faculty.results.index', ['section_id' => $sec->id]) }}" class="tc-btn tc-btn-primary tc-btn-sm" style="flex: 1; justify-content: center;">
+                                    <i data-lucide="file-spreadsheet" style="width: 14px; height: 14px;"></i> Gradebook (100M)
                                 </a>
                             </div>
                         </div>
@@ -98,11 +102,11 @@
                                 </td>
                                 <td>Section {{ $cls->section->name }}</td>
                                 <td>
-                                    <span class="tc-badge tc-badge-neutral">{{ $cls->room->name ?? 'Room ' . $cls->room->room_number }}</span>
+                                    <span class="tc-badge tc-badge-neutral">{{ $cls->room?->name ?? ($cls->room?->room_number ? 'Room ' . $cls->room->room_number : 'TBA') }}</span>
                                 </td>
                                 <td>
-                                    <a href="{{ route('attendance.launch-qr', $cls->section) }}" class="tc-btn tc-btn-primary tc-btn-sm">
-                                        <i data-lucide="scan-line" style="width: 14px; height: 14px;"></i> Start Class QR
+                                    <a href="{{ route('faculty.results.index', ['section_id' => $cls->section_id]) }}" class="tc-btn tc-btn-primary tc-btn-sm">
+                                        <i data-lucide="file-spreadsheet" style="width: 14px; height: 14px;"></i> Open Gradebook
                                     </a>
                                 </td>
                             </tr>

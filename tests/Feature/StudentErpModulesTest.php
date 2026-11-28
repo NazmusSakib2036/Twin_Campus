@@ -469,4 +469,103 @@ class StudentErpModulesTest extends TestCase
             ])
             ->assertSessionHas('success');
     }
+
+    public function test_super_admin_and_faculty_assign_course_room_and_auto_generate_routine(): void
+    {
+        $building = \App\Models\Building::create([
+            'campus_id' => $this->student->campus_id,
+            'name' => 'Academic Complex',
+            'code' => 'BLD-1',
+            'total_floors' => 4,
+            'primary_use' => 'academic',
+        ]);
+        $floor = \App\Models\Floor::create(['building_id' => $building->id, 'floor_number' => 1, 'floor_name' => '1st Floor']);
+        $room = Room::create([
+            'building_id' => $building->id,
+            'floor_id' => $floor->id,
+            'room_number' => 'CR-401',
+            'name' => 'Smart Hall 401',
+            'room_type' => 'classroom',
+            'capacity' => 50,
+            'status' => 'available',
+        ]);
+
+        // Faculty assigns themselves to teach a course in Smart Hall 401 on Sunday & Tuesday
+        $this->actingAs($this->faculty)
+            ->post('/routine/assign', [
+                'course_id' => $this->course->id,
+                'section_name' => 'B',
+                'room_id' => $room->id,
+                'capacity' => 50,
+                'days' => ['Sunday', 'Tuesday'],
+                'start_time' => '10:00',
+                'end_time' => '11:30',
+            ])
+            ->assertSessionHas('success');
+
+        $newSection = Section::where('course_id', $this->course->id)
+            ->where('semester_id', $this->semester->id)
+            ->where('name', 'B')
+            ->first();
+
+        $this->assertNotNull($newSection);
+        $this->assertEquals($this->faculty->id, $newSection->faculty_user_id);
+        $this->assertEquals($room->id, $newSection->room_id);
+
+        // ClassSchedule rows auto-created for both weekdays
+        $this->assertDatabaseHas('class_schedules', [
+            'section_id' => $newSection->id,
+            'room_id' => $room->id,
+            'faculty_user_id' => $this->faculty->id,
+            'day_of_week' => 'Sunday',
+            'start_time' => '10:00:00',
+            'end_time' => '11:30:00',
+            'is_published' => 1,
+        ]);
+        $this->assertDatabaseHas('class_schedules', [
+            'section_id' => $newSection->id,
+            'day_of_week' => 'Tuesday',
+        ]);
+
+        // Super Admin assigning a conflicting section to the exact same room/time slot is blocked
+        $otherCourse = Course::create([
+            'department_id' => $this->program->department_id,
+            'code' => 'CSE 9999',
+            'title' => 'Conflict Check Course',
+            'credit_hours' => 3.0,
+            'lecture_hours' => 3.0,
+            'lab_hours' => 0.0,
+            'course_type' => 'theory',
+        ]);
+
+        $this->actingAs($this->superAdmin)
+            ->post('/routine/assign', [
+                'course_id' => $otherCourse->id,
+                'section_name' => 'A',
+                'faculty_user_id' => $this->faculty->id,
+                'room_id' => $room->id,
+                'days' => ['Sunday'],
+                'start_time' => '10:30',
+                'end_time' => '12:00',
+            ])
+            ->assertSessionHas('error');
+
+        // Super Admin assigns non-conflicting slot successfully
+        $this->actingAs($this->superAdmin)
+            ->post('/routine/assign', [
+                'course_id' => $otherCourse->id,
+                'section_name' => 'A',
+                'faculty_user_id' => $this->faculty->id,
+                'room_id' => $room->id,
+                'days' => ['Wednesday'],
+                'start_time' => '14:00',
+                'end_time' => '15:30',
+            ])
+            ->assertSessionHas('success');
+
+        $this->actingAs($this->faculty)->get('/routine?day=all')
+            ->assertStatus(200)
+            ->assertSee('Smart Hall 401')
+            ->assertSee('CSE 9999');
+    }
 }

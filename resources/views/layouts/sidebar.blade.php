@@ -64,11 +64,6 @@
                 <span class="tc-sidebar-text">Master Class Routine</span>
             </a>
 
-            <a href="{{ route('attendance.index') }}" class="tc-nav-link {{ request()->routeIs('attendance.*') ? 'active' : '' }}">
-                <i data-lucide="qr-code" class="tc-nav-icon"></i>
-                <span class="tc-sidebar-text">Attendance Monitor</span>
-            </a>
-
             <a href="{{ route('courses.index') }}" class="tc-nav-link {{ request()->routeIs('courses.*') ? 'active' : '' }}">
                 <i data-lucide="book-marked" class="tc-nav-icon"></i>
                 <span class="tc-sidebar-text">Courses &amp; Enrollments</span>
@@ -95,12 +90,7 @@
             <div class="tc-nav-section-title">Faculty Operations</div>
             <a href="{{ route('routine.index') }}" class="tc-nav-link {{ request()->routeIs('routine.*') ? 'active' : '' }}">
                 <i data-lucide="calendar" class="tc-nav-icon"></i>
-                <span class="tc-sidebar-text">Teaching Routine</span>
-            </a>
-
-            <a href="{{ route('attendance.index') }}" class="tc-nav-link {{ request()->routeIs('attendance.*') ? 'active' : '' }}">
-                <i data-lucide="qr-code" class="tc-nav-icon"></i>
-                <span class="tc-sidebar-text">Attendance Manager</span>
+                <span class="tc-sidebar-text">Teaching Routine &amp; Rooms</span>
             </a>
 
             <a href="{{ route('courses.index') }}" class="tc-nav-link {{ request()->routeIs('courses.*') ? 'active' : '' }}">
@@ -170,11 +160,6 @@
             <a href="{{ route('routine.index') }}" class="tc-nav-link {{ request()->routeIs('routine.*') ? 'active' : '' }}">
                 <i data-lucide="calendar" class="tc-nav-icon"></i>
                 <span class="tc-sidebar-text">Class Routine</span>
-            </a>
-
-            <a href="{{ route('attendance.index') }}" class="tc-nav-link {{ request()->routeIs('attendance.*') ? 'active' : '' }}">
-                <i data-lucide="qr-code" class="tc-nav-icon"></i>
-                <span class="tc-sidebar-text">Attendance Portal</span>
             </a>
 
             <a href="{{ route('examinations.index') }}" class="tc-nav-link {{ request()->routeIs('examinations.*') || request()->routeIs('academic.transcript') ? 'active' : '' }}">

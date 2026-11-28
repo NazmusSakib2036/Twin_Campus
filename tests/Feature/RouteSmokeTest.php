@@ -106,7 +106,6 @@ class RouteSmokeTest extends TestCase
             '/admin/intelligence',
             '/admin/settings',
             '/routine',
-            '/attendance',
             '/courses',
             '/examinations',
             '/finance',
@@ -146,7 +145,6 @@ class RouteSmokeTest extends TestCase
             '/digital-id',
             '/face-auth',
             '/routine',
-            '/attendance',
             '/courses',
             '/examinations',
             '/finance',
@@ -168,7 +166,7 @@ class RouteSmokeTest extends TestCase
         $routes = [
             '/dashboard',
             '/routine',
-            '/attendance',
+            '/faculty/results',
         ];
 
         foreach ($routes as $route) {
@@ -186,6 +184,9 @@ class RouteSmokeTest extends TestCase
         $this->actingAs($this->student)->get('/digital-twin')->assertStatus(404);
         $this->actingAs($this->student)->get('/support')->assertStatus(404);
         $this->actingAs($this->admin)->get('/support')->assertStatus(404);
+        $this->actingAs($this->admin)->get('/attendance')->assertStatus(404);
+        $this->actingAs($this->student)->get('/attendance')->assertStatus(404);
+        $this->actingAs($this->faculty)->get('/attendance')->assertStatus(404);
 
         foreach ([$this->admin, $this->student, $this->faculty] as $actor) {
             $dash = $this->actingAs($actor)->get('/dashboard');
@@ -193,6 +194,9 @@ class RouteSmokeTest extends TestCase
             $dash->assertDontSee('Digital Twin Campus');
             $dash->assertDontSee('Tickets & Grievances');
             $dash->assertDontSee('2D Digital Twin');
+            $dash->assertDontSee('Attendance Portal');
+            $dash->assertDontSee('Attendance Manager');
+            $dash->assertDontSee('Attendance Monitor');
         }
     }
 
