@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\FaceVerificationServiceInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
@@ -32,23 +33,37 @@ class AuthController extends Controller
     }
 
     /**
-     * Authenticate via Email/Password
+     * Authenticate strictly via University Official/System ID & Password (Email login disabled)
      */
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email' => ['required', 'string', 'email'],
+            'login_id' => [
+                'required',
+                'string',
+                'max:64',
+                function ($attribute, $value, $fail) {
+                    $trimmed = trim((string) $value);
+                    if (str_contains($trimmed, '@')) {
+                        $fail('Email login is not allowed. Please sign in using your University ID and password.');
+                    }
+                    if (str_contains($trimmed, '-')) {
+                        $fail('University ID cannot contain hyphens (-). Enter your numeric ID (e.g. 412601600001).');
+                    }
+                },
+            ],
             'password' => ['required', 'string'],
             'remember' => ['nullable', 'boolean'],
         ]);
 
-        $throttleKey = Str::lower($credentials['email']) . '|' . $request->ip();
+        $loginId = trim($credentials['login_id']);
+        $throttleKey = Str::lower($loginId) . '|' . $request->ip();
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
-            
+
             LoginLog::create([
-                'email_attempted' => $credentials['email'],
+                'email_attempted' => $loginId,
                 'login_method' => 'password',
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
@@ -57,22 +72,21 @@ class AuthController extends Controller
             ]);
 
             return back()->withErrors([
-                'email' => "Too many login attempts. Please wait {$seconds} seconds before trying again.",
+                'login_id' => "Too many login attempts. Please wait {$seconds} seconds before trying again.",
             ]);
         }
 
         $remember = $request->boolean('remember');
+        $user = User::findByUniversityId($loginId);
 
-        if (Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password']], $remember)) {
+        if ($user && Hash::check($credentials['password'], $user->password)) {
+            if ($user->status !== 'active') {
+                return back()->withErrors(['login_id' => 'Your institutional account has been suspended or deactivated. Contact Registrar.']);
+            }
+
+            Auth::login($user, $remember);
             $request->session()->regenerate();
             RateLimiter::clear($throttleKey);
-
-            $user = Auth::user();
-
-            if ($user->status !== 'active') {
-                Auth::logout();
-                return back()->withErrors(['email' => 'Your institutional account has been suspended or deactivated. Contact Registrar.']);
-            }
 
             $user->update([
                 'last_login_at' => now(),
@@ -82,7 +96,7 @@ class AuthController extends Controller
 
             LoginLog::create([
                 'user_id' => $user->id,
-                'email_attempted' => $credentials['email'],
+                'email_attempted' => $loginId,
                 'login_method' => 'password',
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
@@ -95,17 +109,17 @@ class AuthController extends Controller
         RateLimiter::hit($throttleKey, 300);
 
         LoginLog::create([
-            'email_attempted' => $credentials['email'],
+            'email_attempted' => $loginId,
             'login_method' => 'password',
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
             'status' => 'failed',
-            'failure_reason' => 'Invalid email or password credentials.',
+            'failure_reason' => 'Invalid University ID or password credentials.',
         ]);
 
         return back()->withErrors([
-            'email' => 'The provided credentials do not match our institutional records.',
-        ])->onlyInput('email');
+            'login_id' => 'Invalid University ID or password. Please verify your hyphen-free ID and try again.',
+        ])->onlyInput('login_id');
     }
 
     /**

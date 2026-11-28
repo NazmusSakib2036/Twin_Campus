@@ -69,22 +69,26 @@ class User extends Authenticatable
     }
 
     /**
-     * Generate a guaranteed-unique system UID (USR-YYYY-XXXX).
-     * Inspects ALL users (including soft-deleted) to prevent duplicate key constraint violations.
+     * Generate a guaranteed-unique hyphen-free numeric system ID (e.g. 992600000001).
+     * Never contains hyphens (-). Replaced by permanent Official ID on approval/enrollment.
      */
-    public static function generateUniqueSystemId(?string $year = null): string
+    public static function generateUniqueSystemId(?string $year = null, ?string $prefixCode = null): string
     {
-        $year = $year ?: date('Y');
-        $prefix = "USR-{$year}-";
+        $year2 = $year ? substr(preg_replace('/\D/', '', $year), -2) : date('y');
+        if (strlen($year2) !== 2) {
+            $year2 = date('y');
+        }
 
-        // Fetch all existing system_ids with this prefix (including trashed records)
+        $deptPrefix = $prefixCode ? str_pad(substr(preg_replace('/\D/', '', $prefixCode), 0, 2), 2, '0', STR_PAD_LEFT) : '99';
+        $prefix = $deptPrefix . $year2 . '0000';
+
         $existing = self::withTrashed()
             ->where('system_id', 'like', "{$prefix}%")
             ->pluck('system_id');
 
         $maxSeq = 0;
         foreach ($existing as $sysId) {
-            if (preg_match('/^USR-\d{4}-(\d+)$/', $sysId, $matches)) {
+            if (preg_match('/^\d{8}(\d{4})$/', (string) $sysId, $matches)) {
                 $num = (int) $matches[1];
                 if ($num > $maxSeq) {
                     $maxSeq = $num;
@@ -94,16 +98,30 @@ class User extends Authenticatable
 
         $nextSeq = $maxSeq + 1;
 
-        // Loop until guaranteed unique across entire table
         do {
             $candidate = $prefix . str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
-            $exists = self::withTrashed()->where('system_id', $candidate)->exists();
+            $exists = self::withTrashed()->where('system_id', $candidate)->orWhere('official_id', $candidate)->exists();
             if ($exists) {
                 $nextSeq++;
             }
         } while ($exists);
 
         return $candidate;
+    }
+
+    /**
+     * Resolve a user strictly by their University Official ID or System ID (email not allowed).
+     */
+    public static function findByUniversityId(string $identifier): ?self
+    {
+        $clean = trim($identifier);
+        if ($clean === '' || str_contains($clean, '@') || str_contains($clean, '-')) {
+            return null;
+        }
+
+        return self::where('official_id', $clean)
+            ->orWhere('system_id', $clean)
+            ->first();
     }
 
     // Role & Permission Relations

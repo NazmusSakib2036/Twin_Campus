@@ -231,12 +231,14 @@ class LocalFaceVerificationService implements FaceVerificationServiceInterface
             return null;
         }
 
-        // If hint is provided (email, system_id, or official_id)
+        // If hint is provided (strictly Official ID or System ID; email hint ignored/disallowed for login)
         if ($emailHint) {
+            if (str_contains($emailHint, '@')) {
+                return null;
+            }
             $user = User::where(function($q) use ($emailHint) {
-                $q->where('email', $emailHint)
-                  ->orWhere('system_id', $emailHint)
-                  ->orWhere('official_id', $emailHint);
+                $q->where('official_id', $emailHint)
+                  ->orWhere('system_id', $emailHint);
             })->where('face_auth_enabled', true)->first();
 
             if ($user) {

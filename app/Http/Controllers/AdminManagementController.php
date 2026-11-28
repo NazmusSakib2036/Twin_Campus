@@ -594,19 +594,26 @@ class AdminManagementController extends Controller
 
             $admission->update(['enrolled_user_id' => $user->id]);
 
+            // Auto-issue permanent, immutable hyphen-free numeric University ID & Digital ID Card
+            app(OfficialIdentityService::class)->generateOfficialId($user, Auth::user(), $admission);
+            $user->refresh();
+
             return $user;
         });
+
+        $loginId = $user->official_id ?? $user->system_id;
 
         session()->flash('new_student_access', [
             'name' => $user->name,
             'email' => $user->email,
-            'system_id' => $user->system_id,
+            'official_id' => $loginId,
+            'system_id' => $loginId,
             'password' => 'Student@2027',
             'phone' => $user->phone,
         ]);
 
         return redirect()->route('admin.admissions.index')
-            ->with('success', "Admission approved! Created student account for {$admission->applicant_name} ({$admission->email}) with initial password 'Student@2027'.");
+            ->with('success', "Admission approved & enrolled! Student Login ID: {$loginId} | Initial Password: 'Student@2027' (Immutable ID).");
     }
 
     public function rejectAdmission(Request $request, Admission $admission)

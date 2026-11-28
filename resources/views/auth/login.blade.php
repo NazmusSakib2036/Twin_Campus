@@ -2,6 +2,31 @@
 
 @section('title', 'Institutional Sign In')
 
+@php
+    $demoIds = [];
+    try {
+        if (\Illuminate\Support\Facades\Schema::hasTable('users')) {
+            $emails = [
+                'superadmin@twincampus.edu',
+                'admin@twincampus.edu',
+                'head.cse@twincampus.edu',
+                'dr.kamal@twincampus.edu',
+                'student.verified@twincampus.edu',
+                'student.pending@twincampus.edu',
+                'student.correction@twincampus.edu',
+                'staff@twincampus.edu',
+            ];
+            $demoIds = \App\Models\User::whereIn('email', $emails)
+                ->get()
+                ->mapWithKeys(fn($u) => [$u->email => ($u->official_id ?: $u->system_id)])
+                ->all();
+        }
+    } catch (\Throwable $e) {
+        $demoIds = [];
+    }
+    $defaultLoginId = old('login_id', $demoIds['superadmin@twincampus.edu'] ?? '102600000001');
+@endphp
+
 @section('content')
 <div style="max-width: 460px; width: 100%;">
     <div class="tc-card" style="box-shadow: var(--shadow-xl); border-radius: 16px;">
@@ -11,7 +36,7 @@
                 <div class="tc-brand-logo" style="width: 50px; height: 50px; font-size: 1.4rem; margin: 0 auto 1rem;">TC</div>
                 <h1 style="font-size: 1.45rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px;">Institutional Sign In</h1>
                 <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.35rem;">
-                    Sign in to your university operating account
+                    Sign in strictly with your Official University ID and password
                 </p>
             </div>
 
@@ -25,16 +50,28 @@
                 </div>
             @endif
 
-            <!-- Standard Password Login Form -->
+            <!-- Strict ID + Password Login Form (Email Disabled) -->
             <form action="{{ route('login') }}" method="POST">
                 @csrf
 
                 <div class="tc-form-group">
-                    <label class="tc-label">Institutional Email / User ID <span class="required">*</span></label>
+                    <label class="tc-label">University ID <span class="required">*</span></label>
                     <div style="position: relative;">
-                        <i data-lucide="mail" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-muted);"></i>
-                        <input type="email" name="email" id="login-email" value="{{ old('email', 'superadmin@twincampus.edu') }}" required class="tc-input" style="padding-left: 2.3rem;" placeholder="name@twincampus.edu">
+                        <i data-lucide="hash" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-muted);"></i>
+                        <input type="text"
+                               name="login_id"
+                               id="login-id"
+                               value="{{ $defaultLoginId }}"
+                               required
+                               autocomplete="username"
+                               inputmode="numeric"
+                               class="tc-input"
+                               style="padding-left: 2.3rem; font-family: monospace; font-weight: 700; letter-spacing: 0.4px;"
+                               placeholder="e.g. 412601600001">
                     </div>
+                    <span style="font-size: 0.72rem; color: var(--text-muted); display: block; margin-top: 0.3rem;">
+                        Enter your hyphen-free numeric University ID. Email login is not permitted.
+                    </span>
                 </div>
 
                 <div class="tc-form-group">
@@ -56,7 +93,7 @@
 
                 <button type="submit" class="tc-btn tc-btn-primary" style="width: 100%; padding: 0.75rem; font-size: 0.95rem; justify-content: center;">
                     <i data-lucide="log-in" style="width: 18px; height: 18px;"></i>
-                    Sign In to Twin Campus
+                    Sign In with University ID
                 </button>
             </form>
 
@@ -82,17 +119,33 @@
             <div style="margin-top: 1.75rem; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 1rem;">
                 <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.4rem;">
                     <i data-lucide="key-round" style="width: 14px; height: 14px; color: var(--primary);"></i>
-                    Quick Role Test Switcher
+                    Quick Role ID Switcher
                 </div>
                 <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
-                    <button type="button" onclick="fillCredentials('superadmin@twincampus.edu', 'password')" class="tc-badge tc-badge-neutral" style="cursor: pointer; border: 1px solid var(--border-strong);">Super Admin</button>
-                    <button type="button" onclick="fillCredentials('admin@twincampus.edu', 'password')" class="tc-badge tc-badge-neutral" style="cursor: pointer; border: 1px solid var(--border-strong);">Univ Admin</button>
-                    <button type="button" onclick="fillCredentials('head.cse@twincampus.edu', 'password')" class="tc-badge tc-badge-neutral" style="cursor: pointer; border: 1px solid var(--border-strong);">Dept Head</button>
-                    <button type="button" onclick="fillCredentials('dr.kamal@twincampus.edu', 'password')" class="tc-badge tc-badge-neutral" style="cursor: pointer; border: 1px solid var(--border-strong);">Faculty</button>
-                    <button type="button" onclick="fillCredentials('student.verified@twincampus.edu', 'password')" class="tc-badge tc-badge-success" style="cursor: pointer; border: 1px solid var(--accent-success);">Student (Verified)</button>
-                    <button type="button" onclick="fillCredentials('student.pending@twincampus.edu', 'password')" class="tc-badge tc-badge-info" style="cursor: pointer; border: 1px solid var(--accent-info);">Student (Pending)</button>
-                    <button type="button" onclick="fillCredentials('student.correction@twincampus.edu', 'password')" class="tc-badge tc-badge-danger" style="cursor: pointer; border: 1px solid var(--accent-danger);">Student (Correction)</button>
-                    <button type="button" onclick="fillCredentials('staff@twincampus.edu', 'password')" class="tc-badge tc-badge-neutral" style="cursor: pointer; border: 1px solid var(--border-strong);">Staff</button>
+                    @if(!empty($demoIds['superadmin@twincampus.edu']))
+                        <button type="button" onclick="fillCredentials('{{ $demoIds['superadmin@twincampus.edu'] }}', 'password')" class="tc-badge tc-badge-neutral" style="cursor: pointer; border: 1px solid var(--border-strong);" title="ID: {{ $demoIds['superadmin@twincampus.edu'] }}">Super Admin</button>
+                    @endif
+                    @if(!empty($demoIds['admin@twincampus.edu']))
+                        <button type="button" onclick="fillCredentials('{{ $demoIds['admin@twincampus.edu'] }}', 'password')" class="tc-badge tc-badge-neutral" style="cursor: pointer; border: 1px solid var(--border-strong);" title="ID: {{ $demoIds['admin@twincampus.edu'] }}">Univ Admin</button>
+                    @endif
+                    @if(!empty($demoIds['head.cse@twincampus.edu']))
+                        <button type="button" onclick="fillCredentials('{{ $demoIds['head.cse@twincampus.edu'] }}', 'password')" class="tc-badge tc-badge-neutral" style="cursor: pointer; border: 1px solid var(--border-strong);" title="ID: {{ $demoIds['head.cse@twincampus.edu'] }}">Dept Head</button>
+                    @endif
+                    @if(!empty($demoIds['dr.kamal@twincampus.edu']))
+                        <button type="button" onclick="fillCredentials('{{ $demoIds['dr.kamal@twincampus.edu'] }}', 'password')" class="tc-badge tc-badge-neutral" style="cursor: pointer; border: 1px solid var(--border-strong);" title="ID: {{ $demoIds['dr.kamal@twincampus.edu'] }}">Faculty</button>
+                    @endif
+                    @if(!empty($demoIds['student.verified@twincampus.edu']))
+                        <button type="button" onclick="fillCredentials('{{ $demoIds['student.verified@twincampus.edu'] }}', 'password')" class="tc-badge tc-badge-success" style="cursor: pointer; border: 1px solid var(--accent-success);" title="ID: {{ $demoIds['student.verified@twincampus.edu'] }}">Student (Verified)</button>
+                    @endif
+                    @if(!empty($demoIds['student.pending@twincampus.edu']))
+                        <button type="button" onclick="fillCredentials('{{ $demoIds['student.pending@twincampus.edu'] }}', 'password')" class="tc-badge tc-badge-info" style="cursor: pointer; border: 1px solid var(--accent-info);" title="ID: {{ $demoIds['student.pending@twincampus.edu'] }}">Student (Pending)</button>
+                    @endif
+                    @if(!empty($demoIds['student.correction@twincampus.edu']))
+                        <button type="button" onclick="fillCredentials('{{ $demoIds['student.correction@twincampus.edu'] }}', 'password')" class="tc-badge tc-badge-danger" style="cursor: pointer; border: 1px solid var(--accent-danger);" title="ID: {{ $demoIds['student.correction@twincampus.edu'] }}">Student (Correction)</button>
+                    @endif
+                    @if(!empty($demoIds['staff@twincampus.edu']))
+                        <button type="button" onclick="fillCredentials('{{ $demoIds['staff@twincampus.edu'] }}', 'password')" class="tc-badge tc-badge-neutral" style="cursor: pointer; border: 1px solid var(--border-strong);" title="ID: {{ $demoIds['staff@twincampus.edu'] }}">Staff</button>
+                    @endif
                 </div>
             </div>
         </div>
@@ -100,10 +153,9 @@
 </div>
 
 <script>
-    function fillCredentials(email, password) {
-        document.getElementById('login-email').value = email;
+    function fillCredentials(loginId, password) {
+        document.getElementById('login-id').value = loginId;
         document.getElementById('login-password').value = password;
     }
 </script>
 @endsection
-
