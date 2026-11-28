@@ -351,22 +351,22 @@
                         </div>
                     </div>
 
-                    <!-- 4. Personal, Family & Address (Optional) -->
+                    <!-- 4. Personal, Family & Address (Required) -->
                     <div class="card">
                         <div class="card-head">
                             <div class="card-title"><i data-lucide="file-text" style="width: 17px; height: 17px; color: var(--primary);"></i> 4. Personal, Family &amp; Address Details</div>
-                            <span class="badge-opt">Optional</span>
+                            <span class="badge-req">Required</span>
                         </div>
                         <div class="card-body">
                             <div class="row-3">
                                 <div class="field">
-                                    <label class="label">Date of Birth</label>
-                                    <input type="date" name="date_of_birth" value="{{ old('date_of_birth') }}" class="input">
+                                    <label class="label">Date of Birth <span class="req">*</span></label>
+                                    <input type="date" name="date_of_birth" value="{{ old('date_of_birth') }}" class="input" required>
                                     <span style="font-size: 0.7rem; color: var(--muted);">Sets initial portal password (<code>DDMMYYYY</code>, e.g. 02122005).</span>
                                 </div>
                                 <div class="field">
-                                    <label class="label">Gender</label>
-                                    <select name="gender" class="select">
+                                    <label class="label">Gender <span class="req">*</span></label>
+                                    <select name="gender" class="select" required>
                                         <option value="">Select Gender</option>
                                         <option value="male" {{ old('gender') === 'male' ? 'selected' : '' }}>Male</option>
                                         <option value="female" {{ old('gender') === 'female' ? 'selected' : '' }}>Female</option>
@@ -374,8 +374,8 @@
                                     </select>
                                 </div>
                                 <div class="field">
-                                    <label class="label">Blood Group</label>
-                                    <select name="blood_group" class="select">
+                                    <label class="label">Blood Group <span class="req">*</span></label>
+                                    <select name="blood_group" class="select" required>
                                         <option value="">Select Group</option>
                                         @foreach(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $bg)
                                             <option value="{{ $bg }}" {{ old('blood_group') === $bg ? 'selected' : '' }}>{{ $bg }}</option>
@@ -385,40 +385,50 @@
                             </div>
                             <div class="row-3">
                                 <div class="field">
-                                    <label class="label">NID / Birth Reg. No</label>
-                                    <input type="text" name="national_id" value="{{ old('national_id') }}" class="input" placeholder="10 or 17 digits">
+                                    <label class="label">Religion <span class="req">*</span></label>
+                                    <input type="text" name="religion" value="{{ old('religion') }}" class="input" placeholder="e.g. Islam / Hinduism / etc." required>
                                 </div>
                                 <div class="field">
-                                    <label class="label">Father's Name</label>
-                                    <input type="text" name="father_name" value="{{ old('father_name') }}" class="input" placeholder="Father's legal name">
+                                    <label class="label">Nationality <span class="req">*</span></label>
+                                    <input type="text" name="nationality" value="{{ old('nationality', 'Bangladeshi') }}" class="input" required>
                                 </div>
                                 <div class="field">
-                                    <label class="label">Mother's Name</label>
-                                    <input type="text" name="mother_name" value="{{ old('mother_name') }}" class="input" placeholder="Mother's legal name">
-                                </div>
-                            </div>
-                            <div class="row-3">
-                                <div class="field">
-                                    <label class="label">Guardian Name</label>
-                                    <input type="text" name="guardian_name" value="{{ old('guardian_name') }}" class="input" placeholder="Parent or local guardian">
-                                </div>
-                                <div class="field">
-                                    <label class="label">Guardian Phone</label>
-                                    <input type="text" name="guardian_phone" value="{{ old('guardian_phone') }}" class="input" placeholder="+880 1...">
-                                </div>
-                                <div class="field">
-                                    <label class="label">Relationship</label>
-                                    <input type="text" name="guardian_relationship" value="{{ old('guardian_relationship', 'Father') }}" class="input">
+                                    <label class="label">NID / Birth Reg. No <span class="req">*</span></label>
+                                    <input type="text" name="national_id" value="{{ old('national_id') }}" class="input" placeholder="10 or 17 digits" required>
                                 </div>
                             </div>
                             <div class="row-2">
                                 <div class="field">
-                                    <label class="label">Present Address</label>
-                                    <textarea name="present_address" rows="2" class="textarea" placeholder="House, Road, Area, City">{{ old('present_address') }}</textarea>
+                                    <label class="label">Father's Name <span class="req">*</span></label>
+                                    <input type="text" name="father_name" value="{{ old('father_name') }}" class="input" placeholder="Father's legal name" required>
                                 </div>
                                 <div class="field">
-                                    <label class="label">Permanent Address</label>
-                                    <textarea name="permanent_address" rows="2" class="textarea" placeholder="Village/Town, Post, District">{{ old('permanent_address') }}</textarea>
+                                    <label class="label">Mother's Name <span class="req">*</span></label>
+                                    <input type="text" name="mother_name" value="{{ old('mother_name') }}" class="input" placeholder="Mother's legal name" required>
+                                </div>
+                            </div>
+                            <div class="row-3">
+                                <div class="field">
+                                    <label class="label">Guardian Name <span class="req">*</span></label>
+                                    <input type="text" name="guardian_name" value="{{ old('guardian_name') }}" class="input" placeholder="Parent or local guardian" required>
+                                </div>
+                                <div class="field">
+                                    <label class="label">Guardian Phone <span class="req">*</span></label>
+                                    <input type="text" name="guardian_phone" value="{{ old('guardian_phone') }}" class="input" placeholder="+880 1..." required>
+                                </div>
+                                <div class="field">
+                                    <label class="label">Relationship <span class="req">*</span></label>
+                                    <input type="text" name="guardian_relationship" value="{{ old('guardian_relationship', 'Father') }}" class="input" required>
+                                </div>
+                            </div>
+                            <div class="row-2">
+                                <div class="field">
+                                    <label class="label">Present Address <span class="req">*</span></label>
+                                    <textarea name="present_address" rows="2" class="textarea" placeholder="House, Road, Area, City" required>{{ old('present_address') }}</textarea>
+                                </div>
+                                <div class="field">
+                                    <label class="label">Permanent Address <span class="req">*</span></label>
+                                    <textarea name="permanent_address" rows="2" class="textarea" placeholder="Village/Town, Post, District" required>{{ old('permanent_address') }}</textarea>
                                 </div>
                             </div>
                         </div>

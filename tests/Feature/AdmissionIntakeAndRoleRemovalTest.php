@@ -118,6 +118,21 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
         $fall = Semester::where('name', 'Fall 2027')->firstOrFail();
         $campus = Campus::where('is_main', true)->firstOrFail();
 
+        // Case 0: Submitting without required personal/family/address details fails validation
+        $this->actingAs($this->adminUser)->post(route('admin.admissions.store'), [
+            'applicant_name' => 'Incomplete Candidate',
+            'email' => 'incomplete.test@example.com',
+            'phone' => '+8801711112200',
+            'program_id' => $ecse->id,
+            'semester_id' => $fall->id,
+            'ssc_gpa' => 4.85,
+            'hsc_gpa' => 4.92,
+        ])->assertSessionHasErrors([
+            'date_of_birth', 'gender', 'blood_group', 'religion', 'nationality',
+            'national_id', 'father_name', 'mother_name', 'guardian_name',
+            'guardian_phone', 'guardian_relationship', 'present_address', 'permanent_address',
+        ]);
+
         // Case 1: Auto-calculated waiver (4.85 & 4.92 -> 30%) without submitting manual override
         $autoResp = $this->actingAs($this->adminUser)->post(route('admin.admissions.store'), [
             'applicant_name' => 'Tasnimul Hasan',
@@ -130,6 +145,19 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
             'hsc_gpa' => 4.92,
             'shift' => 'evening',
             'student_category' => 'diploma_transfer',
+            'date_of_birth' => '2004-05-15',
+            'gender' => 'male',
+            'blood_group' => 'A+',
+            'religion' => 'Islam',
+            'nationality' => 'Bangladeshi',
+            'national_id' => '19981234567890',
+            'father_name' => 'Mahmudul Hasan',
+            'mother_name' => 'Nasima Akter',
+            'guardian_name' => 'Mahmudul Hasan',
+            'guardian_phone' => '+8801711000011',
+            'guardian_relationship' => 'Father',
+            'present_address' => 'Mirpur 10, Dhaka',
+            'permanent_address' => 'Cumilla Sadar, Cumilla',
         ]);
         $autoResp->assertRedirect(route('admin.admissions.index'));
 
@@ -158,6 +186,10 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
             'hsc_gpa' => 4.85,
             'waiver_percentage' => 60.00,
             'is_waiver_manual' => 1,
+            'date_of_birth' => '2005-03-10',
+            'gender' => 'female',
+            'religion' => 'Islam',
+            'nationality' => 'Bangladeshi',
             'father_name' => 'Anwarul Chowdhury',
             'mother_name' => 'Salma Begum',
             'guardian_name' => 'Anwarul Chowdhury',
@@ -166,6 +198,7 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
             'blood_group' => 'O+',
             'national_id' => '19991234567890',
             'present_address' => 'Road 9, Uttara, Dhaka',
+            'permanent_address' => 'Road 9, Uttara, Dhaka',
             'documents_checklist' => ['ssc_certificate', 'hsc_certificate'],
         ]);
         $customResp->assertRedirect(route('admin.admissions.index'));
@@ -295,7 +328,19 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
             'semester_id' => $sem->id,
             'ssc_gpa' => 5.00,
             'hsc_gpa' => 4.88,
+            'date_of_birth' => '2005-07-12',
+            'gender' => 'male',
+            'blood_group' => 'B+',
+            'religion' => 'Islam',
+            'nationality' => 'Bangladeshi',
+            'national_id' => '20051234567890',
             'father_name' => 'Kamrul Islam',
+            'mother_name' => 'Roksana Begum',
+            'guardian_name' => 'Kamrul Islam',
+            'guardian_phone' => '+8801712345600',
+            'guardian_relationship' => 'Father',
+            'present_address' => 'Dhanmondi 27, Dhaka',
+            'permanent_address' => 'Sylhet Sadar, Sylhet',
         ]);
 
         $admission = Admission::where('email', 'rafiul.online@example.com')->firstOrFail();
@@ -329,6 +374,19 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
             'semester_id' => $sem->id,
             'ssc_gpa' => 4.60,
             'hsc_gpa' => 4.70,
+            'date_of_birth' => '2005-09-20',
+            'gender' => 'female',
+            'blood_group' => 'AB+',
+            'religion' => 'Islam',
+            'nationality' => 'Bangladeshi',
+            'national_id' => '20059876543210',
+            'father_name' => 'Mizanur Rahman',
+            'mother_name' => 'Taslima Khatun',
+            'guardian_name' => 'Mizanur Rahman',
+            'guardian_phone' => '+8801812345000',
+            'guardian_relationship' => 'Father',
+            'present_address' => 'Banani, Dhaka',
+            'permanent_address' => 'Rajshahi Sadar, Rajshahi',
         ]);
 
         $admission = Admission::where('email', 'nadia.online@example.com')->firstOrFail();

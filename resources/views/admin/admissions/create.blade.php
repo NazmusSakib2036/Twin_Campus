@@ -502,25 +502,25 @@
                     </div>
                 </div>
 
-                <!-- 4. Personal Civil & Family Information (OPTIONAL) -->
+                <!-- 4. Personal Civil & Family Information (REQUIRED) -->
                 <div class="adm-section-card">
                     <div class="adm-section-head">
                         <div class="adm-section-title">
                             <i data-lucide="id-card" style="width: 18px; height: 18px; color: var(--primary);"></i>
                             <span>4. Personal Demographics, Family &amp; Guardian Contact</span>
                         </div>
-                        <span class="adm-badge-opt">Optional Details</span>
+                        <span class="adm-badge-req">Required</span>
                     </div>
                     <div class="adm-section-body">
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.85rem;">
                             <div class="tc-form-group">
-                                <label class="tc-label">Date of Birth</label>
-                                <input type="date" name="date_of_birth" value="{{ old('date_of_birth') }}" class="tc-input">
+                                <label class="tc-label">Date of Birth <span class="required">*</span></label>
+                                <input type="date" name="date_of_birth" value="{{ old('date_of_birth') }}" class="tc-input" required>
                                 <span class="tc-help-text">Sets initial login password in <code>DDMMYYYY</code> format (e.g. 2 Dec 2005 &rarr; <code>02122005</code>).</span>
                             </div>
                             <div class="tc-form-group">
-                                <label class="tc-label">Gender</label>
-                                <select name="gender" class="tc-select">
+                                <label class="tc-label">Gender <span class="required">*</span></label>
+                                <select name="gender" class="tc-select" required>
                                     <option value="">Select Gender</option>
                                     <option value="male" {{ old('gender') === 'male' ? 'selected' : '' }}>Male</option>
                                     <option value="female" {{ old('gender') === 'female' ? 'selected' : '' }}>Female</option>
@@ -528,8 +528,8 @@
                                 </select>
                             </div>
                             <div class="tc-form-group">
-                                <label class="tc-label">Blood Group</label>
-                                <select name="blood_group" class="tc-select">
+                                <label class="tc-label">Blood Group <span class="required">*</span></label>
+                                <select name="blood_group" class="tc-select" required>
                                     <option value="">Select Group</option>
                                     @foreach(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $bg)
                                         <option value="{{ $bg }}" {{ old('blood_group') === $bg ? 'selected' : '' }}>{{ $bg }}</option>
@@ -537,46 +537,46 @@
                                 </select>
                             </div>
                             <div class="tc-form-group">
-                                <label class="tc-label">Religion</label>
-                                <input type="text" name="religion" value="{{ old('religion') }}" class="tc-input" placeholder="e.g. Islam / Hinduism / etc.">
+                                <label class="tc-label">Religion <span class="required">*</span></label>
+                                <input type="text" name="religion" value="{{ old('religion') }}" class="tc-input" placeholder="e.g. Islam / Hinduism / etc." required>
                             </div>
                             <div class="tc-form-group">
-                                <label class="tc-label">Nationality</label>
-                                <input type="text" name="nationality" value="{{ old('nationality', 'Bangladeshi') }}" class="tc-input">
+                                <label class="tc-label">Nationality <span class="required">*</span></label>
+                                <input type="text" name="nationality" value="{{ old('nationality', 'Bangladeshi') }}" class="tc-input" required>
                             </div>
                             <div class="tc-form-group">
-                                <label class="tc-label">NID / Birth Reg. No</label>
-                                <input type="text" name="national_id" value="{{ old('national_id') }}" class="tc-input" placeholder="10 / 17-digit number">
+                                <label class="tc-label">NID / Birth Reg. No <span class="required">*</span></label>
+                                <input type="text" name="national_id" value="{{ old('national_id') }}" class="tc-input" placeholder="10 / 17-digit number" required>
                             </div>
                         </div>
 
                         <div style="border-top: 1px dashed var(--border-subtle); padding-top: 1rem; display: flex; flex-direction: column; gap: 1rem;">
                             <div class="adm-row-2">
                                 <div class="tc-form-group">
-                                    <label class="tc-label">Father's Full Name</label>
-                                    <input type="text" name="father_name" value="{{ old('father_name') }}" class="tc-input" placeholder="Father's legal name">
+                                    <label class="tc-label">Father's Full Name <span class="required">*</span></label>
+                                    <input type="text" name="father_name" value="{{ old('father_name') }}" class="tc-input" placeholder="Father's legal name" required>
                                 </div>
                                 <div class="tc-form-group">
-                                    <label class="tc-label">Mother's Full Name</label>
-                                    <input type="text" name="mother_name" value="{{ old('mother_name') }}" class="tc-input" placeholder="Mother's legal name">
+                                    <label class="tc-label">Mother's Full Name <span class="required">*</span></label>
+                                    <input type="text" name="mother_name" value="{{ old('mother_name') }}" class="tc-input" placeholder="Mother's legal name" required>
                                 </div>
                             </div>
 
                             <div class="adm-row-4">
                                 <div class="tc-form-group">
-                                    <label class="tc-label">Emergency Guardian Name</label>
-                                    <input type="text" name="guardian_name" value="{{ old('guardian_name') }}" class="tc-input" placeholder="Local / parent guardian">
+                                    <label class="tc-label">Emergency Guardian Name <span class="required">*</span></label>
+                                    <input type="text" name="guardian_name" value="{{ old('guardian_name') }}" class="tc-input" placeholder="Local / parent guardian" required>
                                 </div>
                                 <div class="tc-form-group">
-                                    <label class="tc-label">Emergency Guardian Phone</label>
-                                    <input type="text" name="guardian_phone" value="{{ old('guardian_phone') }}" class="tc-input" placeholder="+880 1...">
+                                    <label class="tc-label">Emergency Guardian Phone <span class="required">*</span></label>
+                                    <input type="text" name="guardian_phone" value="{{ old('guardian_phone') }}" class="tc-input" placeholder="+880 1..." required>
                                 </div>
                                 <div class="tc-form-group">
-                                    <label class="tc-label">Relationship</label>
-                                    <input type="text" name="guardian_relationship" value="{{ old('guardian_relationship', 'Father') }}" class="tc-input" placeholder="Father / Mother / Uncle">
+                                    <label class="tc-label">Relationship <span class="required">*</span></label>
+                                    <input type="text" name="guardian_relationship" value="{{ old('guardian_relationship', 'Father') }}" class="tc-input" placeholder="Father / Mother / Uncle" required>
                                 </div>
                                 <div class="tc-form-group">
-                                    <label class="tc-label">Guardian Email</label>
+                                    <label class="tc-label">Guardian Email (Optional)</label>
                                     <input type="email" name="guardian_email" value="{{ old('guardian_email') }}" class="tc-input" placeholder="Optional email">
                                 </div>
                             </div>
@@ -584,30 +584,30 @@
                     </div>
                 </div>
 
-                <!-- 5. Residential Addresses & Documents Checklist (OPTIONAL) -->
+                <!-- 5. Residential Addresses & Documents Checklist -->
                 <div class="adm-section-card">
                     <div class="adm-section-head">
                         <div class="adm-section-title">
                             <i data-lucide="map-pin" style="width: 18px; height: 18px; color: var(--primary);"></i>
                             <span>5. Residential Address, Document Verification &amp; Officer Remarks</span>
                         </div>
-                        <span class="adm-badge-opt">Optional Details</span>
+                        <span class="adm-badge-req">Address Required</span>
                     </div>
                     <div class="adm-section-body">
                         <div class="adm-row-2">
                             <div class="tc-form-group">
-                                <label class="tc-label">Present Address</label>
-                                <textarea name="present_address" x-model="presentAddress" @input="if(sameAsPresent) permanentAddress = presentAddress" rows="2" class="tc-textarea" placeholder="House, Road, Area, Thana, District"></textarea>
+                                <label class="tc-label">Present Address <span class="required">*</span></label>
+                                <textarea name="present_address" x-model="presentAddress" @input="if(sameAsPresent) permanentAddress = presentAddress" rows="2" class="tc-textarea" placeholder="House, Road, Area, Thana, District" required></textarea>
                             </div>
                             <div class="tc-form-group">
                                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                                    <label class="tc-label">Permanent Address</label>
+                                    <label class="tc-label">Permanent Address <span class="required">*</span></label>
                                     <label style="font-size: 0.72rem; color: var(--primary); font-weight: 700; display: flex; align-items: center; gap: 0.3rem; cursor: pointer;">
                                         <input type="checkbox" x-model="sameAsPresent" @change="toggleSameAddress()">
                                         Same as Present
                                     </label>
                                 </div>
-                                <textarea name="permanent_address" x-model="permanentAddress" rows="2" class="tc-textarea" placeholder="Village / Town, Post Office, Upazila, District"></textarea>
+                                <textarea name="permanent_address" x-model="permanentAddress" rows="2" class="tc-textarea" placeholder="Village / Town, Post Office, Upazila, District" required></textarea>
                             </div>
                         </div>
 
