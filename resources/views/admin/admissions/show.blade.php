@@ -290,8 +290,8 @@
                         <h3 class="tc-card-title" style="color: #10B981;"><i data-lucide="user-check" style="width: 17px; height: 17px;"></i> Enrolled Student Account</h3>
                     </div>
                     <div class="tc-card-body" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.85rem;">
-                        <div>System ID: <strong>{{ $admission->enrolledUser->system_id }}</strong></div>
-                        <div>Login Email: <strong>{{ $admission->enrolledUser->email }}</strong></div>
+                        <div>Login ID (Immutable): <strong style="font-family: monospace; color: var(--primary);">{{ $admission->enrolledUser->official_id ?? $admission->enrolledUser->system_id }}</strong></div>
+                        <div>Email: <strong>{{ $admission->enrolledUser->email }}</strong></div>
                         <div>Approved On: <strong>{{ $admission->approved_at?->format('M d, Y h:i A') }}</strong></div>
                         <a href="{{ route('admin.users.show', $admission->enrolledUser) }}" class="tc-btn tc-btn-primary" style="width: 100%; justify-content: center; text-decoration: none;">
                             Inspect Student Account (360&deg;)

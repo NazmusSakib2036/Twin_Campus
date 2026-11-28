@@ -121,7 +121,7 @@
                         </span>
                         <h1 style="font-size: 1.25rem; font-weight: 800;">Congratulations! Your Admission is Approved</h1>
                         <p style="font-size: 0.9rem; color: var(--body); margin-top: 0.3rem;">
-                            Your student account has been provisioned (System ID: <strong>{{ $admission->enrolledUser?->system_id }}</strong>, Email: <strong>{{ $admission->email }}</strong>). Please collect your initial portal credentials from the Admission Office or sign in to access your Digital ID &amp; Student Dashboard.
+                            Your permanent University Login ID has been issued: <strong style="font-family: monospace; color: #047857;">{{ $admission->enrolledUser?->official_id ?? $admission->enrolledUser?->system_id }}</strong> (cannot be changed). Sign in at the Student Portal using your Login ID and the initial password provided by the Admission Office.
                         </p>
                         <div style="margin-top: 0.9rem;">
                             <a href="{{ route('login') }}" class="btn btn-primary">Go to Student Portal Login</a>

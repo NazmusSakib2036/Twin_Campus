@@ -13,7 +13,7 @@
     },
     copyStatus: false,
     copyCredentials(email, password, sysId, name) {
-        const text = `Twin Campus University - Student Account Access\n--------------------------------------------\nStudent Name: ${name}\nSystem ID: ${sysId}\nLogin Email: ${email}\nPassword: ${password}\nPortal URL: {{ url('/login') }}\n\nPlease log in to access your digital campus portal and complete your official institutional profile.`;
+        const text = `Twin Campus University - Student Account Access\n--------------------------------------------\nStudent Name: ${name}\nLogin ID (Official ID): ${sysId}\nPassword: ${password}\nPortal URL: {{ url('/login') }}\n\nSign in with your University ID (not email) and password to access your student portal.`;
         navigator.clipboard.writeText(text).then(() => {
             this.copyStatus = true;
             setTimeout(() => this.copyStatus = false, 2500);
@@ -134,11 +134,11 @@
                         Student Account Provisioned: {{ $ns['name'] }}
                     </div>
                     <div style="font-size: 0.825rem; color: var(--text-muted); margin-top: 2px;">
-                        System ID: <strong>{{ $ns['system_id'] }}</strong> &bull; Login Email: <strong>{{ $ns['email'] }}</strong> &bull; Initial Password: <code style="background: rgba(16, 185, 129, 0.2); padding: 2px 6px; border-radius: 4px; color: #059669; font-weight: 700;">{{ $ns['password'] }}</code>
+                        Login ID: <strong style="font-family: monospace; color: var(--primary);">{{ $ns['official_id'] ?? $ns['system_id'] }}</strong> &bull; Initial Password: <code style="background: rgba(16, 185, 129, 0.2); padding: 2px 6px; border-radius: 4px; color: #059669; font-weight: 700;">{{ $ns['password'] }}</code>
                     </div>
                 </div>
             </div>
-            <button type="button" @click="copyCredentials('{{ $ns['email'] }}', '{{ $ns['password'] }}', '{{ $ns['system_id'] }}', '{{ addslashes($ns['name']) }}')" class="tc-btn tc-btn-success" style="gap: 0.4rem;">
+            <button type="button" @click="copyCredentials('{{ $ns['email'] }}', '{{ $ns['password'] }}', '{{ $ns['official_id'] ?? $ns['system_id'] }}', '{{ addslashes($ns['name']) }}')" class="tc-btn tc-btn-success" style="gap: 0.4rem;">
                 <i data-lucide="copy" style="width: 15px; height: 15px;"></i>
                 <span x-text="copyStatus ? 'Credentials Copied!' : 'Copy Login Info for Student'"></span>
             </button>
@@ -282,7 +282,7 @@
                                                         name: '{{ addslashes($adm->applicant_name) }}',
                                                         email: '{{ $adm->enrolledUser?->email ?? $adm->email }}',
                                                         phone: '{{ $adm->enrolledUser?->phone ?? $adm->phone }}',
-                                                        systemId: '{{ $adm->enrolledUser?->system_id ?? 'USR-2027-0011' }}',
+                                                        systemId: '{{ $adm->enrolledUser?->official_id ?? $adm->enrolledUser?->system_id ?? '412601600001' }}',
                                                         userId: {{ $adm->enrolled_user_id ?? 0 }},
                                                         status: '{{ $adm->enrolledUser?->status ?? 'active' }}',
                                                         defaultPassword: 'Student@2027'
@@ -348,11 +348,11 @@
                             <strong style="color: var(--text-main);" x-text="activeAccessModal.name"></strong>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
-                            <span style="color: var(--text-muted);">System ID:</span>
+                            <span style="color: var(--text-muted);">Login ID (Immutable):</span>
                             <strong style="font-family: monospace; color: var(--primary);" x-text="activeAccessModal.systemId"></strong>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
-                            <span style="color: var(--text-muted);">Login Email:</span>
+                            <span style="color: var(--text-muted);">Contact Email:</span>
                             <strong style="color: var(--text-main);" x-text="activeAccessModal.email"></strong>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
