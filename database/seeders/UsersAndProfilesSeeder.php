@@ -385,9 +385,9 @@ class UsersAndProfilesSeeder extends Seeder
         $identityService->generateOfficialId($staffUser, $admin);
 
         // 9. Courses Sections, Routines, and Registrations
-        $cse101 = Course::where('code', 'CSE101')->first();
-        $cse211 = Course::where('code', 'CSE211')->first();
-        $cse301 = Course::where('code', 'CSE301')->first();
+        $cse101 = Course::where('code', 'CSE 1102')->first() ?? Course::where('code', 'CSE101')->first();
+        $cse211 = Course::where('code', 'CSE 1307')->first() ?? Course::where('code', 'CSE211')->first();
+        $cse301 = Course::where('code', 'CSE 2319')->first() ?? Course::where('code', 'CSE301')->first();
 
         if ($cse211 && $semester && $teacher && $room101) {
             $secA = Section::updateOrCreate(

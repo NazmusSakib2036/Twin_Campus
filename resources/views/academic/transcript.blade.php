@@ -139,6 +139,23 @@
             </div>
         </div>
 
+        <!-- Official UGC Uniform Grading System Legend -->
+        <div style="margin-bottom: 1.5rem; padding: 0.9rem 1rem; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-hover); font-size: 0.74rem;">
+            <strong style="display: block; margin-bottom: 0.45rem; color: var(--text-main);">Official UGC Grading Scale (Out of 100 Marks):</strong>
+            <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.35rem 0.75rem; font-family: monospace; color: var(--text-muted);">
+                <span>80-100: <strong>A+</strong> (4.00)</span>
+                <span>75-79: <strong>A</strong> (3.75)</span>
+                <span>70-74: <strong>A-</strong> (3.50)</span>
+                <span>65-69: <strong>B+</strong> (3.25)</span>
+                <span>60-64: <strong>B</strong> (3.00)</span>
+                <span>55-59: <strong>B-</strong> (2.75)</span>
+                <span>50-54: <strong>C+</strong> (2.50)</span>
+                <span>45-49: <strong>C</strong> (2.25)</span>
+                <span>40-44: <strong>D</strong> (2.00)</span>
+                <span>00-39: <strong>F</strong> (0.00)</span>
+            </div>
+        </div>
+
         <!-- Document Security & Digital Authentication Section -->
         <div style="display: flex; justify-content: space-between; align-items: flex-end; padding-top: 1.5rem; border-top: 2px solid var(--border-subtle); margin-top: 2rem;">
             <div>

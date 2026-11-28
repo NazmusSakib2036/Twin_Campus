@@ -1177,7 +1177,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach($gradingScales->take(6) as $gs)
+                                    @foreach($gradingScales as $gs)
                                         <tr>
                                             <td><strong style="font-family: var(--font-mono); color: var(--uni-primary);">{{ $gs->letter_grade }}</strong></td>
                                             <td>{{ number_format($gs->min_percentage, 0) }}% &ndash; {{ number_format($gs->max_percentage, 0) }}%</td>

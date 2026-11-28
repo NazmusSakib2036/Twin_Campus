@@ -384,4 +384,65 @@ class StudentErpModulesTest extends TestCase
             ->assertSee('Merit 50')
             ->assertSee('50.00%');
     }
+
+    public function test_full_cse_and_multi_department_course_plans_and_ugc_grading_policy(): void
+    {
+        // Seed full 6-department / 7-program catalogs
+        $deptEee = Department::create(['faculty_id' => $this->program->department->faculty_id, 'name' => 'EEE Dept', 'code' => 'EEE']);
+        $deptBtex = Department::create(['faculty_id' => $this->program->department->faculty_id, 'name' => 'BTEX Dept', 'code' => 'BTEX']);
+        $deptBba = Department::create(['faculty_id' => $this->program->department->faculty_id, 'name' => 'BBA Dept', 'code' => 'BBA']);
+        $deptEng = Department::create(['faculty_id' => $this->program->department->faculty_id, 'name' => 'ENG Dept', 'code' => 'ENG']);
+        $deptLaw = Department::create(['faculty_id' => $this->program->department->faculty_id, 'name' => 'LAW Dept', 'code' => 'LAW']);
+
+        $progEcse = Program::create(['department_id' => $this->program->department_id, 'name' => 'ECSE', 'code' => 'ECSE', 'degree_level' => 'undergraduate', 'total_credits' => 118, 'duration_semesters' => 9]);
+        $progEee  = Program::create(['department_id' => $deptEee->id, 'name' => 'EEE', 'code' => 'EEE', 'degree_level' => 'undergraduate', 'total_credits' => 150, 'duration_semesters' => 12]);
+        $progBtex = Program::create(['department_id' => $deptBtex->id, 'name' => 'BTEX', 'code' => 'BTEX', 'degree_level' => 'undergraduate', 'total_credits' => 156, 'duration_semesters' => 12]);
+        $progBba  = Program::create(['department_id' => $deptBba->id, 'name' => 'BBA', 'code' => 'BBA', 'degree_level' => 'undergraduate', 'total_credits' => 126, 'duration_semesters' => 12]);
+        $progEng  = Program::create(['department_id' => $deptEng->id, 'name' => 'ENG', 'code' => 'ENG', 'degree_level' => 'undergraduate', 'total_credits' => 124, 'duration_semesters' => 12]);
+        $progLlb  = Program::create(['department_id' => $deptLaw->id, 'name' => 'LLB', 'code' => 'LLB', 'degree_level' => 'undergraduate', 'total_credits' => 132, 'duration_semesters' => 12]);
+
+        $this->seed(\Database\Seeders\CurriculumCoursePlanSeeder::class);
+
+        $bscse = Program::where('code', 'BSCSE')->first();
+        $this->assertEquals(152.0, (float) $bscse->total_credits);
+        $this->assertEquals(12, $bscse->duration_semesters);
+
+        // Verify exact uploaded CSE syllabus courses & prerequisites
+        $this->assertDatabaseHas('courses', ['code' => 'CSE 1101', 'credit_hours' => 2.0]);
+        $this->assertDatabaseHas('courses', ['code' => 'CSE 4000', 'credit_hours' => 4.0]);
+        $this->assertDatabaseHas('courses', ['code' => 'CSE 4389', 'credit_hours' => 1.0]);
+        $this->assertDatabaseHas('courses', ['code' => 'EEE 4000']);
+        $this->assertDatabaseHas('courses', ['code' => 'TEX 4000']);
+        $this->assertDatabaseHas('courses', ['code' => 'BUS 4000']);
+        $this->assertDatabaseHas('courses', ['code' => 'ENG 4000']);
+        $this->assertDatabaseHas('courses', ['code' => 'LAW 4000']);
+
+        // Student Course Plan renders BSCSE Year 1..4 & Semester 1..3 + any department program
+        $this->actingAs($this->student)->get('/student/course-plan')
+            ->assertStatus(200)
+            ->assertSee('Year: 1')
+            ->assertSee('Year: 4')
+            ->assertSee('ENG 1102')
+            ->assertSee('CSE 4000')
+            ->assertSee('Project and Thesis');
+
+        foreach ([$progEee, $progBtex, $progBba, $progEng, $progLlb, $progEcse] as $prog) {
+            $this->actingAs($this->student)->get('/student/course-plan?program_id=' . $prog->id)
+                ->assertStatus(200);
+        }
+
+        // Result Sheet shows full 10-grade Official UGC Grading Policy from Image 1
+        $this->actingAs($this->student)->get('/student/result')
+            ->assertStatus(200)
+            ->assertSee('Official UGC Uniform Grading Policy')
+            ->assertSee('80-100')
+            ->assertSee('75-79')
+            ->assertSee('00-39');
+
+        // Admin Curricula & Depts renders full program syllabus & filters
+        $this->actingAs($this->superAdmin)->get('/admin/academics?program_id=' . $bscse->id)
+            ->assertStatus(200)
+            ->assertSee('Program Course Plan')
+            ->assertSee('CSE 4355');
+    }
 }

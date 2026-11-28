@@ -748,13 +748,50 @@ class AdminManagementController extends Controller
     }
 
     // 3. ACADEMIC STRUCTURE & CURRICULA
-    public function academics()
+    public function academics(Request $request)
     {
-        $faculties = Faculty::with(['departments.programs.curricula.course', 'dean'])->get();
-        $departments = Department::with('courses')->get();
-        $courses = Course::with('prerequisites')->paginate(12);
+        $faculties = Faculty::with(['departments.programs', 'dean'])->get();
+        $departments = Department::withCount('courses')->orderBy('code')->get();
+        $programs = Program::with('department')->orderBy('id')->get();
 
-        return view('admin.academics.index', compact('faculties', 'departments', 'courses'));
+        $selectedProgramId = $request->integer('program_id')
+            ?: ($programs->firstWhere('code', 'BSCSE')?->id ?? $programs->first()?->id);
+        $selectedProgram = $programs->firstWhere('id', $selectedProgramId) ?? $programs->first();
+
+        $curriculumGroups = collect();
+        if ($selectedProgram) {
+            $items = Curriculum::where('program_id', $selectedProgram->id)
+                ->with(['course.prerequisites', 'course.department'])
+                ->orderBy('semester_level')
+                ->orderBy('id')
+                ->get();
+
+            $curriculumGroups = $items->groupBy('semester_level')->map(function ($group, $level) {
+                return [
+                    'level' => (int) $level,
+                    'year' => intdiv((int) $level - 1, 3) + 1,
+                    'semester_in_year' => (((int) $level - 1) % 3) + 1,
+                    'items' => $group,
+                    'credits' => (float) $group->sum(fn ($c) => (float) ($c->course?->credit_hours ?? 0)),
+                ];
+            })->sortKeys()->values();
+        }
+
+        $deptFilterId = $request->integer('department_id');
+        $coursesQuery = Course::with(['prerequisites', 'department'])
+            ->when($deptFilterId, fn ($q) => $q->where('department_id', $deptFilterId));
+        if ($search = trim((string) $request->query('search', ''))) {
+            $coursesQuery->where(function ($q) use ($search) {
+                $q->where('code', 'like', "%{$search}%")
+                  ->orWhere('title', 'like', "%{$search}%");
+            });
+        }
+        $courses = $coursesQuery->orderBy('code')->paginate(25)->withQueryString();
+
+        return view('admin.academics.index', compact(
+            'faculties', 'departments', 'programs',
+            'selectedProgram', 'curriculumGroups', 'courses', 'deptFilterId'
+        ));
     }
 
     // 4. FACILITIES & CAMPUS MANAGEMENT

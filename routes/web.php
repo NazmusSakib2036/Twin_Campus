@@ -101,6 +101,7 @@ Route::middleware(['auth', 'active.account'])->group(function () {
         Route::post('/semester-registration/register', [StudentPortalController::class, 'registerCourse'])->name('semester-registration.register');
         Route::delete('/semester-registration/{registration}/drop', [StudentPortalController::class, 'dropCourse'])->name('semester-registration.drop');
         Route::get('/result', [StudentPortalController::class, 'results'])->name('result');
+        Route::get('/course-plan', [StudentPortalController::class, 'coursePlan'])->name('course-plan');
         Route::get('/payable-list', [StudentPortalController::class, 'payableList'])->name('payable-list');
         Route::get('/payment-information', [StudentPortalController::class, 'paymentInfo'])->name('payment-information');
         Route::get('/financial-summary', [StudentPortalController::class, 'financialSummary'])->name('financial-summary');

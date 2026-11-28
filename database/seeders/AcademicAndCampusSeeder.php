@@ -286,34 +286,8 @@ class AcademicAndCampusSeeder extends Seeder
             ]
         );
 
-        // 7. Courses
-        $courses = [
-            ['code' => 'CSE101', 'title' => 'Structured Programming Language', 'credit_hours' => 3.0, 'lecture_hours' => 3.0, 'lab_hours' => 0.0, 'course_type' => 'theory', 'department_id' => $deptCse->id],
-            ['code' => 'CSE102', 'title' => 'Structured Programming Lab', 'credit_hours' => 1.5, 'lecture_hours' => 0.0, 'lab_hours' => 3.0, 'course_type' => 'lab', 'department_id' => $deptCse->id],
-            ['code' => 'CSE211', 'title' => 'Object Oriented Programming', 'credit_hours' => 3.0, 'lecture_hours' => 3.0, 'lab_hours' => 0.0, 'course_type' => 'theory', 'department_id' => $deptCse->id],
-            ['code' => 'CSE212', 'title' => 'Object Oriented Programming Lab', 'credit_hours' => 1.5, 'lecture_hours' => 0.0, 'lab_hours' => 3.0, 'course_type' => 'lab', 'department_id' => $deptCse->id],
-            ['code' => 'CSE301', 'title' => 'Database Management Systems', 'credit_hours' => 3.0, 'lecture_hours' => 3.0, 'lab_hours' => 0.0, 'course_type' => 'theory', 'department_id' => $deptCse->id],
-            ['code' => 'CSE302', 'title' => 'Database Management Systems Lab', 'credit_hours' => 1.5, 'lecture_hours' => 0.0, 'lab_hours' => 3.0, 'course_type' => 'lab', 'department_id' => $deptCse->id],
-            ['code' => 'CSE315', 'title' => 'Data Communication & Computer Networks', 'credit_hours' => 3.0, 'lecture_hours' => 3.0, 'lab_hours' => 0.0, 'course_type' => 'theory', 'department_id' => $deptCse->id],
-            ['code' => 'MAT101', 'title' => 'Differential & Integral Calculus', 'credit_hours' => 3.0, 'lecture_hours' => 3.0, 'lab_hours' => 0.0, 'course_type' => 'theory', 'department_id' => $deptCse->id],
-            ['code' => 'ENG101', 'title' => 'Basic Functional English', 'credit_hours' => 3.0, 'lecture_hours' => 3.0, 'lab_hours' => 0.0, 'course_type' => 'theory', 'department_id' => $deptEng->id],
-            ['code' => 'ACT101', 'title' => 'Principles of Accounting', 'credit_hours' => 3.0, 'lecture_hours' => 3.0, 'lab_hours' => 0.0, 'course_type' => 'theory', 'department_id' => $deptBba->id],
-        ];
-
-        $courseModels = [];
-        foreach ($courses as $c) {
-            $courseModels[$c['code']] = Course::updateOrCreate(['code' => $c['code']], $c);
-        }
-
-        // Curricula mappings for BSCSE
-        foreach ($courseModels as $idx => $cm) {
-            if ($cm->department_id === $deptCse->id || $cm->code === 'ENG101') {
-                Curriculum::updateOrCreate(
-                    ['program_id' => $progCse->id, 'course_id' => $cm->id],
-                    ['semester_level' => 1, 'is_core' => true]
-                );
-            }
-        }
+        // 7 & 8. Complete Institutional Course Catalog, Prerequisites & Multi-Dept Tri-Semester Curricula
+        $this->call(CurriculumCoursePlanSeeder::class);
 
         // 8. Grading Scale (UGC Standard)
         $grades = [

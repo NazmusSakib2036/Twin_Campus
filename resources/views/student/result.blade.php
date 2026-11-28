@@ -227,5 +227,7 @@
             </div>
         </div>
     @endif
+
+    @include('components.grading-scale-table')
 </div>
 @endsection

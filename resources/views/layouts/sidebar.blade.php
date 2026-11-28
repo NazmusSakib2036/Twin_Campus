@@ -140,6 +140,11 @@
                 <span class="tc-sidebar-text">Result</span>
             </a>
 
+            <a href="{{ route('student.course-plan') }}" class="tc-nav-link {{ request()->routeIs('student.course-plan') ? 'active' : '' }}">
+                <i data-lucide="book-open-check" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Course Plan / Syllabus</span>
+            </a>
+
             <div class="tc-nav-section-title">Student Accounts</div>
             <a href="{{ route('student.payable-list') }}" class="tc-nav-link {{ request()->routeIs('student.payable-list') ? 'active' : '' }}">
                 <i data-lucide="receipt" class="tc-nav-icon"></i>

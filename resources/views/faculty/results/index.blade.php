@@ -158,6 +158,8 @@
             No course sections are assigned in {{ $semester?->name ?? 'this semester' }}.
         </div>
     @endif
+
+    @include('components.grading-scale-table')
 </div>
 
 <script>

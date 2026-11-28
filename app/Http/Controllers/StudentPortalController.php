@@ -6,7 +6,9 @@ use App\Models\Admission;
 use App\Models\CostPackage;
 use App\Models\Course;
 use App\Models\CourseRegistration;
+use App\Models\Curriculum;
 use App\Models\Payment;
+use App\Models\Program;
 use App\Models\Result;
 use App\Models\Section;
 use App\Models\Semester;
@@ -603,6 +605,69 @@ class StudentPortalController extends Controller
 
         return view('student.financial-details', compact(
             'actor', 'student', 'isAdminPreview', 'studentsList', 'semesterReports'
+        ));
+    }
+
+    /**
+     * 10. Official Program Course Plan / Syllabus (/student/course-plan)
+     */
+    public function coursePlan(Request $request)
+    {
+        [$actor, $student, $isAdminPreview, $studentsList] = $this->resolveStudent($request);
+
+        $programs = Program::with('department')->where('status', 'active')->orderBy('id')->get();
+        $defaultProgramId = $student?->studentProfile?->program_id ?: $programs->firstWhere('code', 'BSCSE')?->id ?: $programs->first()?->id;
+        $selectedProgramId = $request->integer('program_id') ?: $defaultProgramId;
+        $selectedProgram = $programs->firstWhere('id', $selectedProgramId) ?? $programs->first();
+
+        $semesterGroups = collect();
+        $totalMappedCredits = 0.0;
+        $passedCourseIds = [];
+        $activeCourseIds = [];
+
+        if ($student) {
+            $passedCourseIds = Result::where('student_user_id', $student->id)
+                ->where('status', 'published')
+                ->where('letter_grade', '!=', 'F')
+                ->pluck('course_id')
+                ->toArray();
+
+            $activeSemester = Semester::where('is_current', true)->first();
+            if ($activeSemester) {
+                $activeCourseIds = CourseRegistration::where('student_user_id', $student->id)
+                    ->where('semester_id', $activeSemester->id)
+                    ->whereIn('status', ['registered', 'approved'])
+                    ->pluck('course_id')
+                    ->toArray();
+            }
+        }
+
+        if ($selectedProgram) {
+            $items = Curriculum::where('program_id', $selectedProgram->id)
+                ->with(['course.prerequisites', 'course.department'])
+                ->orderBy('semester_level')
+                ->orderBy('id')
+                ->get();
+
+            $totalMappedCredits = (float) $items->sum(fn ($c) => (float) ($c->course?->credit_hours ?? 0));
+            $semesterGroups = $items->groupBy('semester_level')->map(function ($group, $level) {
+                $year = intdiv((int) $level - 1, 3) + 1;
+                $semInYear = (((int) $level - 1) % 3) + 1;
+                $credits = (float) $group->sum(fn ($c) => (float) ($c->course?->credit_hours ?? 0));
+                return [
+                    'level' => (int) $level,
+                    'year' => $year,
+                    'semester_in_year' => $semInYear,
+                    'items' => $group,
+                    'credits' => $credits,
+                ];
+            })->sortKeys()->values();
+        }
+
+        return view('student.course-plan', compact(
+            'actor', 'student', 'isAdminPreview', 'studentsList',
+            'programs', 'selectedProgram', 'semesterGroups', 'totalMappedCredits',
+            'passedCourseIds', 'activeCourseIds'
         ));
     }
 }
