@@ -26,10 +26,10 @@
             <!-- Optional Account Identifier -->
             <div class="tc-form-group" style="margin-bottom: 1.25rem;">
                 <label class="tc-label" style="display: flex; justify-content: space-between; align-items: center;">
-                    <span>Account Email or System ID <small style="color: var(--text-muted); font-weight: normal;">(Optional)</small></span>
+                    <span>University ID <small style="color: var(--text-muted); font-weight: normal;">(Optional)</small></span>
                     <span style="font-size: 0.72rem; color: var(--primary);">Instant 1:1 Match</span>
                 </label>
-                <input type="text" id="face-email-hint" class="tc-input" placeholder="e.g. admin@twincampus.edu or leave empty for auto-search">
+                <input type="text" id="face-email-hint" class="tc-input" placeholder="e.g. 412601600001 or leave empty for auto-search">
                 <span style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.25rem; display: block;">
                     Leave blank to auto-identify your enrolled face across all university accounts.
                 </span>
