@@ -1,0 +1,387 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Campus;
+use App\Models\CostPackage;
+use App\Models\Course;
+use App\Models\CourseRegistration;
+use App\Models\Department;
+use App\Models\Faculty;
+use App\Models\GradingScale;
+use App\Models\Program;
+use App\Models\Role;
+use App\Models\Room;
+use App\Models\Scholarship;
+use App\Models\Section;
+use App\Models\Semester;
+use App\Models\StudentProfile;
+use App\Models\StudentWaiver;
+use App\Models\User;
+use App\Models\AcademicSession;
+use App\Services\FinanceService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class StudentErpModulesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $superAdmin;
+    protected User $faculty;
+    protected User $student;
+    protected Semester $semester;
+    protected Program $program;
+    protected Course $course;
+    protected Section $section;
+    protected CostPackage $costPackage;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $campus = Campus::create([
+            'name' => 'Main Campus',
+            'code' => 'MAIN',
+            'address' => 'Dhaka',
+            'status' => 'active',
+        ]);
+
+        $fac = Faculty::create(['name' => 'Engineering', 'code' => 'FSE']);
+        $dept = Department::create([
+            'faculty_id' => $fac->id,
+            'name' => 'CSE Dept',
+            'code' => 'CSE',
+        ]);
+
+        $this->program = Program::create([
+            'department_id' => $dept->id,
+            'name' => 'B.Sc in CSE',
+            'code' => 'BSCSE',
+            'degree_level' => 'undergraduate',
+            'total_credits' => 140.0,
+            'duration_semesters' => 8,
+        ]);
+
+        $session = AcademicSession::create(['name' => '2026-2027', 'year' => 2026, 'is_current' => true, 'status' => 'active']);
+        $this->semester = Semester::create([
+            'academic_session_id' => $session->id,
+            'name' => 'Fall 2026',
+            'term' => 'fall',
+            'start_date' => '2026-09-19',
+            'end_date' => '2026-12-26',
+            'is_current' => true,
+            'registration_open' => true,
+            'registration_start_date' => '2026-08-15',
+            'registration_end_date' => '2026-09-11',
+            'first_installment_last_date' => '2026-10-20',
+            'second_installment_last_date' => '2026-10-28',
+            'third_installment_last_date' => '2026-12-15',
+        ]);
+
+        $this->costPackage = CostPackage::create([
+            'program_id' => $this->program->id,
+            'package_code' => '0677',
+            'package_name' => '0677',
+            'serial_number' => '677',
+            'currency' => 'Taka',
+            'per_credit_fee' => 3000.00,
+            'semester_fee' => 5500.00,
+            'admission_fee' => 13000.00,
+            'lab_library_fee' => 5000.00,
+            'foundation_course_fee' => 5000.00,
+            'is_active' => true,
+        ]);
+
+        $this->costPackage->rates()->createMany([
+            ['cost_head' => 'Foundation Course Fee', 'cost_amount' => 5000.00, 'frequency_type' => 'Per Non-Credit', 'sort_order' => 1],
+            ['cost_head' => 'Semester Fee', 'cost_amount' => 5500.00, 'frequency_type' => 'Per Semester', 'sort_order' => 2],
+            ['cost_head' => 'Admission Fee', 'cost_amount' => 13000.00, 'frequency_type' => 'One Time', 'sort_order' => 3],
+            ['cost_head' => 'Computer Lab & Library Fee', 'cost_amount' => 5000.00, 'frequency_type' => 'One Time', 'sort_order' => 4],
+            ['cost_head' => 'Per Credit Fee', 'cost_amount' => 3000.00, 'frequency_type' => 'Per Credit', 'sort_order' => 5],
+        ]);
+
+        $superRole = Role::firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Admin']);
+        $facRole = Role::firstOrCreate(['slug' => 'teacher-faculty'], ['name' => 'Teacher / Faculty']);
+        $stuRole = Role::firstOrCreate(['slug' => 'student'], ['name' => 'Student']);
+
+        $this->superAdmin = User::create([
+            'name' => 'Super Admin',
+            'email' => 'superadmin@erp.test',
+            'official_id' => 'ADM-0001',
+            'password' => Hash::make('password'),
+            'account_type' => 'admin',
+            'status' => 'active',
+            'profile_completion_status' => 'approved',
+            'verification_status' => 'verified',
+        ]);
+        $this->superAdmin->roles()->attach($superRole->id);
+
+        $this->faculty = User::create([
+            'name' => 'Prof. Rahman',
+            'email' => 'faculty@erp.test',
+            'official_id' => 'FAC-0001',
+            'password' => Hash::make('password'),
+            'account_type' => 'faculty',
+            'status' => 'active',
+            'profile_completion_status' => 'approved',
+            'verification_status' => 'verified',
+            'department_id' => $dept->id,
+        ]);
+        $this->faculty->roles()->attach($facRole->id);
+
+        $this->student = User::create([
+            'name' => 'Tariqul Islam',
+            'email' => 'student@erp.test',
+            'official_id' => '412601020304',
+            'password' => Hash::make('02122005'),
+            'account_type' => 'student',
+            'status' => 'active',
+            'profile_completion_status' => 'approved',
+            'verification_status' => 'verified',
+            'campus_id' => $campus->id,
+            'department_id' => $dept->id,
+        ]);
+        $this->student->roles()->attach($stuRole->id);
+
+        StudentProfile::create([
+            'user_id' => $this->student->id,
+            'full_legal_name' => 'Tariqul Islam',
+            'faculty_id' => $fac->id,
+            'department_id' => $dept->id,
+            'program_id' => $this->program->id,
+            'cost_package_id' => $this->costPackage->id,
+            'admission_semester_id' => $this->semester->id,
+            'academic_session_id' => $session->id,
+            'batch' => 'Batch 60',
+        ]);
+
+        $this->course = Course::create([
+            'department_id' => $dept->id,
+            'code' => 'CSE2319',
+            'title' => 'Database Management System',
+            'credit_hours' => 3.0,
+            'lecture_hours' => 3.0,
+            'lab_hours' => 0.0,
+            'course_type' => 'theory',
+        ]);
+
+        $this->section = Section::create([
+            'course_id' => $this->course->id,
+            'semester_id' => $this->semester->id,
+            'name' => 'A',
+            'capacity' => 40,
+            'enrolled_count' => 0,
+            'faculty_user_id' => $this->faculty->id,
+        ]);
+
+        GradingScale::create(['letter_grade' => 'A+', 'min_percentage' => 80.00, 'max_percentage' => 100.00, 'grade_point' => 4.00, 'remarks' => 'Outstanding']);
+    }
+
+    public function test_all_nine_student_erp_pages_render_for_student_and_admin_preview(): void
+    {
+        // Generate an invoice with Cost Package 0677 (3 credits @ 3000 + 5500 semester = 14,500)
+        CourseRegistration::create([
+            'student_user_id' => $this->student->id,
+            'course_id' => $this->course->id,
+            'section_id' => $this->section->id,
+            'semester_id' => $this->semester->id,
+            'status' => 'registered',
+        ]);
+        $financeService = app(FinanceService::class);
+        $invoice = $financeService->generateSemesterInvoice($this->student, $this->semester);
+        $financeService->processPayment($invoice, 5800.00, 'bkash', 'TRX-12345');
+
+        $routes = [
+            '/student/waiver-info',
+            '/student/cost-package',
+            '/student/semester-schedule',
+            '/student/semester-registration',
+            '/student/result',
+            '/student/result?view=semester',
+            '/student/payable-list',
+            '/student/payment-information',
+            '/student/financial-summary',
+            '/student/financial-details',
+        ];
+
+        foreach ($routes as $url) {
+            $this->actingAs($this->student)->get($url)->assertStatus(200);
+            $this->actingAs($this->superAdmin)->get($url)->assertStatus(200);
+        }
+
+        // Verify Cost Package content & 40/30/30 Payable math
+        $this->actingAs($this->student)->get('/student/cost-package')
+            ->assertSee('0677')
+            ->assertSee('Foundation Course Fee')
+            ->assertSee('3000.0');
+
+        $this->actingAs($this->student)->get('/student/payable-list')
+            ->assertSee('14500.0')
+            ->assertSee('5800.0') // 40% of 14500
+            ->assertSee('4350.0'); // 30% of 14500
+    }
+
+    public function test_super_admin_registration_lock_blocks_and_allows_student_registration(): void
+    {
+        // Turn OFF Registration via Super Admin ERP Control Center
+        $this->actingAs($this->superAdmin)
+            ->post("/admin/erp-controls/semester/{$this->semester->id}/toggle-registration", [
+                'registration_open' => '0',
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertFalse((bool) $this->semester->fresh()->registration_open);
+
+        // Student is strictly blocked from registering via Student Portal OR /courses/register
+        $this->actingAs($this->student)
+            ->post('/student/semester-registration/register', [
+                'course_id' => $this->course->id,
+                'section_id' => $this->section->id,
+            ])
+            ->assertSessionHas('error');
+
+        $this->actingAs($this->student)
+            ->post('/courses/register', [
+                'course_id' => $this->course->id,
+                'section_id' => $this->section->id,
+            ])
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseMissing('course_registrations', [
+            'student_user_id' => $this->student->id,
+            'course_id' => $this->course->id,
+        ]);
+
+        // Super Admin turns ON Registration
+        $this->actingAs($this->superAdmin)
+            ->post("/admin/erp-controls/semester/{$this->semester->id}/toggle-registration", [
+                'registration_open' => '1',
+            ])
+            ->assertSessionHas('success');
+
+        $this->actingAs($this->student)
+            ->post('/student/semester-registration/register', [
+                'course_id' => $this->course->id,
+                'section_id' => $this->section->id,
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('course_registrations', [
+            'student_user_id' => $this->student->id,
+            'course_id' => $this->course->id,
+            'status' => 'registered',
+        ]);
+    }
+
+    public function test_faculty_can_publish_100_mark_result_and_student_sees_full_and_semester_views(): void
+    {
+        CourseRegistration::create([
+            'student_user_id' => $this->student->id,
+            'course_id' => $this->course->id,
+            'section_id' => $this->section->id,
+            'semester_id' => $this->semester->id,
+            'status' => 'registered',
+        ]);
+
+        // Out-of-bounds mark (>30 midterm) fails validation
+        $this->actingAs($this->faculty)
+            ->post('/faculty/results/save', [
+                'section_id' => $this->section->id,
+                'publish_action' => 'publish',
+                'marks' => [[
+                    'student_user_id' => $this->student->id,
+                    'midterm_marks' => 35,
+                    'final_marks' => 35,
+                    'attendance_marks' => 8,
+                    'class_test_marks' => 4,
+                    'assignment_marks' => 4,
+                    'presentation_marks' => 8,
+                ]],
+            ])
+            ->assertSessionHasErrors('marks.0.midterm_marks');
+
+        // Exact 100-mark submission: 25 + 35 + 9 + 4 + 4 + 8 = 85.00 (A+, 4.00)
+        $this->actingAs($this->faculty)
+            ->post('/faculty/results/save', [
+                'section_id' => $this->section->id,
+                'publish_action' => 'publish',
+                'marks' => [[
+                    'student_user_id' => $this->student->id,
+                    'midterm_marks' => 25,
+                    'final_marks' => 35,
+                    'attendance_marks' => 9,
+                    'class_test_marks' => 4,
+                    'assignment_marks' => 4,
+                    'presentation_marks' => 8,
+                ]],
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('results', [
+            'student_user_id' => $this->student->id,
+            'course_id' => $this->course->id,
+            'midterm_marks' => 25.00,
+            'final_marks' => 35.00,
+            'attendance_marks' => 9.00,
+            'class_test_marks' => 4.00,
+            'assignment_marks' => 4.00,
+            'presentation_marks' => 8.00,
+            'total_marks' => 85.00,
+            'letter_grade' => 'A+',
+            'is_final' => 1,
+            'status' => 'published',
+        ]);
+
+        // Student Full View shows breakdown + CGPA, Semester-wise view shows TGP 12.00
+        $this->actingAs($this->student)->get('/student/result')
+            ->assertStatus(200)
+            ->assertSee('85.0')
+            ->assertSee('A+');
+
+        $this->actingAs($this->student)->get('/student/result?view=semester')
+            ->assertStatus(200)
+            ->assertSee('CSE2319')
+            ->assertSee('12.00');
+    }
+
+    public function test_super_admin_controls_schedule_packages_and_waivers(): void
+    {
+        $this->actingAs($this->superAdmin)->get('/admin/erp-controls')->assertStatus(200);
+
+        // Save Semester Schedule
+        $this->actingAs($this->superAdmin)
+            ->post("/admin/erp-controls/semester/{$this->semester->id}/schedule", [
+                'registration_start_date' => '2026-08-15',
+                'registration_end_date' => '2026-09-11',
+                'class_start_date' => '2026-09-19',
+                'class_end_date' => '2026-12-16',
+                'midterm_start_date' => '2026-11-05',
+                'midterm_end_date' => '2026-11-14',
+            ])
+            ->assertSessionHas('success');
+
+        // Grant 50% Waiver
+        $sch = Scholarship::create(['name' => 'Merit 50', 'code' => 'M50', 'waiver_percentage' => 50]);
+        $this->actingAs($this->superAdmin)
+            ->post('/admin/erp-controls/waivers', [
+                'student_user_id' => $this->student->id,
+                'semester_id' => $this->semester->id,
+                'scholarship_id' => $sch->id,
+                'discount_percentage' => 50.0,
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('student_waivers', [
+            'student_user_id' => $this->student->id,
+            'semester_id' => $this->semester->id,
+            'discount_percentage' => 50.00,
+        ]);
+
+        $this->actingAs($this->student)->get('/student/waiver-info')
+            ->assertStatus(200)
+            ->assertSee('Merit 50')
+            ->assertSee('50.00%');
+    }
+}

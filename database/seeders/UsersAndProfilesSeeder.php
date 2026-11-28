@@ -7,6 +7,7 @@ use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
 use App\Models\Campus;
 use App\Models\ClassSchedule;
+use App\Models\CostPackage;
 use App\Models\Course;
 use App\Models\CourseRegistration;
 use App\Models\Department;
@@ -224,6 +225,7 @@ class UsersAndProfilesSeeder extends Seeder
                 'faculty_id' => $deptCse?->faculty_id,
                 'department_id' => $deptCse?->id,
                 'program_id' => $progCse?->id,
+                'cost_package_id' => CostPackage::where('package_code', '0677')->value('id'),
                 'degree_level' => 'undergraduate',
                 'admission_semester_id' => $semester?->id,
                 'academic_session_id' => $academicSession?->id,
@@ -461,12 +463,20 @@ class UsersAndProfilesSeeder extends Seeder
                     ['student_user_id' => $verifiedStudent->id, 'semester_id' => $semester->id, 'course_id' => $cse101->id],
                     [
                         'section_id' => $secA->id,
+                        'midterm_marks' => 26.50,
+                        'final_marks' => 36.00,
+                        'attendance_marks' => 9.00,
+                        'class_test_marks' => 4.50,
+                        'assignment_marks' => 4.50,
+                        'presentation_marks' => 8.00,
                         'total_marks' => 88.50,
                         'letter_grade' => 'A+',
                         'grade_point' => 4.00,
                         'credits_earned' => 3.0,
+                        'is_final' => true,
                         'status' => 'published',
                         'published_at' => now()->subMonths(3),
+                        'published_by' => $teacher->id,
                     ]
                 );
             }

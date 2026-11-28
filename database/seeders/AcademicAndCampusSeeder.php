@@ -6,6 +6,7 @@ use App\Models\AcademicSession;
 use App\Models\Building;
 use App\Models\Campus;
 use App\Models\CampusMapElement;
+use App\Models\CostPackage;
 use App\Models\Course;
 use App\Models\Curriculum;
 use App\Models\Department;
@@ -166,6 +167,20 @@ class AcademicAndCampusSeeder extends Seeder
                 'end_date' => Carbon::parse('2027-05-30'),
                 'is_current' => true,
                 'registration_open' => true,
+                'registration_start_date' => Carbon::parse('2026-12-15'),
+                'registration_end_date' => Carbon::parse('2027-01-12'),
+                'class_start_date' => Carbon::parse('2027-01-15'),
+                'class_end_date' => Carbon::parse('2027-05-15'),
+                'first_installment_last_date' => Carbon::parse('2027-02-15'),
+                'second_installment_last_date' => Carbon::parse('2027-03-20'),
+                'third_installment_last_date' => Carbon::parse('2027-05-10'),
+                'semester_drop_last_date' => Carbon::parse('2027-02-20'),
+                'add_drop_start_date' => Carbon::parse('2027-01-15'),
+                'add_drop_end_date' => Carbon::parse('2027-01-25'),
+                'midterm_start_date' => Carbon::parse('2027-03-05'),
+                'midterm_end_date' => Carbon::parse('2027-03-14'),
+                'final_exam_start_date' => Carbon::parse('2027-05-18'),
+                'final_exam_end_date' => Carbon::parse('2027-05-30'),
             ]
         );
 
@@ -328,6 +343,33 @@ class AcademicAndCampusSeeder extends Seeder
 
         foreach ($feeStructures as $fs) {
             FeeStructure::updateOrCreate(['name' => $fs['name']], $fs);
+        }
+
+        // Standard Institutional Cost Package (0677) & Line Rates
+        $pkg0677 = CostPackage::updateOrCreate(
+            ['package_code' => '0677'],
+            [
+                'program_id' => $progCse->id,
+                'package_name' => '0677',
+                'serial_number' => '677',
+                'currency' => 'Taka',
+                'per_credit_fee' => 3000.00,
+                'semester_fee' => 5500.00,
+                'admission_fee' => 13000.00,
+                'lab_library_fee' => 5000.00,
+                'foundation_course_fee' => 5000.00,
+                'is_active' => true,
+            ]
+        );
+        $pkg0677->rates()->delete();
+        foreach ([
+            ['cost_head' => 'Foundation Course Fee', 'cost_amount' => 5000.00, 'frequency_type' => 'Per Non-Credit', 'sort_order' => 1],
+            ['cost_head' => 'Semester Fee', 'cost_amount' => 5500.00, 'frequency_type' => 'Per Semester', 'sort_order' => 2],
+            ['cost_head' => 'Admission Fee', 'cost_amount' => 13000.00, 'frequency_type' => 'One Time', 'sort_order' => 3],
+            ['cost_head' => 'Computer Lab & Library Fee', 'cost_amount' => 5000.00, 'frequency_type' => 'One Time', 'sort_order' => 4],
+            ['cost_head' => 'Per Credit Fee', 'cost_amount' => 3000.00, 'frequency_type' => 'Per Credit', 'sort_order' => 5],
+        ] as $rate) {
+            $pkg0677->rates()->create($rate);
         }
 
         // Scholarships
