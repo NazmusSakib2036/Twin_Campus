@@ -34,7 +34,8 @@ class FaceVerificationFullWorkflowTest extends TestCase
         $this->faceService = app(FaceVerificationServiceInterface::class);
 
         $this->student = User::create([
-            'system_id' => 'USR-2027-STU1',
+            'system_id' => '412601600001',
+            'official_id' => '412601600001',
             'name' => 'Nazmus Sakib Student',
             'email' => 'sakib.test@twincampus.edu',
             'password' => Hash::make('Student@2027'),
@@ -44,7 +45,8 @@ class FaceVerificationFullWorkflowTest extends TestCase
         ]);
 
         $this->admin = User::create([
-            'system_id' => 'USR-2027-ADM1',
+            'system_id' => '102600000001',
+            'official_id' => '102600000001',
             'name' => 'Dr. Shamsul Alam',
             'email' => 'admin.test@twincampus.edu',
             'password' => Hash::make('Admin@2027'),
@@ -96,18 +98,26 @@ class FaceVerificationFullWorkflowTest extends TestCase
     }
 
     /**
-     * Test face login with email hint.
+     * Test face login rejects email hint and accepts hyphen-free University ID hint.
      */
-    public function test_face_login_with_email_hint(): void
+    public function test_face_login_with_university_id_hint(): void
     {
         $this->faceService->recordConsent($this->student, 'Consent given', '127.0.0.1');
         $vector = array_fill(0, 128, 0.088);
         $this->faceService->enrollFace($this->student, $vector, 0.95, 0.90);
 
-        $response = $this->postJson('/face-login', [
+        $emailHintResp = $this->postJson('/face-login', [
             'embedding' => json_encode($vector),
             'liveness_score' => 0.94,
             'email_hint' => 'sakib.test@twincampus.edu',
+        ]);
+        $emailHintResp->assertStatus(401)->assertJson(['success' => false]);
+        $this->assertGuest();
+
+        $response = $this->postJson('/face-login', [
+            'embedding' => json_encode($vector),
+            'liveness_score' => 0.94,
+            'email_hint' => '412601600001',
         ]);
 
         $response->assertJson([
