@@ -19,6 +19,7 @@ class Semester extends Model
         'end_date',
         'is_current',
         'registration_open',
+        'result_publish_open',
         'registration_start_date',
         'registration_end_date',
         'class_start_date',
@@ -33,6 +34,8 @@ class Semester extends Model
         'midterm_end_date',
         'final_exam_start_date',
         'final_exam_end_date',
+        'result_publish_start_date',
+        'result_publish_end_date',
     ];
 
     protected $casts = [
@@ -40,6 +43,7 @@ class Semester extends Model
         'end_date' => 'date',
         'is_current' => 'boolean',
         'registration_open' => 'boolean',
+        'result_publish_open' => 'boolean',
         'registration_start_date' => 'date',
         'registration_end_date' => 'date',
         'class_start_date' => 'date',
@@ -54,7 +58,29 @@ class Semester extends Model
         'midterm_end_date' => 'date',
         'final_exam_start_date' => 'date',
         'final_exam_end_date' => 'date',
+        'result_publish_start_date' => 'date',
+        'result_publish_end_date' => 'date',
     ];
+
+    /**
+     * Determine whether Faculty are currently allowed to enter/publish results for this semester.
+     */
+    public function isResultPublishingOpenForFaculty(): bool
+    {
+        if (!$this->result_publish_open) {
+            return false;
+        }
+
+        $today = now()->toDateString();
+        if ($this->result_publish_start_date && $today < $this->result_publish_start_date->toDateString()) {
+            return false;
+        }
+        if ($this->result_publish_end_date && $today > $this->result_publish_end_date->toDateString()) {
+            return false;
+        }
+
+        return true;
+    }
 
     public function academicSession(): BelongsTo
     {

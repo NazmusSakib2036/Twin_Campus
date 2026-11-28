@@ -52,6 +52,46 @@
     </div>
 
     @if($selectedSection)
+    <!-- Result Window & Single-Submit Lock Status Notices -->
+    @if(!$isOversight)
+        @if(!$windowOpen)
+            <div class="tc-card" style="padding: 1.15rem; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.35); color: #991B1B;">
+                <strong>Result Publishing is Currently CLOSED.</strong>
+                Super Admin / Department Head opens result submission after examinations (current status: CLOSED
+                @if($semester?->result_publish_start_date && $semester?->result_publish_end_date)
+                    &bull; Window: {{ $semester->result_publish_start_date->format('d M Y') }} &ndash; {{ $semester->result_publish_end_date->format('d M Y') }}
+                @endif
+                ). Marks cannot be submitted until opened.
+            </div>
+        @elseif($isSectionLocked)
+            <div class="tc-card" style="padding: 1.25rem; background: #fffbeb; border: 1px solid #fcd34d; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <div>
+                    <strong style="color: #92400e;">Gradebook LOCKED After Submission</strong>
+                    <p style="font-size: 0.84rem; color: #78350f; margin-top: 0.2rem;">
+                        Results for {{ $selectedSection->course?->code }} (Section {{ $selectedSection->name }}) were published on
+                        {{ $selectedSection->result_submitted_at?->format('d M Y, h:i A') ?? 'record' }}. Faculty can only submit once unless granted One-Time Edit Permission by Super Admin or Department Head.
+                    </p>
+                    @if($selectedSection->edit_requested_at)
+                        <div class="tc-badge tc-badge-warning" style="margin-top: 0.45rem;">
+                            One-Time Edit Request Pending ({{ $selectedSection->edit_requested_at->diffForHumans() }})
+                        </div>
+                    @endif
+                </div>
+                <form method="POST" action="{{ route('faculty.results.request-edit', $selectedSection) }}" style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                    @csrf
+                    <input type="text" name="edit_request_reason" required minlength="5" class="tc-input" style="min-width: 240px;" placeholder="Reason for requesting one-time edit...">
+                    <button type="submit" class="tc-btn tc-btn-primary">
+                        Request One-Time Edit Permission
+                    </button>
+                </form>
+            </div>
+        @elseif($selectedSection->reopen_granted)
+            <div class="tc-card" style="padding: 1rem 1.25rem; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35); color: #065F46;">
+                <strong>One-Time Edit Permission ACTIVE:</strong> Approved by {{ $selectedSection->reopenGranter?->name ?? 'Administration' }}. Once you publish your changes, this section will automatically lock again.
+            </div>
+        @endif
+    @endif
+
     <div class="tc-card" style="padding: 0; overflow: hidden;">
         <div style="background: #cdecf4; color: #1f6d82; padding: 0.95rem 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
             <div>
@@ -61,8 +101,19 @@
                 <div style="font-size: 0.82rem;">
                     Instructor: <strong>{{ $selectedSection->faculty?->name ?? 'TBA' }}</strong> &bull;
                     Credits: <strong>{{ number_format((float) ($selectedSection->course?->credit_hours ?? 3.0), 1) }}</strong> &bull;
-                    Enrolled Students: <strong>{{ $roster->count() }}</strong>
+                    Registered Students: <strong>{{ $roster->count() }}</strong>
                 </div>
+            </div>
+            <div>
+                @if($isSectionLocked)
+                    <span class="tc-badge tc-badge-danger">Locked (Submitted)</span>
+                @elseif($selectedSection->reopen_granted)
+                    <span class="tc-badge tc-badge-warning">1-Time Edit Open</span>
+                @elseif($windowOpen || $isOversight)
+                    <span class="tc-badge tc-badge-success">Submission Open</span>
+                @else
+                    <span class="tc-badge tc-badge-danger">Window Closed</span>
+                @endif
             </div>
         </div>
 
@@ -95,26 +146,27 @@
                                 $res = $item['result'];
                                 $mid = old("marks.{$idx}.midterm_marks", $res?->midterm_marks ?? 0);
                                 $fin = old("marks.{$idx}.final_marks", $res?->final_marks ?? 0);
-                                $att = old("marks.{$idx}.attendance_marks", $res?->attendance_marks ?? $item['suggested_attendance_mark']);
+                                $att = old("marks.{$idx}.attendance_marks", $res?->attendance_marks ?? 0);
                                 $ct  = old("marks.{$idx}.class_test_marks", $res?->class_test_marks ?? 0);
                                 $asg = old("marks.{$idx}.assignment_marks", $res?->assignment_marks ?? 0);
                                 $prs = old("marks.{$idx}.presentation_marks", $res?->presentation_marks ?? 0);
+                                $disabledAttr = $canEditMarks ? '' : 'disabled';
                             @endphp
-                            <tr class="grade-row" data-suggested-att="{{ $item['suggested_attendance_mark'] }}">
+                            <tr class="grade-row">
                                 <td>{{ $idx + 1 }}</td>
                                 <td>
                                     <input type="hidden" name="marks[{{ $idx }}][student_user_id]" value="{{ $st?->id }}">
                                     <div style="font-weight: 700;">{{ $st?->name }}</div>
                                     <div style="font-size: 0.76rem; color: var(--text-muted);">
-                                        {{ $st?->official_id ?? ('USR-' . $st?->id) }} &bull; QR Att: {{ $item['attendance_pct'] }}%
+                                        {{ $st?->official_id ?? $st?->system_id ?? ('USR-' . $st?->id) }}
                                     </div>
                                 </td>
-                                <td><input type="number" step="0.5" min="0" max="30" name="marks[{{ $idx }}][midterm_marks]" value="{{ $mid }}" class="tc-input mark-input" style="width: 72px; padding: 0.38rem;" required></td>
-                                <td><input type="number" step="0.5" min="0" max="40" name="marks[{{ $idx }}][final_marks]" value="{{ $fin }}" class="tc-input mark-input" style="width: 72px; padding: 0.38rem;" required></td>
-                                <td><input type="number" step="0.5" min="0" max="10" name="marks[{{ $idx }}][attendance_marks]" value="{{ $att }}" class="tc-input mark-input att-input" style="width: 68px; padding: 0.38rem;" required></td>
-                                <td><input type="number" step="0.5" min="0" max="5" name="marks[{{ $idx }}][class_test_marks]" value="{{ $ct }}" class="tc-input mark-input" style="width: 64px; padding: 0.38rem;" required></td>
-                                <td><input type="number" step="0.5" min="0" max="5" name="marks[{{ $idx }}][assignment_marks]" value="{{ $asg }}" class="tc-input mark-input" style="width: 64px; padding: 0.38rem;" required></td>
-                                <td><input type="number" step="0.5" min="0" max="10" name="marks[{{ $idx }}][presentation_marks]" value="{{ $prs }}" class="tc-input mark-input" style="width: 70px; padding: 0.38rem;" required></td>
+                                <td><input type="number" step="0.5" min="0" max="30" name="marks[{{ $idx }}][midterm_marks]" value="{{ $mid }}" class="tc-input mark-input" style="width: 72px; padding: 0.38rem;" required {{ $disabledAttr }}></td>
+                                <td><input type="number" step="0.5" min="0" max="40" name="marks[{{ $idx }}][final_marks]" value="{{ $fin }}" class="tc-input mark-input" style="width: 72px; padding: 0.38rem;" required {{ $disabledAttr }}></td>
+                                <td><input type="number" step="0.5" min="0" max="10" name="marks[{{ $idx }}][attendance_marks]" value="{{ $att }}" class="tc-input mark-input" style="width: 68px; padding: 0.38rem;" required {{ $disabledAttr }}></td>
+                                <td><input type="number" step="0.5" min="0" max="5" name="marks[{{ $idx }}][class_test_marks]" value="{{ $ct }}" class="tc-input mark-input" style="width: 64px; padding: 0.38rem;" required {{ $disabledAttr }}></td>
+                                <td><input type="number" step="0.5" min="0" max="5" name="marks[{{ $idx }}][assignment_marks]" value="{{ $asg }}" class="tc-input mark-input" style="width: 64px; padding: 0.38rem;" required {{ $disabledAttr }}></td>
+                                <td><input type="number" step="0.5" min="0" max="10" name="marks[{{ $idx }}][presentation_marks]" value="{{ $prs }}" class="tc-input mark-input" style="width: 70px; padding: 0.38rem;" required {{ $disabledAttr }}></td>
                                 <td class="row-total" style="font-weight: 800; font-size: 0.95rem; color: var(--primary);">0.0</td>
                                 <td class="row-grade" style="font-weight: 700;">-</td>
                                 <td>
@@ -132,6 +184,7 @@
                 </table>
             </div>
 
+            @if($canEditMarks)
             <div style="padding: 1.15rem 1.25rem; background: #f8fafc; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 0.75rem; flex-wrap: wrap;">
                 <button type="submit" name="publish_action" value="draft" class="tc-btn" style="background: #ffffff; border: 1px solid var(--border-color); color: var(--text-main);">
                     <i data-lucide="save" style="width: 16px; height: 16px;"></i>
@@ -139,9 +192,10 @@
                 </button>
                 <button type="submit" name="publish_action" value="publish" class="tc-btn tc-btn-primary">
                     <i data-lucide="send" style="width: 16px; height: 16px;"></i>
-                    <span>Publish Final Results to Students</span>
+                    <span>{{ $selectedSection->reopen_granted ? 'Publish One-Time Update & Re-Lock' : 'Publish Final Results & Lock Gradebook' }}</span>
                 </button>
             </div>
+            @endif
         </form>
         @else
             <div style="padding: 2.25rem; text-align: center; color: var(--text-muted);">

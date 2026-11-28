@@ -540,6 +540,7 @@ class AcademicOperationsController extends Controller
         );
 
         $section->increment('enrolled_count');
+        app(\App\Services\FinanceService::class)->syncSemesterInvoiceFromRegistrations($targetStudent, $semester);
 
         return back()->with('success', "Successfully registered {$targetStudent->name} in {$course->code} (Section {$section->name}).");
     }

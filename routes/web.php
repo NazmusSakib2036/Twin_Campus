@@ -111,6 +111,7 @@ Route::middleware(['auth', 'active.account'])->group(function () {
     Route::prefix('faculty')->name('faculty.')->middleware('role:super-admin,university-administrator,examination-controller,department-head,dean,teacher-faculty,faculty')->group(function () {
         Route::get('/results', [FacultyResultController::class, 'index'])->name('results.index');
         Route::post('/results/save', [FacultyResultController::class, 'saveMarks'])->name('results.save');
+        Route::post('/results/{section}/request-edit', [FacultyResultController::class, 'requestEdit'])->name('results.request-edit');
     });
 
     // Notices & Notifications
@@ -167,6 +168,9 @@ Route::middleware(['auth', 'active.account'])->group(function () {
         Route::post('/erp-controls/waivers', [AdminErpControlController::class, 'grantWaiver'])->name('erp-controls.waivers.store');
         Route::delete('/erp-controls/waivers/{waiver}', [AdminErpControlController::class, 'revokeWaiver'])->name('erp-controls.waivers.destroy');
         Route::post('/erp-controls/generate-invoice', [AdminErpControlController::class, 'generateStudentInvoice'])->name('erp-controls.generate-invoice');
+        Route::post('/erp-controls/semester/{semester}/result-window', [AdminErpControlController::class, 'saveResultWindow'])->name('erp-controls.result-window');
+        Route::post('/erp-controls/section/{section}/grant-reopen', [AdminErpControlController::class, 'grantSectionReopen'])->name('erp-controls.grant-reopen');
+        Route::post('/erp-controls/section/{section}/lock', [AdminErpControlController::class, 'lockSectionResults'])->name('erp-controls.lock-section');
         Route::post('/erp-controls/offer-section', [AdminErpControlController::class, 'offerSection'])->name('erp-controls.offer-section');
 
         // Facilities & Campus Management

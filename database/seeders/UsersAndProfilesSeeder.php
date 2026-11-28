@@ -457,33 +457,12 @@ class UsersAndProfilesSeeder extends Seeder
                 ]
             );
 
-            // Add previous semester results for student CGPA calculations
-            if ($cse101) {
-                Result::updateOrCreate(
-                    ['student_user_id' => $verifiedStudent->id, 'semester_id' => $semester->id, 'course_id' => $cse101->id],
-                    [
-                        'section_id' => $secA->id,
-                        'midterm_marks' => 26.50,
-                        'final_marks' => 36.00,
-                        'attendance_marks' => 9.00,
-                        'class_test_marks' => 4.50,
-                        'assignment_marks' => 4.50,
-                        'presentation_marks' => 8.00,
-                        'total_marks' => 88.50,
-                        'letter_grade' => 'A+',
-                        'grade_point' => 4.00,
-                        'credits_earned' => 3.0,
-                        'is_final' => true,
-                        'status' => 'published',
-                        'published_at' => now()->subMonths(3),
-                        'published_by' => $teacher->id,
-                    ]
-                );
+            // Ensure demo student invoice matches actual registered courses cleanly
+            $financeService->syncSemesterInvoiceFromRegistrations($verifiedStudent, $semester);
+            $invoice = StudentInvoice::where('student_user_id', $verifiedStudent->id)->where('semester_id', $semester->id)->first();
+            if ($invoice && $invoice->due_amount > 0) {
+                $financeService->processPayment($invoice, $invoice->due_amount, 'bkash', 'BKASH-DEMO-TRX-99881');
             }
-
-            // Generate Semester Invoice & process payment
-            $invoice = $financeService->generateSemesterInvoice($verifiedStudent, $semester);
-            $financeService->processPayment($invoice, $invoice->payable_amount, 'bkash', 'BKASH-DEMO-TRX-99881');
         }
 
         // 11. Official Notices

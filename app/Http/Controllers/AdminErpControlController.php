@@ -56,10 +56,22 @@ class AdminErpControlController extends Controller
             ? Section::where('semester_id', $selectedSemester->id)->count()
             : 0;
 
+        $resultLockSections = Section::with(['course.department', 'semester', 'faculty', 'resultSubmitter', 'reopenGranter'])
+            ->where(function ($q) {
+                $q->where('result_locked', true)
+                  ->orWhereNotNull('edit_requested_at')
+                  ->orWhere('reopen_granted', true);
+            })
+            ->when($selectedSemester, fn ($q) => $q->where('semester_id', $selectedSemester->id))
+            ->orderByDesc('edit_requested_at')
+            ->orderByDesc('result_submitted_at')
+            ->get();
+
         return view('admin.erp-controls.index', compact(
             'semesters', 'selectedSemester', 'costPackages',
             'programs', 'scholarships', 'students', 'waivers',
-            'courses', 'facultyMembers', 'rooms', 'offeredSectionsCount'
+            'courses', 'facultyMembers', 'rooms', 'offeredSectionsCount',
+            'resultLockSections'
         ));
     }
 
@@ -300,5 +312,57 @@ class AdminErpControlController extends Controller
         }
 
         return back()->with('success', "Opened {$created} new Section {$secName} offerings for {$semester->name}.");
+    }
+
+    /**
+     * Configure Faculty Result Publishing Window (OPEN/CLOSED + Start/End Dates) per semester.
+     */
+    public function saveResultWindow(Request $request, Semester $semester)
+    {
+        $validated = $request->validate([
+            'result_publish_open' => ['nullable', 'boolean'],
+            'result_publish_start_date' => ['nullable', 'date'],
+            'result_publish_end_date' => ['nullable', 'date', 'after_or_equal:result_publish_start_date'],
+        ]);
+
+        $isOpen = $request->boolean('result_publish_open');
+        $semester->update([
+            'result_publish_open' => $isOpen,
+            'result_publish_start_date' => $validated['result_publish_start_date'] ?? null,
+            'result_publish_end_date' => $validated['result_publish_end_date'] ?? null,
+        ]);
+
+        $statusLabel = $isOpen ? 'OPEN' : 'CLOSED';
+        return back()->with('success', "Faculty Result Publishing window for {$semester->name} updated to {$statusLabel}.");
+    }
+
+    /**
+     * Grant Faculty One-Time Edit Permission for a locked section.
+     */
+    public function grantSectionReopen(Section $section)
+    {
+        $section->update([
+            'result_locked' => false,
+            'reopen_granted' => true,
+            'reopen_granted_by' => Auth::id(),
+            'reopen_granted_at' => now(),
+            'edit_requested_at' => null,
+        ]);
+
+        return back()->with('success', "One-Time Edit Permission granted for {$section->course?->code} (Section {$section->name}). It will automatically lock after faculty's next publish.");
+    }
+
+    /**
+     * Force-lock a section's gradebook against further faculty edits.
+     */
+    public function lockSectionResults(Section $section)
+    {
+        $section->update([
+            'result_locked' => true,
+            'reopen_granted' => false,
+            'edit_requested_at' => null,
+        ]);
+
+        return back()->with('success', "Section {$section->course?->code} (Sec {$section->name}) results have been LOCKED.");
     }
 }

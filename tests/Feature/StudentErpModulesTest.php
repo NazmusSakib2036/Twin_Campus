@@ -285,6 +285,32 @@ class StudentErpModulesTest extends TestCase
             'status' => 'registered',
         ]);
 
+        // Result publishing is CLOSED by default at semester start -> Faculty is blocked
+        $this->actingAs($this->faculty)
+            ->post('/faculty/results/save', [
+                'section_id' => $this->section->id,
+                'publish_action' => 'publish',
+                'marks' => [[
+                    'student_user_id' => $this->student->id,
+                    'midterm_marks' => 25,
+                    'final_marks' => 35,
+                    'attendance_marks' => 9,
+                    'class_test_marks' => 4,
+                    'assignment_marks' => 4,
+                    'presentation_marks' => 8,
+                ]],
+            ])
+            ->assertSessionHas('error');
+
+        // Super Admin opens Result Publishing Window with Dates after exam
+        $this->actingAs($this->superAdmin)
+            ->post("/admin/erp-controls/semester/{$this->semester->id}/result-window", [
+                'result_publish_open' => '1',
+                'result_publish_start_date' => now()->subDay()->toDateString(),
+                'result_publish_end_date' => now()->addDays(7)->toDateString(),
+            ])
+            ->assertSessionHas('success');
+
         // Out-of-bounds mark (>30 midterm) fails validation
         $this->actingAs($this->faculty)
             ->post('/faculty/results/save', [
@@ -302,7 +328,7 @@ class StudentErpModulesTest extends TestCase
             ])
             ->assertSessionHasErrors('marks.0.midterm_marks');
 
-        // Exact 100-mark submission: 25 + 35 + 9 + 4 + 4 + 8 = 85.00 (A+, 4.00)
+        // Exact 100-mark submission: 25 + 35 + 9 + 4 + 4 + 8 = 85.00 (A+, 4.00) -> auto-locks section!
         $this->actingAs($this->faculty)
             ->post('/faculty/results/save', [
                 'section_id' => $this->section->id,
@@ -319,16 +345,62 @@ class StudentErpModulesTest extends TestCase
             ])
             ->assertSessionHas('success');
 
+        $this->assertTrue((bool) $this->section->fresh()->result_locked);
+
+        // Faculty CANNOT submit/update a second time while locked
+        $this->actingAs($this->faculty)
+            ->post('/faculty/results/save', [
+                'section_id' => $this->section->id,
+                'publish_action' => 'publish',
+                'marks' => [[
+                    'student_user_id' => $this->student->id,
+                    'midterm_marks' => 28,
+                    'final_marks' => 38,
+                    'attendance_marks' => 9,
+                    'class_test_marks' => 5,
+                    'assignment_marks' => 5,
+                    'presentation_marks' => 9,
+                ]],
+            ])
+            ->assertSessionHas('error');
+
+        // Faculty requests One-Time Edit Permission -> Super Admin / Dept Head grants it
+        $this->actingAs($this->faculty)
+            ->post("/faculty/results/{$this->section->id}/request-edit", [
+                'edit_request_reason' => 'Rechecking final script question 3 calculation.',
+            ])
+            ->assertSessionHas('success');
+
+        $this->actingAs($this->superAdmin)
+            ->post("/admin/erp-controls/section/{$this->section->id}/grant-reopen")
+            ->assertSessionHas('success');
+
+        $this->assertTrue((bool) $this->section->fresh()->reopen_granted);
+
+        // Faculty submits One-Time correction (89.00) -> succeeds AND locks again automatically!
+        $this->actingAs($this->faculty)
+            ->post('/faculty/results/save', [
+                'section_id' => $this->section->id,
+                'publish_action' => 'publish',
+                'marks' => [[
+                    'student_user_id' => $this->student->id,
+                    'midterm_marks' => 27,
+                    'final_marks' => 37,
+                    'attendance_marks' => 9,
+                    'class_test_marks' => 4,
+                    'assignment_marks' => 4,
+                    'presentation_marks' => 8,
+                ]],
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertTrue((bool) $this->section->fresh()->result_locked);
+        $this->assertFalse((bool) $this->section->fresh()->reopen_granted);
+
         $this->assertDatabaseHas('results', [
             'student_user_id' => $this->student->id,
             'course_id' => $this->course->id,
-            'midterm_marks' => 25.00,
-            'final_marks' => 35.00,
-            'attendance_marks' => 9.00,
-            'class_test_marks' => 4.00,
-            'assignment_marks' => 4.00,
-            'presentation_marks' => 8.00,
-            'total_marks' => 85.00,
+            'total_marks' => 89.00,
             'letter_grade' => 'A+',
             'is_final' => 1,
             'status' => 'published',
@@ -337,7 +409,7 @@ class StudentErpModulesTest extends TestCase
         // Student Full View shows breakdown + CGPA, Semester-wise view shows TGP 12.00
         $this->actingAs($this->student)->get('/student/result')
             ->assertStatus(200)
-            ->assertSee('85.0')
+            ->assertSee('89.0')
             ->assertSee('A+');
 
         $this->actingAs($this->student)->get('/student/result?view=semester')

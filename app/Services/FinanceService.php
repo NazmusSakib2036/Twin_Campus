@@ -33,16 +33,14 @@ class FinanceService
 
             $invoiceNumber = StudentInvoice::generateUniqueInvoiceNumber();
 
-            // Calculate tuition based on registered credits
+            // Calculate tuition based strictly on active registered credits
             $registeredCourses = $student->courseRegistrations()
                 ->where('semester_id', $semester->id)
+                ->whereIn('status', ['registered', 'approved'])
                 ->with('course')
                 ->get();
 
-            $totalCredits = $registeredCourses->sum(fn($cr) => $cr->course?->credit_hours ?? 3.0);
-            if ($totalCredits == 0) {
-                $totalCredits = 12.0; // Standard 4-course default
-            }
+            $totalCredits = (float) $registeredCourses->sum(fn($cr) => $cr->course?->credit_hours ?? 3.0);
 
             // Load assigned Cost Package if any (preserve default 2500/3500/2500/1000 when unassigned for legacy compatibility)
             $student->loadMissing('studentProfile.costPackage');
@@ -262,6 +260,114 @@ class FinanceService
             'third_payable' => $thirdPayable,
             'third_dues' => $thirdDue,
         ];
+    }
+
+    /**
+     * Synchronize (create, recalculate, or remove empty unpaid) semester invoice
+     * strictly from a student's actual active CourseRegistrations.
+     */
+    public function syncSemesterInvoiceFromRegistrations(User $student, Semester $semester): ?StudentInvoice
+    {
+        return DB::transaction(function () use ($student, $semester) {
+            $registeredCourses = $student->courseRegistrations()
+                ->where('semester_id', $semester->id)
+                ->whereIn('status', ['registered', 'approved'])
+                ->with('course')
+                ->get();
+
+            $existing = StudentInvoice::where('student_user_id', $student->id)
+                ->where('semester_id', $semester->id)
+                ->first();
+
+            if ($registeredCourses->isEmpty()) {
+                if ($existing && (float) $existing->paid_amount <= 0.001) {
+                    $existing->items()->delete();
+                    $existing->forceDelete();
+                    return null;
+                }
+                return $existing;
+            }
+
+            $totalCredits = (float) $registeredCourses->sum(fn ($cr) => (float) ($cr->course?->credit_hours ?? 0));
+
+            $student->loadMissing('studentProfile.costPackage');
+            $costPackage = $student->studentProfile?->costPackage;
+
+            $waiver = StudentWaiver::where('student_user_id', $student->id)
+                ->where('semester_id', $semester->id)
+                ->where('status', 'approved')
+                ->first()
+                ?? StudentWaiver::where('student_user_id', $student->id)
+                    ->where('status', 'approved')
+                    ->latest('id')
+                    ->first();
+
+            $discountPct = $waiver ? (float) $waiver->discount_percentage : 0.0;
+
+            if ($costPackage) {
+                $perCreditFee = (float) $costPackage->per_credit_fee;
+                $semesterFee = (float) $costPackage->semester_fee;
+                $tuitionTotal = round($totalCredits * $perCreditFee, 2);
+                $subtotal = round($tuitionTotal + $semesterFee, 2);
+                $lineItems = [
+                    ['fee_type' => 'tuition', 'description' => "Total Course Fee ({$totalCredits} Credits @ BDT " . number_format($perCreditFee, 0) . "/Credit)", 'amount' => $tuitionTotal],
+                    ['fee_type' => 'semester', 'description' => 'Semester Fee', 'amount' => $semesterFee],
+                ];
+            } else {
+                $perCreditFee = 2500.00;
+                $semesterActivityFee = 3500.00;
+                $labFacilityFee = 2500.00;
+                $libraryFee = 1000.00;
+                $tuitionTotal = round($totalCredits * $perCreditFee, 2);
+                $subtotal = round($tuitionTotal + $semesterActivityFee + $labFacilityFee + $libraryFee, 2);
+                $lineItems = [
+                    ['fee_type' => 'tuition', 'description' => "Tuition Fee ({$totalCredits} Credits @ BDT 2,500/Credit)", 'amount' => $tuitionTotal],
+                    ['fee_type' => 'semester', 'description' => 'Semester Activity & Facility Fee', 'amount' => $semesterActivityFee],
+                    ['fee_type' => 'lab', 'description' => 'Computer Lab & Cloud Sandbox Access Fee', 'amount' => $labFacilityFee],
+                    ['fee_type' => 'library', 'description' => 'Digital Library & Research Database Access Fee', 'amount' => $libraryFee],
+                ];
+            }
+
+            $waiverAmount = round($tuitionTotal * ($discountPct / 100.0), 2);
+            $payableAmount = round($subtotal - $waiverAmount, 2);
+
+            if ($existing) {
+                $paid = (float) $existing->paid_amount;
+                $due = round(max(0.0, $payableAmount - $paid), 2);
+                $status = ($due <= 0.01) ? 'paid' : ($paid > 0 ? 'partially_paid' : 'unpaid');
+
+                $existing->update([
+                    'total_amount' => $subtotal,
+                    'waiver_amount' => $waiverAmount,
+                    'payable_amount' => $payableAmount,
+                    'due_amount' => $due,
+                    'status' => $status,
+                ]);
+                $existing->items()->delete();
+                foreach ($lineItems as $item) {
+                    $existing->items()->create($item);
+                }
+                return $existing;
+            }
+
+            $invoice = StudentInvoice::create([
+                'invoice_number' => StudentInvoice::generateUniqueInvoiceNumber(),
+                'student_user_id' => $student->id,
+                'semester_id' => $semester->id,
+                'total_amount' => $subtotal,
+                'waiver_amount' => $waiverAmount,
+                'payable_amount' => $payableAmount,
+                'paid_amount' => 0.00,
+                'due_amount' => $payableAmount,
+                'issue_date' => Carbon::now(),
+                'due_date' => Carbon::now()->addDays(30),
+                'status' => 'unpaid',
+            ]);
+            foreach ($lineItems as $item) {
+                $invoice->items()->create($item);
+            }
+            return $invoice;
+        });
     }
 }
 

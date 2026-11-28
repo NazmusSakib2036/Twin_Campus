@@ -372,5 +372,108 @@
         </div>
     </div>
     @endif
+
+    <!-- 6. Result Publishing Window, Dates & Faculty One-Time Edit Approvals (Super Admin / Dept Head Control) -->
+    @if($selectedSemester)
+    <div class="tc-card" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 1.25rem;">
+        <div>
+            <h2 style="font-size: 1.05rem; font-weight: 700; color: var(--text-main);">
+                6. Faculty Result Publishing Window &amp; One-Time Edit Approvals &mdash; <span style="color: var(--primary);">{{ $selectedSemester->name }}</span>
+            </h2>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.2rem;">
+                Result submission stays closed during the semester until Super Admin / Department Head opens it after examinations. Faculty can publish once; re-editing requires One-Time Admin/Head permission.
+            </p>
+        </div>
+
+        <form method="POST" action="{{ route('admin.erp-controls.result-window', $selectedSemester) }}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; align-items: end; padding: 1rem; border: 1px solid var(--border-color); border-radius: 8px; background: #f8fafc;">
+            @csrf
+            <div>
+                <label style="display: block; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.25rem;">Result Publishing Status</label>
+                <select name="result_publish_open" class="tc-input">
+                    <option value="0" {{ !$selectedSemester->result_publish_open ? 'selected' : '' }}>CLOSED (Faculty Locked Until Exams End)</option>
+                    <option value="1" {{ $selectedSemester->result_publish_open ? 'selected' : '' }}>OPEN (Faculty Can Submit Marks)</option>
+                </select>
+            </div>
+            <div>
+                <label style="display: block; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.25rem;">Result Publish Start Date</label>
+                <input type="date" name="result_publish_start_date" value="{{ $selectedSemester->result_publish_start_date?->format('Y-m-d') }}" class="tc-input">
+            </div>
+            <div>
+                <label style="display: block; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.25rem;">Result Publish End Date</label>
+                <input type="date" name="result_publish_end_date" value="{{ $selectedSemester->result_publish_end_date?->format('Y-m-d') }}" class="tc-input">
+            </div>
+            <div>
+                <button type="submit" class="tc-btn tc-btn-primary" style="width: 100%; justify-content: center;">
+                    Save Result Window &amp; Dates
+                </button>
+            </div>
+        </form>
+
+        <div class="tc-table-container">
+            <table class="tc-table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th>Course &amp; Section</th>
+                        <th>Instructor</th>
+                        <th>Submission Lock Status</th>
+                        <th>Faculty One-Time Edit Request</th>
+                        <th style="text-align: right;">Admin / Head Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($resultLockSections ?? [] as $sec)
+                        <tr>
+                            <td>
+                                <div style="font-weight: 700;">{{ $sec->course?->code }} (Sec {{ $sec->name }})</div>
+                                <div style="font-size: 0.78rem; color: var(--text-muted);">{{ $sec->course?->title }}</div>
+                            </td>
+                            <td>{{ $sec->faculty?->name ?? 'TBA' }}</td>
+                            <td>
+                                @if($sec->reopen_granted)
+                                    <span class="tc-badge tc-badge-warning">One-Time Edit Open (By {{ $sec->reopenGranter?->name }})</span>
+                                @elseif($sec->result_locked)
+                                    <span class="tc-badge tc-badge-danger">Locked ({{ $sec->result_submitted_at?->format('d M Y') ?? 'Submitted' }})</span>
+                                @else
+                                    <span class="tc-badge tc-badge-success">Open</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if($sec->edit_requested_at)
+                                    <div style="font-size: 0.82rem; font-weight: 600; color: #b45309;">{{ $sec->edit_request_reason }}</div>
+                                    <div style="font-size: 0.72rem; color: var(--text-muted);">Requested {{ $sec->edit_requested_at->diffForHumans() }}</div>
+                                @else
+                                    <span style="color: var(--text-muted); font-size: 0.8rem;">None</span>
+                                @endif
+                            </td>
+                            <td style="text-align: right;">
+                                @if($sec->result_locked || $sec->edit_requested_at)
+                                    <form method="POST" action="{{ route('admin.erp-controls.grant-reopen', $sec) }}" style="display: inline;">
+                                        @csrf
+                                        <button type="submit" class="tc-btn tc-btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;">
+                                            Grant One-Time Edit
+                                        </button>
+                                    </form>
+                                @elseif($sec->reopen_granted)
+                                    <form method="POST" action="{{ route('admin.erp-controls.lock-section', $sec) }}" style="display: inline;">
+                                        @csrf
+                                        <button type="submit" class="tc-btn" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border: 1px solid #fecaca; color: #b91c1c;">
+                                            Force Lock
+                                        </button>
+                                    </form>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">
+                                No locked gradebooks or pending one-time edit requests in {{ $selectedSemester->name }}.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @endif
 </div>
 @endsection

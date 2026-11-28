@@ -69,7 +69,7 @@ class FacultyResultController extends Controller
             ?: ($semesters->firstWhere('is_current', true)?->id ?? $semesters->first()?->id);
         $semester = $semesters->firstWhere('id', $selectedSemesterId) ?? $semesters->first();
 
-        $sectionsQuery = Section::with(['course.department', 'semester', 'faculty', 'room'])
+        $sectionsQuery = Section::with(['course.department', 'semester', 'faculty', 'room', 'resultSubmitter', 'reopenGranter'])
             ->when($semester, fn ($q) => $q->where('semester_id', $semester->id));
 
         if (!$isOversight) {
@@ -79,6 +79,10 @@ class FacultyResultController extends Controller
         $sections = $sectionsQuery->orderBy('course_id')->orderBy('name')->get();
         $selectedSectionId = $request->integer('section_id') ?: $sections->first()?->id;
         $selectedSection = $sections->firstWhere('id', $selectedSectionId);
+
+        $windowOpen = $semester ? $semester->isResultPublishingOpenForFaculty() : false;
+        $isSectionLocked = $selectedSection ? ($selectedSection->result_locked && !$selectedSection->reopen_granted) : false;
+        $canEditMarks = $isOversight || ($windowOpen && !$isSectionLocked);
 
         $roster = collect();
         if ($selectedSection) {
@@ -95,36 +99,28 @@ class FacultyResultController extends Controller
                 ->get()
                 ->keyBy('student_user_id');
 
-            $roster = $registrations->map(function ($reg) use ($existingResults, $selectedSection) {
+            $roster = $registrations->map(function ($reg) use ($existingResults) {
                 $student = $reg->student;
                 $res = $existingResults->get($reg->student_user_id);
-                $attStats = $student
-                    ? $this->academicService->calculateAttendancePercentage($student, $selectedSection->id)
-                    : ['percentage' => 0.0, 'total_sessions' => 0];
-                $suggestedAttendanceMark = $attStats['total_sessions'] > 0
-                    ? round(($attStats['percentage'] / 100.0) * 10.0, 2)
-                    : 0.00;
 
                 return [
                     'registration' => $reg,
                     'student' => $student,
                     'result' => $res,
-                    'attendance_pct' => $attStats['percentage'],
-                    'attendance_sessions' => $attStats['total_sessions'],
-                    'suggested_attendance_mark' => $suggestedAttendanceMark,
                 ];
             });
         }
 
         return view('faculty.results.index', compact(
             'user', 'isOversight', 'semesters', 'semester',
-            'sections', 'selectedSection', 'roster'
+            'sections', 'selectedSection', 'roster',
+            'windowOpen', 'isSectionLocked', 'canEditMarks'
         ));
     }
 
     /**
      * Save Draft or Publish Final 100-mark breakdown results for a section.
-     * Allocation: Midterm (30) + Final (40) + Attendance (10) + Class Test (5) + Assignment (5) + Presentation (10) = 100.
+     * Enforces Super Admin/Dept Head Result Publishing Window AND Single-Submit Lock + One-Time Reopen.
      */
     public function saveMarks(Request $request)
     {
@@ -157,10 +153,21 @@ class FacultyResultController extends Controller
             'marks.*.presentation_marks.max' => 'Presentation marks cannot exceed 10.',
         ]);
 
-        $section = Section::with('course')->findOrFail($validated['section_id']);
+        $section = Section::with(['course', 'semester'])->findOrFail($validated['section_id']);
 
         if (!$isOversight && (int) $section->faculty_user_id !== (int) $user->id) {
             abort(403, 'You can only submit grades for sections assigned to you.');
+        }
+
+        // Strict Faculty Governance Controls
+        if (!$isOversight) {
+            if (!$section->semester || !$section->semester->isResultPublishingOpenForFaculty()) {
+                return back()->with('error', 'Result Publishing window is currently CLOSED. Wait for Super Admin or Department Head to open result submission after examinations.');
+            }
+
+            if ($section->result_locked && !$section->reopen_granted) {
+                return back()->with('error', 'Results for this section are LOCKED after initial submission. Please request One-Time Edit Permission from Super Admin or Department Head.');
+            }
         }
 
         $isPublishing = $validated['publish_action'] === 'publish';
@@ -233,14 +240,48 @@ class FacultyResultController extends Controller
 
                 $savedCount++;
             }
+
+            // Single-submit lock: Publishing permanently locks section & consumes any One-Time Reopen grant
+            if ($isPublishing && $savedCount > 0) {
+                $section->update([
+                    'result_locked' => true,
+                    'result_submitted_at' => now(),
+                    'result_submitted_by' => $user->id,
+                    'reopen_granted' => false,
+                    'edit_requested_at' => null,
+                    'edit_request_reason' => null,
+                ]);
+            }
         });
 
         $msg = $isPublishing
-            ? "Published Final Results for {$savedCount} student(s) in {$section->course->code} (Section {$section->name}) and recalculated CGPAs."
+            ? "Published Final Results for {$savedCount} student(s) in {$section->course->code} (Section {$section->name}). Section is now LOCKED against further edits without Admin/Head approval."
             : "Saved Draft Gradebook for {$savedCount} student(s) in {$section->course->code} (Section {$section->name}).";
 
         return redirect()
             ->route('faculty.results.index', ['semester_id' => $section->semester_id, 'section_id' => $section->id])
             ->with('success', $msg);
+    }
+
+    /**
+     * Faculty requests One-Time Edit Permission for a locked section.
+     */
+    public function requestEdit(Request $request, Section $section)
+    {
+        $user = Auth::user();
+        if (!$user->isFaculty() || (int) $section->faculty_user_id !== (int) $user->id) {
+            abort(403, 'Unauthorized edit request.');
+        }
+
+        $validated = $request->validate([
+            'edit_request_reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $section->update([
+            'edit_requested_at' => now(),
+            'edit_request_reason' => $validated['edit_request_reason'],
+        ]);
+
+        return back()->with('success', "One-Time Edit Request submitted to Super Admin & Department Head for {$section->course?->code} (Sec {$section->name}).");
     }
 }

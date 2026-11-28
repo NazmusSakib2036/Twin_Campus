@@ -19,12 +19,35 @@ class Section extends Model
         'enrolled_count',
         'faculty_user_id',
         'room_id',
+        'result_locked',
+        'result_submitted_at',
+        'result_submitted_by',
+        'reopen_granted',
+        'reopen_granted_by',
+        'reopen_granted_at',
+        'edit_requested_at',
+        'edit_request_reason',
     ];
 
     protected $casts = [
         'capacity' => 'integer',
         'enrolled_count' => 'integer',
+        'result_locked' => 'boolean',
+        'result_submitted_at' => 'datetime',
+        'reopen_granted' => 'boolean',
+        'reopen_granted_at' => 'datetime',
+        'edit_requested_at' => 'datetime',
     ];
+
+    public function resultSubmitter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'result_submitted_by');
+    }
+
+    public function reopenGranter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reopen_granted_by');
+    }
 
     public function course(): BelongsTo
     {

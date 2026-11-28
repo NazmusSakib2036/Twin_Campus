@@ -290,8 +290,9 @@ class StudentPortalController extends Controller
         );
 
         $section->increment('enrolled_count');
+        $this->financeService->syncSemesterInvoiceFromRegistrations($student, $semester);
 
-        return back()->with('success', "Successfully registered {$course->code} ({$course->title}) - Section {$section->name}.");
+        return back()->with('success', "Successfully registered {$course->code} ({$course->title}) - Section {$section->name}. Payable list updated automatically.");
     }
 
     /**
@@ -319,7 +320,22 @@ class StudentPortalController extends Controller
             $section->decrement('enrolled_count');
         }
 
-        return back()->with('success', "{$courseCode} has been dropped from your semester registration.");
+        // Remove any draft/ungraded result for this dropped course
+        Result::where('student_user_id', $registration->student_user_id)
+            ->where('semester_id', $registration->semester_id)
+            ->where('course_id', $registration->course_id)
+            ->where(function ($q) {
+                $q->where('status', '!=', 'published')
+                  ->orWhere('total_marks', '<=', 0);
+            })
+            ->delete();
+
+        $studentUser = User::find($registration->student_user_id);
+        if ($studentUser && $semester) {
+            $this->financeService->syncSemesterInvoiceFromRegistrations($studentUser, $semester);
+        }
+
+        return back()->with('success', "{$courseCode} has been dropped from your semester registration and payable fees updated.");
     }
 
     /**
@@ -343,12 +359,21 @@ class StudentPortalController extends Controller
         $totalFullCredits = 0.0;
 
         if ($student) {
+            // Only show published results for courses the student actually registered in (never show dropped/orphan placeholders)
+            $activePairs = CourseRegistration::where('student_user_id', $student->id)
+                ->whereIn('status', ['registered', 'approved'])
+                ->get(['semester_id', 'course_id'])
+                ->map(fn ($cr) => $cr->semester_id . ':' . $cr->course_id)
+                ->toArray();
+
             $allResults = Result::where('student_user_id', $student->id)
                 ->where('status', 'published')
                 ->with(['course', 'semester', 'section', 'publisher'])
                 ->orderBy('semester_id')
                 ->orderBy('course_id')
-                ->get();
+                ->get()
+                ->filter(fn ($res) => in_array($res->semester_id . ':' . $res->course_id, $activePairs, true))
+                ->values();
 
             $cgpa = $this->academicService->calculateCumulativeGpa($student);
 
@@ -401,6 +426,11 @@ class StudentPortalController extends Controller
         $payableDetails = [];
 
         if ($student) {
+            $currentSem = Semester::where('is_current', true)->first();
+            if ($currentSem) {
+                $this->financeService->syncSemesterInvoiceFromRegistrations($student, $currentSem);
+            }
+
             $invoices = StudentInvoice::where('student_user_id', $student->id)
                 ->with(['semester', 'items', 'payments'])
                 ->get()
@@ -499,6 +529,11 @@ class StudentPortalController extends Controller
         $totalDue = 0.0;
 
         if ($student) {
+            $currentSem = Semester::where('is_current', true)->first();
+            if ($currentSem) {
+                $this->financeService->syncSemesterInvoiceFromRegistrations($student, $currentSem);
+            }
+
             $payments = Payment::where('student_user_id', $student->id)
                 ->with(['invoice.semester'])
                 ->orderByDesc('payment_date')
@@ -533,6 +568,11 @@ class StudentPortalController extends Controller
         $totalDues = 0.0;
 
         if ($student) {
+            $currentSem = Semester::where('is_current', true)->first();
+            if ($currentSem) {
+                $this->financeService->syncSemesterInvoiceFromRegistrations($student, $currentSem);
+            }
+
             $invoices = StudentInvoice::where('student_user_id', $student->id)
                 ->with('semester')
                 ->get()
@@ -577,6 +617,11 @@ class StudentPortalController extends Controller
         $semesterReports = [];
 
         if ($student) {
+            $currentSem = Semester::where('is_current', true)->first();
+            if ($currentSem) {
+                $this->financeService->syncSemesterInvoiceFromRegistrations($student, $currentSem);
+            }
+
             $invoices = StudentInvoice::where('student_user_id', $student->id)
                 ->with(['semester', 'items', 'payments' => fn ($q) => $q->where('status', 'completed')->orderBy('payment_date')])
                 ->get()
