@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Admission;
+use App\Models\AlumniProfile;
 use App\Models\Building;
 use App\Models\Campus;
 use App\Models\Course;
 use App\Models\Department;
 use App\Models\Faculty;
+use App\Models\FacultyProfile;
 use App\Models\MaintenanceRequest;
 use App\Models\Notice;
 use App\Models\Permission;
@@ -19,6 +21,7 @@ use App\Models\Room;
 use App\Models\RoomBooking;
 use App\Models\Scholarship;
 use App\Models\Semester;
+use App\Models\StaffProfile;
 use App\Models\StudentInvoice;
 use App\Models\StudentProfile;
 use App\Models\StudentWaiver;
@@ -27,6 +30,7 @@ use App\Models\User;
 use App\Services\AcademicIntelligenceService;
 use App\Services\OfficialIdentityService;
 use App\Services\RecycleBinService;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -198,20 +202,37 @@ class AdminManagementController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'email', 'max:150', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:30'],
-            'password' => ['required', 'string', 'min:8'],
+            'date_of_birth' => ['nullable', 'date'],
+            'password' => ['nullable', 'string', 'min:6'],
             'account_type' => ['required', 'string', 'in:student,faculty,staff,admin,alumni'],
             'role_id' => ['required', 'exists:roles,id'],
             'department_id' => ['nullable', 'exists:departments,id'],
         ]);
 
-        $systemId = User::generateUniqueSystemId();
+        // Initial password priority: Date of Birth (DDMMYYYY) when provided unless custom password explicitly entered without DOB
+        if ($request->filled('password')) {
+            $plainPassword = $data['password'];
+        } elseif ($request->filled('date_of_birth')) {
+            $plainPassword = Carbon::parse($data['date_of_birth'])->format('dmY');
+        } else {
+            $plainPassword = 'Campus@2027';
+        }
+
+        $prefixMap = ['admin' => '10', 'faculty' => '20', 'staff' => '30', 'student' => '41', 'alumni' => '50'];
+        $prefix2 = $prefixMap[$data['account_type']] ?? '99';
+        if ($data['account_type'] === 'student' && !empty($data['department_id'])) {
+            $deptCode = strtoupper((string) Department::where('id', $data['department_id'])->value('code'));
+            $prefix2 = OfficialIdentityService::CODE_PREFIX_MAP[$deptCode] ?? '41';
+        }
+
+        $systemId = User::generateUniqueSystemId(null, $prefix2);
 
         $user = User::create([
             'system_id' => $systemId,
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
-            'password' => Hash::make($data['password']),
+            'password' => Hash::make($plainPassword),
             'account_type' => $data['account_type'],
             'status' => 'active',
             'profile_completion_status' => 'uninitiated',
@@ -222,7 +243,49 @@ class AdminManagementController extends Controller
 
         $user->roles()->sync([$data['role_id']]);
 
-        return back()->with('success', "Institutional account successfully created for {$user->name} (System UID: {$user->system_id}).");
+        if ($request->filled('date_of_birth')) {
+            $dob = Carbon::parse($data['date_of_birth'])->format('Y-m-d');
+            match ($data['account_type']) {
+                'student' => StudentProfile::create([
+                    'user_id' => $user->id,
+                    'full_legal_name' => $user->name,
+                    'date_of_birth' => $dob,
+                    'phone' => $user->phone,
+                    'department_id' => $user->department_id,
+                ]),
+                'faculty' => FacultyProfile::create([
+                    'user_id' => $user->id,
+                    'full_legal_name' => $user->name,
+                    'date_of_birth' => $dob,
+                    'phone' => $user->phone,
+                    'department_id' => $user->department_id,
+                ]),
+                'staff', 'admin' => StaffProfile::create([
+                    'user_id' => $user->id,
+                    'full_legal_name' => $user->name,
+                    'date_of_birth' => $dob,
+                    'phone' => $user->phone,
+                    'department_id' => $user->department_id,
+                ]),
+                default => null,
+            };
+        }
+
+        $roleModel = Role::find($data['role_id']);
+
+        session()->flash('new_user_access', [
+            'id' => $user->id,
+            'name' => $user->name,
+            'role' => $roleModel?->name ?? ucfirst($user->account_type),
+            'account_type' => ucfirst($user->account_type),
+            'login_id' => $user->official_id ?? $user->system_id,
+            'email' => $user->email,
+            'phone' => $user->phone ?: 'Not provided',
+            'password' => $plainPassword,
+            'status' => strtoupper($user->status),
+        ]);
+
+        return back()->with('success', "Account created for {$user->name} (Login ID: {$user->system_id}).");
     }
 
     /**
@@ -490,7 +553,11 @@ class AdminManagementController extends Controller
             $admission->save();
         }
 
-        $user = DB::transaction(function () use ($admission) {
+        $initialPassword = $admission->date_of_birth
+            ? $admission->date_of_birth->format('dmY')
+            : 'Student@2027';
+
+        $user = DB::transaction(function () use ($admission, $initialPassword) {
             $admission->load(['program.department', 'semester']);
 
             $admission->update([
@@ -509,7 +576,7 @@ class AdminManagementController extends Controller
                 'name' => $admission->applicant_name,
                 'email' => $admission->email,
                 'phone' => $admission->phone,
-                'password' => Hash::make('Student@2027'),
+                'password' => Hash::make($initialPassword),
                 'account_type' => 'student',
                 'status' => 'active',
                 'profile_completion_status' => 'uninitiated',
@@ -608,12 +675,12 @@ class AdminManagementController extends Controller
             'email' => $user->email,
             'official_id' => $loginId,
             'system_id' => $loginId,
-            'password' => 'Student@2027',
+            'password' => $initialPassword,
             'phone' => $user->phone,
         ]);
 
         return redirect()->route('admin.admissions.index')
-            ->with('success', "Admission approved & enrolled! Student Login ID: {$loginId} | Initial Password: 'Student@2027' (Immutable ID).");
+            ->with('success', "Admission approved & enrolled! Student Login ID: {$loginId} | Initial Password: '{$initialPassword}' (Immutable ID).");
     }
 
     public function rejectAdmission(Request $request, Admission $admission)

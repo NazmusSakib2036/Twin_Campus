@@ -362,6 +362,7 @@
                                 <div class="field">
                                     <label class="label">Date of Birth</label>
                                     <input type="date" name="date_of_birth" value="{{ old('date_of_birth') }}" class="input">
+                                    <span style="font-size: 0.7rem; color: var(--muted);">Sets initial portal password (<code>DDMMYYYY</code>, e.g. 02122005).</span>
                                 </div>
                                 <div class="field">
                                     <label class="label">Gender</label>

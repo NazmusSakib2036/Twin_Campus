@@ -516,6 +516,7 @@
                             <div class="tc-form-group">
                                 <label class="tc-label">Date of Birth</label>
                                 <input type="date" name="date_of_birth" value="{{ old('date_of_birth') }}" class="tc-input">
+                                <span class="tc-help-text">Sets initial login password in <code>DDMMYYYY</code> format (e.g. 2 Dec 2005 &rarr; <code>02122005</code>).</span>
                             </div>
                             <div class="tc-form-group">
                                 <label class="tc-label">Gender</label>

@@ -414,4 +414,68 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
             ->assertSee('Application Rejected')
             ->assertSee('Minimum GPA requirement not satisfied for Engineering.');
     }
+
+    public function test_new_student_and_new_user_use_dob_ddmmyyyy_password_and_show_credentials_popup(): void
+    {
+        $prog = Program::where('code', 'BSCSE')->firstOrFail();
+        $sem = Semester::where('is_current', true)->firstOrFail();
+        $dept = Department::first();
+        $facultyRole = Role::where('slug', 'teacher-faculty')->first() ?? Role::where('slug', 'student')->firstOrFail();
+
+        // 1. New Student via Admission with DOB 2 Dec 2005 -> password '02122005'
+        $adm = Admission::create([
+            'application_number' => Admission::generateUniqueApplicationNumber(),
+            'applicant_name' => 'Tanvir DOB Student',
+            'email' => 'tanvir.dob@example.com',
+            'phone' => '+8801712000111',
+            'date_of_birth' => '2005-12-02',
+            'program_id' => $prog->id,
+            'semester_id' => $sem->id,
+            'admission_session' => 'spring',
+            'batch' => 'Batch 60',
+            'ssc_gpa' => 5.00,
+            'hsc_gpa' => 5.00,
+            'waiver_percentage' => 50.00,
+            'status' => 'applied',
+        ]);
+
+        $admResp = $this->actingAs($this->adminUser)->post(route('admin.admissions.approve', $adm));
+        $admResp->assertRedirect(route('admin.admissions.index'));
+        $admResp->assertSessionHas('new_student_access', fn ($data) =>
+            $data['password'] === '02122005' && $data['phone'] === '+8801712000111'
+        );
+
+        $adm->refresh();
+        $studentUser = User::findOrFail($adm->enrolled_user_id);
+        $this->assertTrue(Hash::check('02122005', $studentUser->password));
+
+        // 2. New User (any role, e.g. faculty) with DOB 2 Dec 2005 -> password '02122005' & popup session data with mobile
+        $userResp = $this->actingAs($this->adminUser)->post(route('admin.users.store'), [
+            'name' => 'Dr. DOB Faculty',
+            'email' => 'dob.faculty@example.com',
+            'phone' => '+8801812999888',
+            'date_of_birth' => '2005-12-02',
+            'account_type' => 'faculty',
+            'role_id' => $facultyRole->id,
+            'department_id' => $dept?->id,
+        ]);
+
+        $userResp->assertRedirect();
+        $userResp->assertSessionHas('new_user_access', fn ($data) =>
+            $data['password'] === '02122005'
+            && $data['phone'] === '+8801812999888'
+            && !str_contains($data['login_id'], '-')
+        );
+
+        $newFaculty = User::where('email', 'dob.faculty@example.com')->firstOrFail();
+        $this->assertTrue(Hash::check('02122005', $newFaculty->password));
+
+        // 3. New faculty signs in immediately using hyphen-free login_id + DOB password '02122005'
+        auth()->logout();
+        $this->post('/login', [
+            'login_id' => $newFaculty->system_id,
+            'password' => '02122005',
+        ])->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($newFaculty);
+    }
 }

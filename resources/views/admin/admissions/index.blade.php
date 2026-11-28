@@ -12,8 +12,8 @@
         this.openEditEmailModal = true;
     },
     copyStatus: false,
-    copyCredentials(email, password, sysId, name) {
-        const text = `Twin Campus University - Student Account Access\n--------------------------------------------\nStudent Name: ${name}\nLogin ID (Official ID): ${sysId}\nPassword: ${password}\nPortal URL: {{ url('/login') }}\n\nSign in with your University ID (not email) and password to access your student portal.`;
+    copyCredentials(email, password, sysId, name, phone = '') {
+        const text = `Twin Campus University - Student Account Access\n--------------------------------------------\nStudent Name: ${name}\nLogin ID (Official ID): ${sysId}\nMobile Number: ${phone || 'N/A'}\nInitial Password: ${password}\nPortal URL: {{ url('/login') }}\n\nSign in with your University ID (not email) and initial password to access your student portal.`;
         navigator.clipboard.writeText(text).then(() => {
             this.copyStatus = true;
             setTimeout(() => this.copyStatus = false, 2500);
@@ -134,11 +134,11 @@
                         Student Account Provisioned: {{ $ns['name'] }}
                     </div>
                     <div style="font-size: 0.825rem; color: var(--text-muted); margin-top: 2px;">
-                        Login ID: <strong style="font-family: monospace; color: var(--primary);">{{ $ns['official_id'] ?? $ns['system_id'] }}</strong> &bull; Initial Password: <code style="background: rgba(16, 185, 129, 0.2); padding: 2px 6px; border-radius: 4px; color: #059669; font-weight: 700;">{{ $ns['password'] }}</code>
+                        Login ID: <strong style="font-family: monospace; color: var(--primary);">{{ $ns['official_id'] ?? $ns['system_id'] }}</strong> &bull; Mobile: <strong>{{ $ns['phone'] ?? 'N/A' }}</strong> &bull; Initial Password: <code style="background: rgba(16, 185, 129, 0.2); padding: 2px 6px; border-radius: 4px; color: #059669; font-weight: 700;">{{ $ns['password'] }}</code>
                     </div>
                 </div>
             </div>
-            <button type="button" @click="copyCredentials('{{ $ns['email'] }}', '{{ $ns['password'] }}', '{{ $ns['official_id'] ?? $ns['system_id'] }}', '{{ addslashes($ns['name']) }}')" class="tc-btn tc-btn-success" style="gap: 0.4rem;">
+            <button type="button" @click="copyCredentials('{{ $ns['email'] }}', '{{ $ns['password'] }}', '{{ $ns['official_id'] ?? $ns['system_id'] }}', '{{ addslashes($ns['name']) }}', '{{ addslashes($ns['phone'] ?? '') }}')" class="tc-btn tc-btn-success" style="gap: 0.4rem;">
                 <i data-lucide="copy" style="width: 15px; height: 15px;"></i>
                 <span x-text="copyStatus ? 'Credentials Copied!' : 'Copy Login Info for Student'"></span>
             </button>
@@ -276,6 +276,9 @@
                                                 </button>
                                             </form>
                                         @elseif($adm->status === 'approved')
+                                            @php
+                                                $admDefaultPass = $adm->date_of_birth ? $adm->date_of_birth->format('dmY') : 'Student@2027';
+                                            @endphp
                                             <button type="button" 
                                                     @click="activeAccessModal = {
                                                         id: {{ $adm->id }},
@@ -285,7 +288,7 @@
                                                         systemId: '{{ $adm->enrolledUser?->official_id ?? $adm->enrolledUser?->system_id ?? '412601600001' }}',
                                                         userId: {{ $adm->enrolled_user_id ?? 0 }},
                                                         status: '{{ $adm->enrolledUser?->status ?? 'active' }}',
-                                                        defaultPassword: 'Student@2027'
+                                                        defaultPassword: '{{ $admDefaultPass }}'
                                                     }" 
                                                     class="tc-btn tc-btn-primary tc-btn-sm" 
                                                     style="gap: 0.4rem; padding: 0.35rem 0.75rem;">
@@ -352,11 +355,15 @@
                             <strong style="font-family: monospace; color: var(--primary);" x-text="activeAccessModal.systemId"></strong>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
+                            <span style="color: var(--text-muted);">Mobile Number:</span>
+                            <strong style="color: var(--text-main);" x-text="activeAccessModal.phone || 'Not provided'"></strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--text-muted);">Contact Email:</span>
                             <strong style="color: var(--text-main);" x-text="activeAccessModal.email"></strong>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
-                            <span style="color: var(--text-muted);">Initial Default Password:</span>
+                            <span style="color: var(--text-muted);">Initial Default Password (DOB):</span>
                             <code style="background: rgba(37,99,235,0.15); color: var(--primary); padding: 2px 8px; border-radius: 4px; font-weight: 800;" x-text="activeAccessModal.defaultPassword"></code>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
@@ -368,7 +375,7 @@
 
                 <!-- 1-Click Copy Button -->
                 <div style="margin-bottom: 1.5rem;">
-                    <button type="button" @click="copyCredentials(activeAccessModal.email, activeAccessModal.defaultPassword, activeAccessModal.systemId, activeAccessModal.name)" class="tc-btn tc-btn-primary" style="width: 100%; justify-content: center; gap: 0.5rem; padding: 0.75rem;">
+                    <button type="button" @click="copyCredentials(activeAccessModal.email, activeAccessModal.defaultPassword, activeAccessModal.systemId, activeAccessModal.name, activeAccessModal.phone)" class="tc-btn tc-btn-primary" style="width: 100%; justify-content: center; gap: 0.5rem; padding: 0.75rem;">
                         <i data-lucide="copy" style="width: 16px; height: 16px;"></i>
                         <span x-text="copyStatus ? 'Copied to Clipboard!' : 'Copy Full Login Details for Student'"></span>
                     </button>

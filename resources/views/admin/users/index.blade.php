@@ -5,10 +5,18 @@
 @section('content')
 <div style="display: flex; flex-direction: column; gap: 1.5rem;" x-data="{ 
     openCreateModal: false,
-    activeUserAccess: null,
+    activeUserAccess: @json(session('new_user_access')),
+    dobInput: '',
+    passwordInput: '',
+    onDobChange() {
+        if (this.dobInput && /^\d{4}-\d{2}-\d{2}$/.test(this.dobInput)) {
+            const parts = this.dobInput.split('-');
+            this.passwordInput = parts[2] + parts[1] + parts[0];
+        }
+    },
     copied: false,
-    copyLoginInfo(name, email, sysId, officialId) {
-        const text = `Twin Campus University - User Account Access\n------------------------------------------\nName: ${name}\nSystem ID: ${sysId}\nOfficial ID: ${officialId || 'Pending Issue'}\nLogin Email: ${email}\nPortal URL: {{ url('/login') }}\n\nPlease log in to access the Twin Campus Digital Operating Platform.`;
+    copyLoginInfo(name, loginId, phone, password, role) {
+        const text = `Twin Campus University - Account Credentials\n---------------------------------------------\nName: ${name}\nRole: ${role}\nLogin ID: ${loginId}\nMobile Number: ${phone || 'N/A'}\nInitial Password: ${password}\nPortal URL: {{ url('/login') }}\n\nSign in using your University Login ID and initial password.`;
         navigator.clipboard.writeText(text).then(() => {
             this.copied = true;
             setTimeout(() => this.copied = false, 2500);
@@ -398,6 +406,88 @@
         </div>
     </div>
 
+    <!-- Newly Provisioned User Credentials Popup (Shown after adding any role user) -->
+    <div x-show="activeUserAccess" class="tc-modal-backdrop" style="display: none;" x-cloak>
+        <div class="tc-modal" @click.outside="activeUserAccess = null" style="max-width: 520px;">
+            <div class="tc-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
+                    <i data-lucide="key" style="width: 18px; height: 18px; color: var(--primary);"></i>
+                    <span>User Account Access &amp; Credentials</span>
+                </h3>
+                <button type="button" @click="activeUserAccess = null" style="background: none; border: none; color: var(--text-muted); cursor: pointer;">
+                    <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+                </button>
+            </div>
+
+            <div class="tc-modal-body" style="padding: 1.5rem;" x-show="activeUserAccess">
+                <div style="background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem;">
+                    <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 800; text-transform: uppercase; margin-bottom: 0.65rem;">
+                        Provisioned Account Initial Credentials
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 0.65rem; font-size: 0.875rem;">
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: var(--text-muted);">Full Name:</span>
+                            <strong style="color: var(--text-main);" x-text="activeUserAccess?.name"></strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: var(--text-muted);">Role / Category:</span>
+                            <strong style="color: var(--text-main);" x-text="(activeUserAccess?.role || '') + ' (' + (activeUserAccess?.account_type || '') + ')'"></strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: var(--text-muted);">Login ID (No Hyphens):</span>
+                            <strong style="font-family: monospace; color: var(--primary);" x-text="activeUserAccess?.login_id"></strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: var(--text-muted);">Mobile Number:</span>
+                            <strong style="color: var(--text-main);" x-text="activeUserAccess?.phone"></strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: var(--text-muted);">Contact Email:</span>
+                            <strong style="color: var(--text-main);" x-text="activeUserAccess?.email"></strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: var(--text-muted);">Initial Login Password:</span>
+                            <code style="background: rgba(37,99,235,0.15); color: var(--primary); padding: 2px 8px; border-radius: 4px; font-weight: 800;" x-text="activeUserAccess?.password"></code>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: var(--text-muted);">Account Status:</span>
+                            <span class="tc-badge tc-badge-success" x-text="activeUserAccess?.status"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1.25rem;">
+                    <button type="button"
+                            @click="copyLoginInfo(activeUserAccess.name, activeUserAccess.login_id, activeUserAccess.phone, activeUserAccess.password, activeUserAccess.role)"
+                            class="tc-btn tc-btn-primary"
+                            style="width: 100%; justify-content: center; gap: 0.5rem; padding: 0.75rem;">
+                        <i data-lucide="copy" style="width: 16px; height: 16px;"></i>
+                        <span x-text="copied ? 'Credentials Copied!' : 'Copy Full Login Details'"></span>
+                    </button>
+                </div>
+
+                <div style="border-top: 1px solid var(--border-subtle); padding-top: 1.15rem;">
+                    <form :action="'{{ url('admin/users') }}/' + (activeUserAccess?.id || 0) + '/reset-password'" method="POST">
+                        @csrf
+                        <div class="tc-form-group" style="margin-bottom: 0.75rem;">
+                            <label class="tc-label">Set / Reset Password (Optional)</label>
+                            <input type="text" name="password" required minlength="6" class="tc-input" placeholder="Enter new password if changing from DOB">
+                        </div>
+                        <button type="submit" class="tc-btn tc-btn-outline" style="width: 100%; justify-content: center;">Update Password</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="tc-modal-footer" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem;">
+                <a :href="'{{ url('admin/users') }}/' + (activeUserAccess?.id || 0)" class="tc-btn tc-btn-outline tc-btn-sm">
+                    Open Full Profile Inspector &rarr;
+                </a>
+                <button type="button" @click="activeUserAccess = null" class="tc-btn tc-btn-outline tc-btn-sm">Close</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Provision Account Modal (Clean Custom CSS) -->
     <div x-show="openCreateModal" class="tc-modal-backdrop" style="display: none;" x-cloak>
         <div class="tc-modal" @click.outside="openCreateModal = false" style="max-width: 580px;">
@@ -425,8 +515,20 @@
                             <input type="email" name="email" class="tc-input" placeholder="user@twincampus.edu" required>
                         </div>
                         <div class="tc-form-group">
-                            <label class="tc-label">Phone Number</label>
-                            <input type="text" name="phone" class="tc-input" placeholder="+880 1700 000000">
+                            <label class="tc-label">Mobile Number <span class="required">*</span></label>
+                            <input type="text" name="phone" class="tc-input" placeholder="+880 1700 000000" required>
+                        </div>
+                    </div>
+
+                    <div class="tc-grid tc-grid-2">
+                        <div class="tc-form-group">
+                            <label class="tc-label">Date of Birth <span class="required">*</span></label>
+                            <input type="date" name="date_of_birth" x-model="dobInput" @change="onDobChange()" @input="onDobChange()" class="tc-input" required>
+                            <span class="tc-help-text">Auto-sets initial password (DDMMYYYY, e.g. 02122005).</span>
+                        </div>
+                        <div class="tc-form-group">
+                            <label class="tc-label">Initial Login Password (DOB) <span class="required">*</span></label>
+                            <input type="text" name="password" x-model="passwordInput" class="tc-input" required minlength="6" placeholder="DDMMYYYY (e.g. 02122005)" style="font-family: monospace; font-weight: 800; color: var(--primary);">
                         </div>
                     </div>
 
@@ -460,12 +562,6 @@
                                 <option value="{{ $dept->id }}">{{ $dept->name }} ({{ $dept->code }})</option>
                             @endforeach
                         </select>
-                    </div>
-
-                    <div class="tc-form-group">
-                        <label class="tc-label">Initial Login Password <span class="required">*</span></label>
-                        <input type="text" name="password" value="Campus@2027" class="tc-input" required minlength="8">
-                        <span class="tc-help-text">Give this initial password to the user to allow their first login and profile completion.</span>
                     </div>
                 </div>
 
