@@ -487,7 +487,7 @@
                 </div>
             </div>
         </div>
-    @elseif(!$searchQuery && !$requestedStudentId)
+    @elseif(empty($searchQuery) && empty($requestedStudentId))
         <!-- Empty Helpful Prompt -->
         <div class="tc-card" style="padding: 2.5rem; text-align: center;">
             <i data-lucide="user-search" style="width: 44px; height: 44px; color: var(--primary); opacity: 0.5; margin: 0 auto 0.75rem;"></i>

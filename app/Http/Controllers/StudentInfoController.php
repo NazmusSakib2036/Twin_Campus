@@ -152,6 +152,7 @@ class StudentInfoController extends Controller
             'departments',
             'selectedDeptId',
             'searchQuery',
+            'requestedStudentId',
             'directoryStudents',
             'searchMatches',
             'selectedStudent',

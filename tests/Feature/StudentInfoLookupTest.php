@@ -171,6 +171,12 @@ class StudentInfoLookupTest extends TestCase
 
         $lookupId = $this->cseStudent->official_id ?? $this->cseStudent->system_id;
 
+        // Bare landing page without search params must render cleanly
+        $this->actingAs($this->superAdmin)
+            ->get(route('student-info.index'))
+            ->assertOk()
+            ->assertSee('Enter a Student ID or Name Above');
+
         $res = $this->actingAs($this->superAdmin)
             ->get(route('student-info.index', ['q' => $lookupId]));
 
