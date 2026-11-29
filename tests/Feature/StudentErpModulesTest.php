@@ -742,19 +742,19 @@ class StudentErpModulesTest extends TestCase
 
     public function test_one_time_student_registration_lock_view_only_filter_and_date_enforcement(): void
     {
-        $room = Room::first();
         $course1 = Course::create([
             'department_id' => $this->program->department_id,
             'code' => 'CSE1101',
             'title' => 'Structured Programming',
             'credit_hours' => 3.0,
-            'type' => 'theory',
+            'lecture_hours' => 3.0,
+            'lab_hours' => 0.0,
+            'course_type' => 'theory',
         ]);
         $sec1 = Section::create([
             'course_id' => $course1->id,
             'semester_id' => $this->semester->id,
             'faculty_user_id' => $this->faculty->id,
-            'room_id' => $room->id,
             'name' => 'A',
             'capacity' => 40,
             'enrolled_count' => 0,
@@ -782,7 +782,7 @@ class StudentErpModulesTest extends TestCase
             ->assertDontSee('CSE2319');
 
         $this->actingAs($this->student)
-            ->get('/student/semester-registration?tab=new&search=System%20Design')
+            ->get('/student/semester-registration?tab=new&search=Database%20Management')
             ->assertStatus(200)
             ->assertSee('CSE2319')
             ->assertDontSee('CSE1101');
@@ -803,20 +803,22 @@ class StudentErpModulesTest extends TestCase
         $this->actingAs($this->student)
             ->get('/student/semester-registration?tab=new')
             ->assertStatus(200)
-            ->assertSee('View-Only Mode');
+            ->assertSee('View Only (Registration Completed)')
+            ->assertSee('view-only mode');
 
         $course3 = Course::create([
             'department_id' => $this->program->department_id,
             'code' => 'CSE3101',
             'title' => 'Software Engineering',
             'credit_hours' => 3.0,
-            'type' => 'theory',
+            'lecture_hours' => 3.0,
+            'lab_hours' => 0.0,
+            'course_type' => 'theory',
         ]);
         $sec3 = Section::create([
             'course_id' => $course3->id,
             'semester_id' => $this->semester->id,
             'faculty_user_id' => $this->faculty->id,
-            'room_id' => $room->id,
             'name' => 'A',
             'capacity' => 40,
             'enrolled_count' => 0,
@@ -859,6 +861,8 @@ class StudentErpModulesTest extends TestCase
         $this->semester->update([
             'registration_start_date' => now()->addDays(2)->toDateString(),
             'registration_end_date' => now()->addDays(15)->toDateString(),
+            'add_drop_start_date' => now()->addDays(16)->toDateString(),
+            'add_drop_end_date' => now()->addDays(20)->toDateString(),
         ]);
         $this->actingAs($this->student)
             ->post('/student/semester-registration/register', [

@@ -97,6 +97,7 @@ class Semester extends Model
             && (!$this->registration_end_date || $today <= $this->registration_end_date->toDateString());
 
         $inAddDropWindow = $this->add_drop_start_date && $this->add_drop_end_date
+            && (!$this->registration_start_date || $today >= $this->registration_start_date->toDateString())
             && $today >= $this->add_drop_start_date->toDateString()
             && $today <= $this->add_drop_end_date->toDateString();
 
