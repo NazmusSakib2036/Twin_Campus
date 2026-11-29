@@ -139,7 +139,7 @@
                             <td style="font-weight: bold;">{{ $cr->course?->code }}</td>
                             <td>{{ $cr->course?->title }}</td>
                             <td style="text-align: center;">{{ $cr->section?->name ?? 'A' }}</td>
-                            <td>Allowed</td>
+                            <td>&nbsp;</td>
                         </tr>
                     @endforeach
                 </tbody>

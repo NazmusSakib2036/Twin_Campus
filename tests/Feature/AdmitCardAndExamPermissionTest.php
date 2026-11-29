@@ -244,7 +244,8 @@ class AdmitCardAndExamPermissionTest extends TestCase
             ->assertSee('CSE1101')
             ->assertSee('MATH1101')
             ->assertSee('Valid for Mid Term Examination, Spring 2027')
-            ->assertSee('Controller of Examinations');
+            ->assertSee('Controller of Examinations')
+            ->assertDontSee('>Allowed<', false);
 
         $pdfResponse = $this->actingAs($this->student)
             ->get('/student/admit-card/pdf?exam_type=midterm&semester_id=' . $this->semester->id);

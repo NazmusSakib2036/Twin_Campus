@@ -480,7 +480,7 @@
                                     <td style="padding: 0.42rem 0.6rem; font-weight: 700; border-right: 1px solid #e2e8f0;">{{ $cr->course?->code }}</td>
                                     <td style="padding: 0.42rem 0.6rem; border-right: 1px solid #e2e8f0;">{{ $cr->course?->title }}</td>
                                     <td style="padding: 0.42rem 0.6rem; text-align: center; border-right: 1px solid #e2e8f0; font-weight: 600;">{{ $cr->section?->name ?? 'A' }}</td>
-                                    <td style="padding: 0.42rem 0.6rem; color: #334155;">Allowed</td>
+                                    <td style="padding: 0.42rem 0.6rem; color: #334155;">&nbsp;</td>
                                 </tr>
                             @endforeach
                         </tbody>
