@@ -301,15 +301,23 @@ class AdmitCardAndExamPermissionTest extends TestCase
             ->assertSee('#' . $perm->short_code)
             ->assertSee('Open Public Verification');
 
-        // Public verification page (/exam-permission/{6digit}) works unauthenticated & hides private phone/email
+        // Public verification page (/exam-permission/{6digit}) is always white, shows Print/Download buttons, & hides private phone/email
         $this->get('/exam-permission/' . $perm->short_code)
             ->assertStatus(200)
+            ->assertSee('color-scheme: light')
+            ->assertSee('Print Pass')
+            ->assertSee('Download PDF')
+            ->assertDontSee('#0B1220')
             ->assertSee('VALID FOR EXAM TODAY')
             ->assertSee('CSE1101')
             ->assertSee('Md. Shareya Parves')
             ->assertSee('41260303610')
             ->assertDontSee('01799000111')
             ->assertDontSee('shareya@admit.test');
+
+        $epPdf = $this->get('/exam-permission/' . $perm->short_code . '/download');
+        $epPdf->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $epPdf->headers->get('content-type'));
 
         // Date over -> QR code vanishes on student portal AND public page flags EXPIRED
         $perm->update(['exam_date' => now()->subDay()->toDateString()]);

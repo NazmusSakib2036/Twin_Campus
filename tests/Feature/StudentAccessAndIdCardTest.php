@@ -206,13 +206,21 @@ class StudentAccessAndIdCardTest extends TestCase
         $response->assertSee('Thirty Seven Thousand Taka Only');
         $response->assertSee('bKash Online Payment');
 
-        // Public verification URL
+        // Public verification URL (always white theme + Print & Download PDF)
         $verifyResponse = $this->get(route('finance.verify-public', 'RCP-2026-99999'));
         $verifyResponse->assertOk();
+        $verifyResponse->assertSee('color-scheme: light');
+        $verifyResponse->assertSee('Print Receipt');
+        $verifyResponse->assertSee('Download PDF');
+        $verifyResponse->assertDontSee('#0B1220');
         $verifyResponse->assertSee('TWIN CAMPUS UNIVERSITY');
         $verifyResponse->assertSee('RCP-2026-99999');
         $verifyResponse->assertSee('Md. Nazmus Sakib');
         $verifyResponse->assertSee('CSE');
         $verifyResponse->assertSee('37,000.00');
+
+        $rcpPdf = $this->get(route('finance.verify-public.pdf', 'RCP-2026-99999'));
+        $rcpPdf->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $rcpPdf->headers->get('content-type'));
     }
 }

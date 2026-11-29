@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Campus;
 use App\Models\Payment;
 use App\Models\Semester;
 use App\Models\StudentInvoice;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\FinanceService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
@@ -320,24 +323,102 @@ class FinanceController extends Controller
     }
 
     /**
-     * Public Receipt Authenticity Verification (Scannable via QR code on paper receipt)
+     * Resolve payment record from receipt number / payment number / ID.
      */
-    public function verifyPublic(string $receipt)
+    protected function resolvePublicPayment(string $receipt): Payment
     {
         $clean = trim($receipt);
-        $payment = Payment::with([
+
+        return Payment::with([
             'student.studentProfile.program',
             'student.department',
             'invoice.semester',
-            'invoice.items'
-        ])
-        ->where('payment_number', $clean)
-        ->orWhere('payment_number', str_replace('RCP-', 'PAY-', $clean))
-        ->orWhere('payment_number', str_replace('PAY-', 'RCP-', $clean))
-        ->orWhere('id', is_numeric($clean) ? (int)$clean : -1)
-        ->firstOrFail();
+            'invoice.items',
+        ])->where(function ($q) use ($clean) {
+            $q->where('payment_number', $clean)
+                ->orWhere('payment_number', str_replace('RCP-', 'PAY-', $clean))
+                ->orWhere('payment_number', str_replace('PAY-', 'RCP-', $clean));
+            if (is_numeric($clean)) {
+                $q->orWhere('id', (int) $clean);
+            }
+        })->firstOrFail();
+    }
 
-        return view('finance.verify-public', compact('payment'));
+    /**
+     * Resolve program short label and verification display metadata for public receipt/PDF views.
+     */
+    protected function buildPublicReceiptData(Payment $payment): array
+    {
+        $student = $payment->invoice?->student ?? $payment->student;
+        $semester = $payment->invoice?->semester;
+        $category = strtolower($student?->studentProfile?->student_category ?? '');
+        $isDiploma = in_array($category, ['diploma', 'evening', 'diploma_holder'])
+            || str_contains($category, 'diploma')
+            || str_contains($category, 'evening');
+
+        $rawCode = strtoupper(trim($student?->studentProfile?->program?->code ?? ($student?->department?->code ?? '')));
+        $progName = strtoupper(trim($student?->studentProfile?->program?->name ?? ($student?->department?->name ?? '')));
+
+        if (str_contains($rawCode, 'CSE') || str_contains($progName, 'COMPUTER SCIENCE')) {
+            $programShort = $isDiploma ? 'ECSE' : 'CSE';
+        } elseif (str_contains($rawCode, 'EEE') || str_contains($progName, 'ELECTRICAL')) {
+            $programShort = $isDiploma ? 'EEEE' : 'EEE';
+        } elseif (str_contains($rawCode, 'BBA') || str_contains($progName, 'BUSINESS ADMINISTRATION')) {
+            $programShort = 'BBA';
+        } elseif (str_contains($rawCode, 'LLB') || str_contains($progName, 'LAW')) {
+            $programShort = 'LLB';
+        } elseif (str_contains($rawCode, 'ENG') || str_contains($progName, 'ENGLISH')) {
+            $programShort = 'BA (ENG)';
+        } elseif (!empty($rawCode)) {
+            $clean = preg_replace('/^(BSC|MSC|B|M)\s*/', '', $rawCode);
+            $programShort = $clean ?: $rawCode;
+            if ($isDiploma && !str_starts_with($programShort, 'E')) {
+                $programShort = 'E' . $programShort;
+            }
+        } else {
+            $programShort = $isDiploma ? 'ECSE' : 'CSE';
+        }
+
+        $verifyUrl = route('finance.verify-public', $payment->receipt_number);
+        $qrSvgDataUri = 'data:image/svg+xml;base64,' . base64_encode(
+            \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(92)->margin(1)->generate($verifyUrl)
+        );
+
+        $sigPath = public_path('images/auth-signature-transparent.png');
+        if (!is_file($sigPath)) {
+            $sigPath = public_path('images/auth-signature.png');
+        }
+        $sigDataUri = is_file($sigPath)
+            ? 'data:image/png;base64,' . base64_encode((string) file_get_contents($sigPath))
+            : null;
+
+        $institutionName = (string) SystemSetting::get('institution_name', 'Twin Campus University');
+        $campusAddress = Campus::first()?->address ?: '111/2 Academic Road, Innovation District, Dhaka-1230';
+
+        return compact('payment', 'student', 'semester', 'programShort', 'verifyUrl', 'qrSvgDataUri', 'sigDataUri', 'institutionName', 'campusAddress');
+    }
+
+    /**
+     * Public Receipt Authenticity Verification (Scannable via QR code on Printed/Digital Receipt)
+     */
+    public function verifyPublic(string $receipt)
+    {
+        $payment = $this->resolvePublicPayment($receipt);
+        return view('finance.verify-public', $this->buildPublicReceiptData($payment));
+    }
+
+    /**
+     * Download Official Pure White Verified Receipt PDF (/verify-receipt/{receipt}/download)
+     */
+    public function downloadPublicPdf(string $receipt)
+    {
+        $payment = $this->resolvePublicPayment($receipt);
+        $data = $this->buildPublicReceiptData($payment);
+
+        $pdf = Pdf::loadView('finance.verify-public-pdf', $data)->setPaper('a4', 'portrait');
+        $safeReceipt = preg_replace('/[^A-Za-z0-9_-]/', '', $payment->receipt_number);
+
+        return $pdf->download("Verified_Receipt_{$safeReceipt}.pdf");
     }
 }
 

@@ -462,10 +462,9 @@ class ExamPermissionController extends Controller
     }
 
     /**
-     * Public Secure QR Verification Page (/exam-permission/{code}).
-     * Displays non-sensitive exam hall verification data and strict single-day date validation.
+     * Build shared verification payload for both Public Verification HTML & Official PDF Slip.
      */
-    public function verifyPublic(Request $request, string $code)
+    protected function buildPublicVerificationData(Request $request, string $code): array
     {
         $cleanCode = trim($code);
         $permission = ExamPermission::with([
@@ -477,15 +476,23 @@ class ExamPermissionController extends Controller
             'semester',
         ])->where('short_code', $cleanCode)->first();
 
+        $institutionName = (string) SystemSetting::get('institution_name', 'Twin Campus International University');
+        $campusAddress = Campus::first()?->address ?: '111/2 Academic Road, Innovation District, Dhaka-1230';
+        $sigDataUri = $this->resolveAssetDataUri('images/auth-signature-transparent.png')
+            ?? $this->resolveAssetDataUri('images/auth-signature.png');
+
         if (!$permission || !$permission->student || $permission->student->trashed()) {
-            return view('student.exam-permission-verify-public', [
+            return [
                 'found' => false,
                 'permission' => null,
                 'verifyState' => 'not_found',
                 'signatureValid' => false,
                 'studentPhotoUri' => null,
-                'institutionName' => (string) SystemSetting::get('institution_name', 'Twin Campus International University'),
-            ]);
+                'qrSvgDataUri' => null,
+                'institutionName' => $institutionName,
+                'campusAddress' => $campusAddress,
+                'sigDataUri' => $sigDataUri,
+            ];
         }
 
         $sigParam = (string) $request->query('v', '');
@@ -501,11 +508,41 @@ class ExamPermissionController extends Controller
         };
 
         $studentPhotoUri = $this->resolveAssetDataUri($permission->student->avatar_url);
-        $institutionName = (string) SystemSetting::get('institution_name', 'Twin Campus International University');
+        $qrSvgDataUri = $permission->canShowActiveQr()
+            ? 'data:image/svg+xml;base64,' . base64_encode(
+                \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(92)->margin(1)->generate($permission->public_verify_url)
+            )
+            : null;
 
-        return view('student.exam-permission-verify-public', compact(
-            'permission', 'verifyState', 'signatureValid', 'studentPhotoUri', 'institutionName'
-        ) + ['found' => true]);
+        return compact(
+            'permission', 'verifyState', 'signatureValid', 'studentPhotoUri',
+            'qrSvgDataUri', 'institutionName', 'campusAddress', 'sigDataUri'
+        ) + ['found' => true];
+    }
+
+    /**
+     * Public Secure QR Verification Page (/exam-permission/{code}).
+     * Displays non-sensitive exam hall verification data and strict single-day date validation.
+     */
+    public function verifyPublic(Request $request, string $code)
+    {
+        return view('student.exam-permission-verify-public', $this->buildPublicVerificationData($request, $code));
+    }
+
+    /**
+     * Download Official White Public Exam Permission Verification PDF (/exam-permission/{code}/download).
+     */
+    public function downloadPublicPdf(Request $request, string $code)
+    {
+        $data = $this->buildPublicVerificationData($request, $code);
+        if (!$data['found']) {
+            abort(404, 'Exam permission verification record not found.');
+        }
+
+        $pdf = Pdf::loadView('student.exam-permission-verify-public-pdf', $data)->setPaper('a4', 'portrait');
+        $safeCode = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $data['permission']->short_code);
+
+        return $pdf->download("Exam_Permission_{$safeCode}.pdf");
     }
 
     /**

@@ -108,7 +108,10 @@ class Payment extends Model
             'upay' => 'Upay Payment',
             'bank_transfer', 'bank' => 'Central Bank Transfer',
             'cash' => 'Campus Treasury Cash Counter',
-            'card', 'credit_card', 'debit_card' => 'Debit / Credit Card',
+            'card', 'credit_card', 'debit_card', 'demo_card' => 'Debit / Credit Card',
+            'demo_sslcommerz' => 'SSLCommerz Online Gateway',
+            'demo_bkash' => 'bKash Online Checkout',
+            'demo_nagad' => 'Nagad Online Checkout',
             default => ucfirst(str_replace('_', ' ', $method)) . ' (Online)',
         };
     }

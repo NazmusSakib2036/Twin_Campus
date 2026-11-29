@@ -45,9 +45,11 @@ Route::get('/verify-id/{token}', [DigitalIdCardController::class, 'verifyPublic'
 
 // Public Payment Receipt Verification (No login required - scanned via QR code on Printed/Digital Receipt)
 Route::get('/verify-receipt/{receipt}', [FinanceController::class, 'verifyPublic'])->name('finance.verify-public');
+Route::get('/verify-receipt/{receipt}/download', [FinanceController::class, 'downloadPublicPdf'])->name('finance.verify-public.pdf');
 
 // Public Single-Day Exam Permission QR Verification (6-digit short code, secure non-sensitive view)
 Route::get('/exam-permission/{code}', [ExamPermissionController::class, 'verifyPublic'])->name('exam-permission.verify-public');
+Route::get('/exam-permission/{code}/download', [ExamPermissionController::class, 'downloadPublicPdf'])->name('exam-permission.verify-public.pdf');
 
 // Authenticated Ecosystem Routes (Enforce Active Account guard so deleted/suspended accounts halt immediately)
 Route::middleware(['auth', 'active.account'])->group(function () {
