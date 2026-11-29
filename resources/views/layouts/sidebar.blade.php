@@ -74,6 +74,13 @@
                 <span class="tc-sidebar-text">Exams &amp; Results Ledger</span>
             </a>
 
+            @if($navUser->hasRole('examination-controller') && !($navUser->isAdmin() || $navUser->hasRole(['department-head', 'dean', 'registrar', 'admission-officer', 'accounts-officer', 'hr-manager'])))
+                <a href="{{ route('admin.exam-permissions.index') }}" class="tc-nav-link {{ request()->routeIs('admin.exam-permissions.*') ? 'active' : '' }}">
+                    <i data-lucide="qr-code" class="tc-nav-icon"></i>
+                    <span class="tc-sidebar-text">Exam Permissions</span>
+                </a>
+            @endif
+
             <div class="tc-nav-section-title">Treasury &amp; Accounts</div>
             <a href="{{ route('finance.index') }}" class="tc-nav-link {{ request()->routeIs('finance.*') ? 'active' : '' }}">
                 <i data-lucide="banknote" class="tc-nav-icon"></i>
@@ -133,6 +140,11 @@
             <a href="{{ route('student.course-plan') }}" class="tc-nav-link {{ request()->routeIs('student.course-plan') ? 'active' : '' }}">
                 <i data-lucide="book-open-check" class="tc-nav-icon"></i>
                 <span class="tc-sidebar-text">Course Plan / Syllabus</span>
+            </a>
+
+            <a href="{{ route('student.admit-card') }}" class="tc-nav-link {{ request()->routeIs('student.admit-card*') ? 'active' : '' }}">
+                <i data-lucide="qr-code" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Admit Card / Permission</span>
             </a>
 
             <div class="tc-nav-section-title">Student Accounts</div>
@@ -206,6 +218,17 @@
             <a href="{{ route('admin.erp-controls.index') }}" class="tc-nav-link {{ request()->routeIs('admin.erp-controls.*') ? 'active' : '' }}">
                 <i data-lucide="sliders-horizontal" class="tc-nav-icon"></i>
                 <span class="tc-sidebar-text">ERP &amp; Reg. Controls</span>
+            </a>
+
+            <a href="{{ route('admin.exam-permissions.index') }}" class="tc-nav-link {{ request()->routeIs('admin.exam-permissions.*') ? 'active' : '' }}">
+                <i data-lucide="qr-code" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Exam Permissions</span>
+                @php
+                    $pendingPermCount = \App\Models\ExamPermission::where('status', 'pending')->count();
+                @endphp
+                @if($pendingPermCount > 0)
+                    <span class="tc-sidebar-badge tc-badge tc-badge-warning">{{ $pendingPermCount }}</span>
+                @endif
             </a>
 
             <a href="{{ route('faculty.results.index') }}" class="tc-nav-link {{ request()->routeIs('faculty.results.*') ? 'active' : '' }}">

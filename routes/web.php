@@ -8,6 +8,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DigitalIdCardController;
+use App\Http\Controllers\ExamPermissionController;
 use App\Http\Controllers\FaceAuthController;
 use App\Http\Controllers\FacultyResultController;
 use App\Http\Controllers\FinanceController;
@@ -44,6 +45,9 @@ Route::get('/verify-id/{token}', [DigitalIdCardController::class, 'verifyPublic'
 
 // Public Payment Receipt Verification (No login required - scanned via QR code on Printed/Digital Receipt)
 Route::get('/verify-receipt/{receipt}', [FinanceController::class, 'verifyPublic'])->name('finance.verify-public');
+
+// Public Single-Day Exam Permission QR Verification (6-digit short code, secure non-sensitive view)
+Route::get('/exam-permission/{code}', [ExamPermissionController::class, 'verifyPublic'])->name('exam-permission.verify-public');
 
 // Authenticated Ecosystem Routes (Enforce Active Account guard so deleted/suspended accounts halt immediately)
 Route::middleware(['auth', 'active.account'])->group(function () {
@@ -106,6 +110,10 @@ Route::middleware(['auth', 'active.account'])->group(function () {
         Route::get('/payment-information', [StudentPortalController::class, 'paymentInfo'])->name('payment-information');
         Route::get('/financial-summary', [StudentPortalController::class, 'financialSummary'])->name('financial-summary');
         Route::get('/financial-details', [StudentPortalController::class, 'financialDetails'])->name('financial-details');
+        Route::get('/admit-card', [ExamPermissionController::class, 'studentIndex'])->name('admit-card');
+        Route::get('/admit-card/pdf', [ExamPermissionController::class, 'downloadPdf'])->name('admit-card.pdf');
+        Route::post('/admit-card/permission/online', [ExamPermissionController::class, 'storeOnlinePermission'])->name('admit-card.permission.online');
+        Route::post('/admit-card/permission/manual', [ExamPermissionController::class, 'storeManualPermission'])->name('admit-card.permission.manual');
     });
 
     // Faculty 100-Mark Assessment & Result Publishing Portal
@@ -119,6 +127,13 @@ Route::middleware(['auth', 'active.account'])->group(function () {
     Route::get('/notices', [CommunicationController::class, 'notices'])->name('notices.index');
     Route::get('/notices/{notice}', [CommunicationController::class, 'showNotice'])->name('notices.show');
     Route::post('/notifications/read-all', [CommunicationController::class, 'markAllNotificationsRead'])->name('notifications.read-all');
+
+    // Exam Permission Review Queue (Accounts, Examination Controller, Dean, Dept Head, Super Admin)
+    Route::prefix('admin/exam-permissions')->name('admin.exam-permissions.')->middleware('role:super-admin,university-administrator,vice-chancellor,pro-vice-chancellor,registrar,dean,department-head,accounts-officer,examination-controller')->group(function () {
+        Route::get('/', [ExamPermissionController::class, 'adminIndex'])->name('index');
+        Route::post('/{permission}/approve', [ExamPermissionController::class, 'approve'])->name('approve');
+        Route::post('/{permission}/reject', [ExamPermissionController::class, 'reject'])->name('reject');
+    });
 
     // Administrative Governance Modules (Protected by Role/Permission)
     Route::prefix('admin')->name('admin.')->middleware('role:super-admin,university-administrator,vice-chancellor,pro-vice-chancellor,registrar,dean,department-head,admission-officer,accounts-officer,hr-manager')->group(function () {
