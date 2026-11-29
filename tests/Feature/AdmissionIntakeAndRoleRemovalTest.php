@@ -507,6 +507,10 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
         $studentUser = User::findOrFail($adm->enrolled_user_id);
         $this->assertTrue(Hash::check('02122005', $studentUser->password));
 
+        $facultyRole = Role::where('slug', 'teacher-faculty')->first() ?? Role::first();
+        $desig = \App\Models\Designation::where('type', 'faculty')->first()
+            ?? \App\Models\Designation::create(['title' => 'Lecturer', 'code' => 'LECT', 'type' => 'faculty', 'rank_order' => 5]);
+
         // 2. New User (any role, e.g. faculty) with DOB 2 Dec 2005 -> password '02122005' & popup session data with mobile
         $userResp = $this->actingAs($this->adminUser)->post(route('admin.users.store'), [
             'name' => 'Dr. DOB Faculty',
@@ -516,6 +520,11 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
             'account_type' => 'faculty',
             'role_id' => $facultyRole->id,
             'department_id' => $dept?->id,
+            'designation_id' => $desig->id,
+            'bsc_degree' => 'B.Sc. in CSE',
+            'bsc_university' => 'University of Dhaka',
+            'bsc_passing_year' => '2020',
+            'bsc_cgpa' => '3.90',
         ]);
 
         $userResp->assertRedirect();

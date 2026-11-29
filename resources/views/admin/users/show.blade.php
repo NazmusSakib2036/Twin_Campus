@@ -542,7 +542,7 @@
             <!-- Enrolled Courses / Taught Sections -->
             <div class="tc-card">
                 <div class="tc-card-header">
-                    <h2 class="tc-card-title">{{ $user->isFaculty() ? 'Assigned Teaching Sections' : 'Course Registrations' }}</h2>
+                    <h2 class="tc-card-title">{{ $user->isFaculty() ? 'Assigned Courses & Teaching Sections' : 'Course Registrations' }}</h2>
                 </div>
                 <div class="tc-card-body" style="padding: 0;">
                     <div class="tc-table-responsive">
@@ -556,14 +556,23 @@
                             </thead>
                             <tbody>
                                 @if($user->isFaculty())
-                                    @forelse($user->taughtSections as $sec)
+                                    @php $assignedCoursesList = $user->facultyCourseAssignments ?? collect(); @endphp
+                                    @forelse($assignedCoursesList as $asgn)
                                         <tr>
-                                            <td><strong>{{ $sec->course?->code }}</strong> - {{ $sec->course?->title }}</td>
-                                            <td>Section {{ $sec->name }}</td>
-                                            <td><span class="tc-badge tc-badge-success">{{ ucfirst($sec->status ?? 'active') }}</span></td>
+                                            <td><strong>{{ $asgn->course?->code }}</strong> - {{ $asgn->course?->title }}</td>
+                                            <td>{{ $asgn->semester?->name ?? 'Running' }} @if($asgn->section_label) &bull; Sec {{ $asgn->section_label }} @endif</td>
+                                            <td><span class="tc-badge tc-badge-{{ $asgn->is_active ? 'success' : 'neutral' }}">{{ ucfirst(str_replace('-', ' ', $asgn->role_type)) }}</span></td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="3" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">No teaching sections assigned.</td></tr>
+                                        @forelse($user->taughtSections as $sec)
+                                            <tr>
+                                                <td><strong>{{ $sec->course?->code }}</strong> - {{ $sec->course?->title }}</td>
+                                                <td>Section {{ $sec->name }}</td>
+                                                <td><span class="tc-badge tc-badge-success">{{ ucfirst($sec->status ?? 'active') }}</span></td>
+                                            </tr>
+                                        @empty
+                                            <tr><td colspan="3" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">No courses or teaching sections assigned.</td></tr>
+                                        @endforelse
                                     @endforelse
                                 @else
                                     @forelse($registrations as $reg)

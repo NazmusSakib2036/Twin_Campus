@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CourseRegistration;
+use App\Models\FacultyCourseAssignment;
 use App\Models\GradingScale;
 use App\Models\Result;
 use App\Models\Section;
@@ -73,7 +74,23 @@ class FacultyResultController extends Controller
             ->when($semester, fn ($q) => $q->where('semester_id', $semester->id));
 
         if (!$isOversight) {
-            $sectionsQuery->where('faculty_user_id', $user->id);
+            $assignedPairs = FacultyCourseAssignment::where('faculty_user_id', $user->id)
+                ->where('is_active', true)
+                ->when($semester, fn ($q) => $q->where('semester_id', $semester->id))
+                ->get(['course_id', 'semester_id', 'section_id']);
+
+            $sectionsQuery->where(function ($q) use ($user, $assignedPairs) {
+                $q->where('faculty_user_id', $user->id);
+                if ($assignedPairs->isNotEmpty()) {
+                    $q->orWhereIn('id', $assignedPairs->pluck('section_id')->filter()->all());
+                    foreach ($assignedPairs as $ap) {
+                        $q->orWhere(function ($sub) use ($ap) {
+                            $sub->where('course_id', $ap->course_id)
+                                ->where('semester_id', $ap->semester_id);
+                        });
+                    }
+                }
+            });
         }
 
         $sections = $sectionsQuery->orderBy('course_id')->orderBy('name')->get();
@@ -156,7 +173,14 @@ class FacultyResultController extends Controller
         $section = Section::with(['course', 'semester'])->findOrFail($validated['section_id']);
 
         if (!$isOversight && (int) $section->faculty_user_id !== (int) $user->id) {
-            abort(403, 'You can only submit grades for sections assigned to you.');
+            $hasCourseAllocation = FacultyCourseAssignment::where('faculty_user_id', $user->id)
+                ->where('course_id', $section->course_id)
+                ->where('semester_id', $section->semester_id)
+                ->where('is_active', true)
+                ->exists();
+            if (!$hasCourseAllocation) {
+                abort(403, 'You can only submit grades for sections or courses assigned to you.');
+            }
         }
 
         // Strict Faculty Governance Controls

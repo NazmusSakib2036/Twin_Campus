@@ -22,7 +22,63 @@
         </div>
     </div>
 
-    @if(isset($teachingSections))
+    @if(isset($assignedCourses) || isset($teachingSections))
+        @if(isset($assignedCourses))
+            <div class="tc-card">
+                <div class="tc-card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                    <div class="tc-card-title">
+                        <i data-lucide="clipboard-list" style="width: 18px; height: 18px; color: var(--primary);"></i>
+                        <span>Department &amp; Admin Allocated Courses ({{ $assignedCourses->count() }})</span>
+                    </div>
+                    <span class="tc-badge tc-badge-info" style="font-weight: 700;">
+                        Total Assigned Load: {{ number_format($assignedCourses->sum(fn ($a) => (float) ($a->course?->credit_hours ?? 0)), 1) }} Credits
+                    </span>
+                </div>
+                <div class="tc-card-body" style="padding: 0;">
+                    @if($assignedCourses->isEmpty())
+                        <div style="text-align: center; padding: 1.75rem; color: var(--text-muted); font-size: 0.88rem;">
+                            No courses have been formally allocated to you by Super Admin or Department Head for {{ $semester?->name ?? 'the current semester' }}.
+                        </div>
+                    @else
+                        <div class="tc-table-responsive">
+                            <table class="tc-table">
+                                <thead>
+                                    <tr>
+                                        <th>Course Code</th>
+                                        <th>Course Title</th>
+                                        <th>Credits</th>
+                                        <th>Section</th>
+                                        <th>Role</th>
+                                        <th>Allocated By</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($assignedCourses as $asgn)
+                                        <tr>
+                                            <td style="font-family: monospace; font-weight: 700; color: var(--primary);">{{ $asgn->course?->code }}</td>
+                                            <td style="font-weight: 600;">{{ $asgn->course?->title }}</td>
+                                            <td>{{ number_format((float) ($asgn->course?->credit_hours ?? 0), 1) }} CH</td>
+                                            <td><span class="tc-badge tc-badge-info">Sec {{ $asgn->section_label ?? $asgn->section?->name ?? 'All' }}</span></td>
+                                            <td><span class="tc-badge tc-badge-neutral">{{ ucfirst(str_replace('-', ' ', $asgn->role_type)) }}</span></td>
+                                            <td style="font-size: 0.8rem; color: var(--text-muted);">{{ $asgn->assigner?->name ?? 'Administration' }}</td>
+                                            <td>
+                                                @if($asgn->section_id)
+                                                    <a href="{{ route('faculty.results.index', ['section_id' => $asgn->section_id]) }}" class="tc-btn tc-btn-outline tc-btn-sm">Gradebook</a>
+                                                @else
+                                                    <span style="font-size: 0.75rem; color: var(--text-muted);">Assigned</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        @endif
+
         <!-- Faculty Allocated Teaching Sections -->
         <div class="tc-card">
             <div class="tc-card-header" style="display: flex; justify-content: space-between; align-items: center;">

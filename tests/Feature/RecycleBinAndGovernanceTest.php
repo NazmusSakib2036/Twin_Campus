@@ -210,9 +210,11 @@ class RecycleBinAndGovernanceTest extends TestCase
 
     public function test_store_user_generates_unique_system_id_without_collision(): void
     {
-        // Seed an existing user with USR-2026-0010 (even soft-deleted)
-        $facultyRole = Role::where('slug', 'faculty')->first() ?? Role::first();
+        // Seed an existing user with numeric 12-digit sequence (even soft-deleted)
+        $facultyRole = Role::where('slug', 'teacher-faculty')->first() ?? Role::first();
         $dept = Department::first();
+        $desig = \App\Models\Designation::where('type', 'faculty')->first()
+            ?? \App\Models\Designation::create(['title' => 'Lecturer', 'code' => 'LECT', 'type' => 'faculty', 'rank_order' => 5]);
 
         $y2 = date('y');
         $seededExistingId = "99{$y2}00000010";
@@ -236,10 +238,16 @@ class RecycleBinAndGovernanceTest extends TestCase
                 'name' => 'Jannati Sagol',
                 'email' => 'admin@jannat.com',
                 'phone' => '01313186577',
+                'date_of_birth' => '1994-06-15',
                 'password' => 'Password123!',
                 'account_type' => 'faculty',
                 'role_id' => $facultyRole->id,
                 'department_id' => $dept?->id,
+                'designation_id' => $desig->id,
+                'bsc_degree' => 'B.Sc. in CSE',
+                'bsc_university' => 'Twin Campus University',
+                'bsc_passing_year' => '2017',
+                'bsc_cgpa' => '3.82',
             ]);
 
         $response->assertSessionHasNoErrors();

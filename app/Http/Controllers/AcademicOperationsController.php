@@ -11,6 +11,7 @@ use App\Models\CourseRegistration;
 use App\Models\Department;
 use App\Models\Curriculum;
 use App\Models\Exam;
+use App\Models\FacultyCourseAssignment;
 use App\Models\Mark;
 use App\Models\Result;
 use App\Models\Room;
@@ -449,8 +450,14 @@ class AcademicOperationsController extends Controller
                 ->when($semester, fn ($q) => $q->where('semester_id', $semester->id))
                 ->with(['course.department', 'room'])
                 ->get();
+            $assignedCourses = FacultyCourseAssignment::where('faculty_user_id', $user->id)
+                ->where('is_active', true)
+                ->when($semester, fn ($q) => $q->where('semester_id', $semester->id))
+                ->with(['course.department', 'section.room', 'assigner'])
+                ->orderBy('id')
+                ->get();
 
-            return view('academic.courses', compact('allCourses', 'teachingSections', 'semester'))
+            return view('academic.courses', compact('allCourses', 'teachingSections', 'assignedCourses', 'semester'))
                 ->with('userRegistrations', collect());
         }
 

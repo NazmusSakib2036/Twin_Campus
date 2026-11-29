@@ -4,13 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Admission;
-use App\Models\AlumniProfile;
 use App\Models\Building;
 use App\Models\Campus;
+use App\Models\CostPackage;
 use App\Models\Course;
 use App\Models\Curriculum;
 use App\Models\Department;
+use App\Models\Designation;
 use App\Models\Faculty;
+use App\Models\FacultyCourseAssignment;
 use App\Models\FacultyProfile;
 use App\Models\MaintenanceRequest;
 use App\Models\Notice;
@@ -93,15 +95,16 @@ class AdminManagementController extends Controller
         }
 
         $users = $query->paginate(15);
-        $roles = Role::all();
+        $roles = Role::whereNotIn('slug', ['auditor', 'librarian', 'alumni', 'university-administrator', 'hr-manager'])->orderBy('id')->get();
         $departments = Department::all();
         $recycleCount = RecycleBinEntry::where('category', 'users')->count();
 
         $roleStats = [
             'students' => User::where('account_type', 'student')->count(),
             'faculty' => User::where('account_type', 'faculty')->count(),
+            'staff' => User::where('account_type', 'staff')->count(),
+            'admin' => User::where('account_type', 'admin')->count(),
             'staff_admin' => User::whereIn('account_type', ['staff', 'admin'])->count(),
-            'alumni' => User::where('account_type', 'alumni')->count(),
             'total_student_due' => (float) StudentInvoice::sum('due_amount'),
         ];
 
@@ -133,9 +136,10 @@ class AdminManagementController extends Controller
             'studentProfile.admissionSemester',
             'facultyProfile.designation',
             'facultyProfile.department',
+            'facultyCourseAssignments.course.department',
+            'facultyCourseAssignments.semester',
             'staffProfile.designation',
             'staffProfile.department',
-            'alumniProfile',
             'officialIdentityRecord',
             'digitalIdCard',
             'faceAuthConsent',
@@ -172,7 +176,7 @@ class AdminManagementController extends Controller
             ];
         }
 
-        $roles = Role::all();
+        $roles = Role::whereNotIn('slug', ['auditor', 'librarian', 'alumni', 'university-administrator', 'hr-manager'])->orderBy('id')->get();
         $departments = Department::all();
         $permissions = Permission::all();
 
@@ -195,6 +199,37 @@ class AdminManagementController extends Controller
     }
 
     /**
+     * Show dedicated full-page Account Provisioning form with role-specific academic/HR fields.
+     */
+    public function createUser(Request $request)
+    {
+        $roles = Role::whereNotIn('slug', ['auditor', 'librarian', 'alumni', 'university-administrator', 'hr-manager'])
+            ->orderBy('id')
+            ->get();
+        $departments = Department::orderBy('name')->get();
+        $designations = Designation::orderBy('rank_order')->orderBy('title')->get();
+        $programs = Program::where('status', 'active')->orderBy('code')->get();
+        $costPackages = CostPackage::with('program')->orderBy('program_id')->get();
+        $courses = Course::with('department')->where('status', 'active')->orderBy('code')->get();
+        $runningSemester = Semester::where('is_current', true)->first();
+
+        $defaultType = in_array($request->query('type'), ['student', 'faculty', 'staff', 'admin'], true)
+            ? $request->query('type')
+            : 'faculty';
+
+        return view('admin.users.create', compact(
+            'roles',
+            'departments',
+            'designations',
+            'programs',
+            'costPackages',
+            'courses',
+            'runningSemester',
+            'defaultType'
+        ));
+    }
+
+    /**
      * Create new user account (Only authorized administrator can create accounts)
      */
     public function storeUser(Request $request)
@@ -202,24 +237,106 @@ class AdminManagementController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'email', 'max:150', 'unique:users,email'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'date_of_birth' => ['nullable', 'date'],
+            'phone' => ['required_if:provisioning_form,1', 'nullable', 'string', 'max:30'],
+            'date_of_birth' => ['required_if:account_type,faculty', 'required_if:provisioning_form,1', 'nullable', 'date'],
             'password' => ['nullable', 'string', 'min:6'],
-            'account_type' => ['required', 'string', 'in:student,faculty,staff,admin,alumni'],
+            'auto_dob_password' => ['nullable', 'boolean'],
+            'account_type' => ['required', 'string', 'in:student,faculty,staff,admin'],
             'role_id' => ['required', 'exists:roles,id'],
-            'department_id' => ['nullable', 'exists:departments,id'],
+            'department_id' => ['required_if:account_type,faculty', 'nullable', 'exists:departments,id'],
+
+            // Shared profile attributes
+            'gender' => ['nullable', 'in:male,female,other'],
+            'blood_group' => ['nullable', 'string', 'max:10'],
+            'national_id' => ['nullable', 'string', 'max:50'],
+            'present_address' => ['nullable', 'string', 'max:255'],
+            'employment_type' => ['nullable', 'string', 'in:full_time,part_time,contract,visiting,adjunct'],
+            'joining_date' => ['nullable', 'date'],
+
+            // Faculty appointment & required B.Sc. + optional M.Sc./Ph.D.
+            'designation_id' => ['required_if:account_type,faculty', 'nullable', 'exists:designations,id'],
+            'specialization' => ['nullable', 'string', 'max:255'],
+            'experience_years' => ['nullable', 'integer', 'min:0', 'max:70'],
+            'publications_count' => ['nullable', 'integer', 'min:0', 'max:2000'],
+            'room_number' => ['nullable', 'string', 'max:50'],
+            'office_hours' => ['nullable', 'string', 'max:120'],
+            'bsc_degree' => ['nullable', 'string', 'max:150'],
+            'bsc_university' => ['required_if:account_type,faculty', 'nullable', 'string', 'max:180'],
+            'bsc_passing_year' => ['required_if:account_type,faculty', 'nullable', 'string', 'max:10'],
+            'bsc_cgpa' => ['required_if:account_type,faculty', 'nullable', 'string', 'max:20'],
+            'msc_degree' => ['nullable', 'string', 'max:150'],
+            'msc_university' => ['nullable', 'string', 'max:180'],
+            'msc_passing_year' => ['nullable', 'string', 'max:10'],
+            'msc_cgpa' => ['nullable', 'string', 'max:20'],
+            'phd_degree' => ['nullable', 'string', 'max:180'],
+            'phd_university' => ['nullable', 'string', 'max:180'],
+            'phd_passing_year' => ['nullable', 'string', 'max:10'],
+            'phd_status' => ['nullable', 'string', 'max:40'],
+            'initial_course_ids' => ['nullable', 'array'],
+            'initial_course_ids.*' => ['integer', 'exists:courses,id'],
+
+            // Staff / Admin operational & optional educational credentials
+            'shift' => ['nullable', 'string', 'max:60'],
+            'office_desk' => ['nullable', 'string', 'max:80'],
+            'duties_description' => ['nullable', 'string', 'max:1000'],
+            'staff_ssc_board' => ['nullable', 'string', 'max:120'],
+            'staff_ssc_year' => ['nullable', 'string', 'max:10'],
+            'staff_ssc_gpa' => ['nullable', 'string', 'max:20'],
+            'staff_hsc_board' => ['nullable', 'string', 'max:120'],
+            'staff_hsc_year' => ['nullable', 'string', 'max:10'],
+            'staff_hsc_gpa' => ['nullable', 'string', 'max:20'],
+            'staff_bachelor_degree' => ['nullable', 'string', 'max:150'],
+            'staff_bachelor_uni' => ['nullable', 'string', 'max:150'],
+            'staff_bachelor_year' => ['nullable', 'string', 'max:10'],
+            'staff_bachelor_cgpa' => ['nullable', 'string', 'max:20'],
+            'staff_skills' => ['nullable', 'string', 'max:255'],
+            'admin_bachelor_degree' => ['nullable', 'string', 'max:150'],
+            'admin_bachelor_uni' => ['nullable', 'string', 'max:150'],
+            'admin_bachelor_year' => ['nullable', 'string', 'max:10'],
+            'admin_masters_degree' => ['nullable', 'string', 'max:150'],
+            'admin_masters_uni' => ['nullable', 'string', 'max:150'],
+            'admin_masters_year' => ['nullable', 'string', 'max:10'],
+            'admin_phd_note' => ['nullable', 'string', 'max:200'],
+
+            // Student fields
+            'program_id' => ['nullable', 'exists:programs,id'],
+            'cost_package_id' => ['nullable', 'exists:cost_packages,id'],
+            'batch' => ['nullable', 'string', 'max:30'],
+            'student_category' => ['nullable', 'string', 'max:30'],
+            'guardian_name' => ['nullable', 'string', 'max:100'],
+            'guardian_phone' => ['nullable', 'string', 'max:30'],
+            'guardian_relationship' => ['nullable', 'string', 'max:30'],
+            'student_ssc_board' => ['nullable', 'string', 'max:120'],
+            'student_ssc_year' => ['nullable', 'string', 'max:10'],
+            'student_ssc_gpa' => ['nullable', 'string', 'max:20'],
+            'student_hsc_board' => ['nullable', 'string', 'max:120'],
+            'student_hsc_year' => ['nullable', 'string', 'max:10'],
+            'student_hsc_gpa' => ['nullable', 'string', 'max:20'],
+        ], [
+            'designation_id.required_if' => 'Academic Designation is required for Faculty accounts.',
+            'department_id.required_if' => 'Department assignment is required for Faculty accounts.',
+            'bsc_university.required_if' => 'B.Sc. University name is required for Faculty accounts.',
+            'bsc_passing_year.required_if' => 'B.Sc. passing year is required for Faculty accounts.',
+            'bsc_cgpa.required_if' => 'B.Sc. CGPA / Result is required for Faculty accounts.',
+            'date_of_birth.required_if' => 'Date of Birth is required to auto-generate the DOB initial password.',
         ]);
 
-        // Initial password priority: Date of Birth (DDMMYYYY) when provided unless custom password explicitly entered without DOB
-        if ($request->filled('password')) {
+        // Initial password rule: auto-derived from DOB (DDMMYYYY) unless custom password explicitly chosen
+        $dobFormatted = $request->filled('date_of_birth')
+            ? Carbon::parse($data['date_of_birth'])->format('dmY')
+            : null;
+
+        if ($request->boolean('auto_dob_password') && $dobFormatted) {
+            $plainPassword = $dobFormatted;
+        } elseif ($request->filled('password')) {
             $plainPassword = $data['password'];
-        } elseif ($request->filled('date_of_birth')) {
-            $plainPassword = Carbon::parse($data['date_of_birth'])->format('dmY');
+        } elseif ($dobFormatted) {
+            $plainPassword = $dobFormatted;
         } else {
             $plainPassword = 'Campus@2027';
         }
 
-        $prefixMap = ['admin' => '10', 'faculty' => '20', 'staff' => '30', 'student' => '41', 'alumni' => '50'];
+        $prefixMap = ['admin' => '10', 'faculty' => '20', 'staff' => '30', 'student' => '41'];
         $prefix2 = $prefixMap[$data['account_type']] ?? '99';
         if ($data['account_type'] === 'student' && !empty($data['department_id'])) {
             $deptCode = strtoupper((string) Department::where('id', $data['department_id'])->value('code'));
@@ -227,50 +344,197 @@ class AdminManagementController extends Controller
         }
 
         $systemId = User::generateUniqueSystemId(null, $prefix2);
+        $dobYmd = $request->filled('date_of_birth') ? Carbon::parse($data['date_of_birth'])->format('Y-m-d') : null;
 
-        $user = User::create([
-            'system_id' => $systemId,
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'phone' => $data['phone'] ?? null,
-            'password' => Hash::make($plainPassword),
-            'account_type' => $data['account_type'],
-            'status' => 'active',
-            'profile_completion_status' => 'uninitiated',
-            'verification_status' => 'unverified',
-            'department_id' => $data['department_id'] ?? null,
-            'email_verified_at' => now(),
-        ]);
+        $user = DB::transaction(function () use ($data, $systemId, $plainPassword, $dobYmd, $request) {
+            $user = User::create([
+                'system_id' => $systemId,
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'phone' => $data['phone'] ?? null,
+                'password' => Hash::make($plainPassword),
+                'account_type' => $data['account_type'],
+                'status' => 'active',
+                'profile_completion_status' => 'uninitiated',
+                'verification_status' => 'unverified',
+                'department_id' => $data['department_id'] ?? null,
+                'email_verified_at' => now(),
+            ]);
 
-        $user->roles()->sync([$data['role_id']]);
+            $user->roles()->sync([$data['role_id']]);
 
-        if ($request->filled('date_of_birth')) {
-            $dob = Carbon::parse($data['date_of_birth'])->format('Y-m-d');
-            match ($data['account_type']) {
-                'student' => StudentProfile::create([
+            if ($data['account_type'] === 'faculty') {
+                $dept = !empty($data['department_id']) ? Department::find($data['department_id']) : null;
+                $facInput = [
+                    'bsc_degree' => $data['bsc_degree'] ?: 'B.Sc.',
+                    'bsc_university' => $data['bsc_university'] ?? null,
+                    'bsc_passing_year' => $data['bsc_passing_year'] ?? null,
+                    'bsc_cgpa' => $data['bsc_cgpa'] ?? null,
+                    'msc_degree' => $data['msc_degree'] ?? null,
+                    'msc_university' => $data['msc_university'] ?? null,
+                    'msc_passing_year' => $data['msc_passing_year'] ?? null,
+                    'msc_cgpa' => $data['msc_cgpa'] ?? null,
+                    'phd_degree' => $data['phd_degree'] ?? null,
+                    'phd_university' => $data['phd_university'] ?? null,
+                    'phd_passing_year' => $data['phd_passing_year'] ?? null,
+                    'phd_status' => $data['phd_status'] ?? null,
+                ];
+
+                FacultyProfile::create(array_merge([
                     'user_id' => $user->id,
                     'full_legal_name' => $user->name,
-                    'date_of_birth' => $dob,
+                    'date_of_birth' => $dobYmd,
+                    'gender' => $data['gender'] ?? null,
+                    'blood_group' => $data['blood_group'] ?? null,
+                    'national_id' => $data['national_id'] ?? null,
+                    'present_address' => $data['present_address'] ?? null,
                     'phone' => $user->phone,
                     'department_id' => $user->department_id,
-                ]),
-                'faculty' => FacultyProfile::create([
+                    'faculty_id' => $dept?->faculty_id,
+                    'designation_id' => $data['designation_id'] ?? null,
+                    'employment_type' => $data['employment_type'] ?? 'full_time',
+                    'joining_date' => $data['joining_date'] ?? now()->toDateString(),
+                    'academic_qualification' => FacultyProfile::composeQualificationSummary($facInput),
+                    'specialization' => $data['specialization'] ?? null,
+                    'experience_years' => $data['experience_years'] ?? 0,
+                    'publications_count' => $data['publications_count'] ?? null,
+                    'room_number' => $data['room_number'] ?? null,
+                    'office_hours' => $data['office_hours'] ?? null,
+                ], $facInput));
+
+                $courseIds = collect($request->input('initial_course_ids', []))->filter()->unique()->values();
+                if ($courseIds->isNotEmpty()) {
+                    $runningSemester = Semester::where('is_current', true)->first();
+                    if ($runningSemester) {
+                        foreach ($courseIds as $cid) {
+                            FacultyCourseAssignment::updateOrCreate(
+                                [
+                                    'faculty_user_id' => $user->id,
+                                    'course_id' => (int) $cid,
+                                    'semester_id' => $runningSemester->id,
+                                ],
+                                [
+                                    'role_type' => 'primary',
+                                    'assigned_by' => Auth::id(),
+                                    'is_active' => true,
+                                    'notes' => 'Initial course allocation during Faculty onboarding.',
+                                ]
+                            );
+                        }
+                    }
+                }
+            } elseif ($data['account_type'] === 'staff') {
+                $staffEdu = array_filter([
+                    'ssc' => !empty($data['staff_ssc_board']) || !empty($data['staff_ssc_gpa']) ? [
+                        'board_or_school' => $data['staff_ssc_board'] ?? null,
+                        'year' => $data['staff_ssc_year'] ?? null,
+                        'gpa' => $data['staff_ssc_gpa'] ?? null,
+                    ] : null,
+                    'hsc_or_diploma' => !empty($data['staff_hsc_board']) || !empty($data['staff_hsc_gpa']) ? [
+                        'board_or_institute' => $data['staff_hsc_board'] ?? null,
+                        'year' => $data['staff_hsc_year'] ?? null,
+                        'gpa' => $data['staff_hsc_gpa'] ?? null,
+                    ] : null,
+                    'bachelor' => !empty($data['staff_bachelor_degree']) || !empty($data['staff_bachelor_uni']) ? [
+                        'degree' => $data['staff_bachelor_degree'] ?? null,
+                        'university' => $data['staff_bachelor_uni'] ?? null,
+                        'year' => $data['staff_bachelor_year'] ?? null,
+                        'cgpa' => $data['staff_bachelor_cgpa'] ?? null,
+                    ] : null,
+                    'skills_and_certifications' => $data['staff_skills'] ?? null,
+                ]);
+
+                StaffProfile::create([
                     'user_id' => $user->id,
                     'full_legal_name' => $user->name,
-                    'date_of_birth' => $dob,
+                    'date_of_birth' => $dobYmd,
+                    'gender' => $data['gender'] ?? null,
+                    'blood_group' => $data['blood_group'] ?? null,
+                    'national_id' => $data['national_id'] ?? null,
+                    'present_address' => $data['present_address'] ?? null,
                     'phone' => $user->phone,
                     'department_id' => $user->department_id,
-                ]),
-                'staff', 'admin' => StaffProfile::create([
+                    'designation_id' => $data['designation_id'] ?? null,
+                    'employment_type' => $data['employment_type'] ?? 'full_time',
+                    'joining_date' => $data['joining_date'] ?? now()->toDateString(),
+                    'shift' => $data['shift'] ?? null,
+                    'office_desk' => $data['office_desk'] ?? null,
+                    'duties_description' => $data['duties_description'] ?? null,
+                    'education_qualifications' => !empty($staffEdu) ? $staffEdu : null,
+                ]);
+            } elseif ($data['account_type'] === 'admin') {
+                $adminEdu = array_filter([
+                    'bachelor' => !empty($data['admin_bachelor_degree']) || !empty($data['admin_bachelor_uni']) ? [
+                        'degree' => $data['admin_bachelor_degree'] ?? null,
+                        'university' => $data['admin_bachelor_uni'] ?? null,
+                        'year' => $data['admin_bachelor_year'] ?? null,
+                    ] : null,
+                    'masters' => !empty($data['admin_masters_degree']) || !empty($data['admin_masters_uni']) ? [
+                        'degree' => $data['admin_masters_degree'] ?? null,
+                        'university' => $data['admin_masters_uni'] ?? null,
+                        'year' => $data['admin_masters_year'] ?? null,
+                    ] : null,
+                    'doctorate_or_fellowship' => $data['admin_phd_note'] ?? null,
+                ]);
+
+                StaffProfile::create([
                     'user_id' => $user->id,
                     'full_legal_name' => $user->name,
-                    'date_of_birth' => $dob,
+                    'date_of_birth' => $dobYmd,
+                    'gender' => $data['gender'] ?? null,
+                    'blood_group' => $data['blood_group'] ?? null,
+                    'national_id' => $data['national_id'] ?? null,
+                    'present_address' => $data['present_address'] ?? null,
                     'phone' => $user->phone,
                     'department_id' => $user->department_id,
-                ]),
-                default => null,
-            };
-        }
+                    'designation_id' => $data['designation_id'] ?? null,
+                    'employment_type' => $data['employment_type'] ?? 'full_time',
+                    'joining_date' => $data['joining_date'] ?? now()->toDateString(),
+                    'shift' => $data['shift'] ?? null,
+                    'office_desk' => $data['office_desk'] ?? null,
+                    'duties_description' => $data['duties_description'] ?? null,
+                    'education_qualifications' => !empty($adminEdu) ? $adminEdu : null,
+                ]);
+            } elseif ($data['account_type'] === 'student') {
+                $prog = !empty($data['program_id']) ? Program::find($data['program_id']) : null;
+                $studentEdu = array_filter([
+                    'ssc' => !empty($data['student_ssc_board']) || !empty($data['student_ssc_gpa']) ? [
+                        'board_or_school' => $data['student_ssc_board'] ?? null,
+                        'year' => $data['student_ssc_year'] ?? null,
+                        'gpa' => $data['student_ssc_gpa'] ?? null,
+                    ] : null,
+                    'hsc_or_diploma' => !empty($data['student_hsc_board']) || !empty($data['student_hsc_gpa']) ? [
+                        'board_or_institute' => $data['student_hsc_board'] ?? null,
+                        'year' => $data['student_hsc_year'] ?? null,
+                        'gpa' => $data['student_hsc_gpa'] ?? null,
+                    ] : null,
+                ]);
+
+                StudentProfile::create([
+                    'user_id' => $user->id,
+                    'full_legal_name' => $user->name,
+                    'date_of_birth' => $dobYmd,
+                    'gender' => $data['gender'] ?? null,
+                    'blood_group' => $data['blood_group'] ?? null,
+                    'national_id' => $data['national_id'] ?? null,
+                    'present_address' => $data['present_address'] ?? null,
+                    'phone' => $user->phone,
+                    'department_id' => $prog?->department_id ?? $user->department_id,
+                    'faculty_id' => $prog?->department?->faculty_id,
+                    'program_id' => $prog?->id,
+                    'cost_package_id' => $data['cost_package_id'] ?? null,
+                    'batch' => $data['batch'] ?? null,
+                    'student_category' => $data['student_category'] ?? 'regular',
+                    'guardian_name' => $data['guardian_name'] ?? null,
+                    'guardian_phone' => $data['guardian_phone'] ?? null,
+                    'guardian_relationship' => $data['guardian_relationship'] ?? null,
+                    'enrollment_date' => now()->toDateString(),
+                    'education_qualifications' => !empty($studentEdu) ? $studentEdu : null,
+                ]);
+            }
+
+            return $user;
+        });
 
         $roleModel = Role::find($data['role_id']);
 
@@ -286,7 +550,8 @@ class AdminManagementController extends Controller
             'status' => strtoupper($user->status),
         ]);
 
-        return back()->with('success', "Account created for {$user->name} (Login ID: {$user->system_id}).");
+        return redirect()->route('admin.users.index')
+            ->with('success', "Account created for {$user->name} (Login ID: {$user->system_id}).");
     }
 
     /**
@@ -900,7 +1165,7 @@ class AdminManagementController extends Controller
     public function updateUserRole(Request $request, User $user)
     {
         $data = $request->validate([
-            'account_type' => ['required', 'string', 'in:student,faculty,staff,admin,alumni'],
+            'account_type' => ['required', 'string', 'in:student,faculty,staff,admin'],
             'role_id' => ['required', 'exists:roles,id'],
             'department_id' => ['nullable', 'exists:departments,id'],
         ]);
