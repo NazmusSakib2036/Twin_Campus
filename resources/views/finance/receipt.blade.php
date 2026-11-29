@@ -472,12 +472,7 @@
             <!-- 1. Header -->
             <div class="tc-voucher-header">
                 <div class="tc-voucher-brand">
-                    <svg viewBox="0 0 64 64" width="52" height="52" xmlns="http://www.w3.org/2000/svg">
-                        <circle cx="32" cy="32" r="29" fill="#ffffff" stroke="#0f172a" stroke-width="2.2"/>
-                        <path d="M32 14L14 23L32 32L50 23L32 14Z" fill="#0f172a"/>
-                        <path d="M19 29V41C19 46.5 24.8 50.5 32 52C39.2 50.5 45 46.5 45 41V29L32 35.5L19 29Z" fill="none" stroke="#0f172a" stroke-width="2"/>
-                        <circle cx="32" cy="40" r="3" fill="#0f172a"/>
-                    </svg>
+                    <img src="{{ asset('images/tc-logo-sm.png') }}" alt="Twin Campus University Logo" style="width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: block;">
                     <div class="tc-voucher-titles">
                         <h1>TWIN CAMPUS UNIVERSITY</h1>
                         <div class="tc-voucher-subdept">Office of the Central Comptroller &amp; Treasury</div>

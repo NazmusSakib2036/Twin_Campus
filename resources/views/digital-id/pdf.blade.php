@@ -289,6 +289,9 @@
             <table class="header-table" cellpadding="0" cellspacing="0">
                 <tr>
                     <td style="text-align: center; vertical-align: middle;">
+                        @if(file_exists(public_path('images/tc-logo-sm.png')))
+                            <img src="{{ public_path('images/tc-logo-sm.png') }}" alt="Logo" style="width: 34px; height: 34px; border-radius: 50%; margin-bottom: 3px;" /><br>
+                        @endif
                         <div class="logo-box">TWIN CAMPUS</div>
                         <div class="sub-header">UNIVERSITY</div>
                         <div class="motto">Knowledge &bull; Innovation &bull; Integrity</div>

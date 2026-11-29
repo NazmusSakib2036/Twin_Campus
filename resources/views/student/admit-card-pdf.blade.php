@@ -76,11 +76,10 @@
             <table class="header-tbl">
                 <tr>
                     <td style="width: 68px; vertical-align: middle;">
-                        <svg viewBox="0 0 64 64" width="54" height="54" xmlns="http://www.w3.org/2000/svg">
-                            <circle cx="32" cy="32" r="29" fill="#ffffff" stroke="#0f172a" stroke-width="2.2"/>
-                            <path d="M32 14L14 23L32 32L50 23L32 14Z" fill="#0f172a"/>
-                            <path d="M19 29V41C19 46.5 24.8 50.5 32 52C39.2 50.5 45 46.5 45 41V29L32 35.5L19 29Z" fill="none" stroke="#0f172a" stroke-width="2"/>
-                        </svg>
+                        @php $tcLogoUri = file_exists(public_path('images/tc-logo-sm.png')) ? 'data:image/png;base64,' . base64_encode(file_get_contents(public_path('images/tc-logo-sm.png'))) : null; @endphp
+                        @if($tcLogoUri)
+                            <img src="{{ $tcLogoUri }}" alt="Logo" style="width: 56px; height: 56px; border-radius: 50%;">
+                        @endif
                     </td>
                     <td style="text-align: center; vertical-align: middle;">
                         <div class="inst-name">{{ $institutionName }}</div>

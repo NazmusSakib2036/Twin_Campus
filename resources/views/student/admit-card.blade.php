@@ -411,13 +411,7 @@
                     <table style="width: 100%; border-collapse: collapse; margin-bottom: 1rem;">
                         <tr>
                             <td style="width: 78px; vertical-align: middle; text-align: left;">
-                                <svg viewBox="0 0 64 64" width="60" height="60" xmlns="http://www.w3.org/2000/svg">
-                                    <circle cx="32" cy="32" r="29" fill="#ffffff" stroke="#0f172a" stroke-width="2.2"/>
-                                    <circle cx="32" cy="32" r="24" fill="none" stroke="#334155" stroke-width="1"/>
-                                    <path d="M32 14L14 23L32 32L50 23L32 14Z" fill="#0f172a"/>
-                                    <path d="M19 29V41C19 46.5 24.8 50.5 32 52C39.2 50.5 45 46.5 45 41V29L32 35.5L19 29Z" fill="none" stroke="#0f172a" stroke-width="2"/>
-                                    <circle cx="32" cy="40" r="3" fill="#0f172a"/>
-                                </svg>
+                                <img src="{{ asset('images/tc-logo-sm.png') }}" alt="Twin Campus University Logo" style="width: 62px; height: 62px; border-radius: 50%; object-fit: cover; display: block;">
                             </td>
                             <td style="vertical-align: middle; text-align: center; padding: 0 0.75rem;">
                                 <div style="font-size: 1.45rem; font-weight: 800; color: #0f172a; letter-spacing: 0.01em;">

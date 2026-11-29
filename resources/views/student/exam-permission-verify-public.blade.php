@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>Exam Permission Verification - {{ $institutionName }}</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('favicon.png') }}?v={{ file_exists(public_path('favicon.png')) ? filemtime(public_path('favicon.png')) : '2' }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v={{ file_exists(public_path('favicon.ico')) ? filemtime(public_path('favicon.ico')) : '2' }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/tc-logo-sm.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -216,12 +219,7 @@
         <div class="tc-paper-inner">
             <div class="tc-hdr">
                 <div class="tc-hdr-left">
-                    <svg viewBox="0 0 64 64" width="50" height="50" xmlns="http://www.w3.org/2000/svg">
-                        <circle cx="32" cy="32" r="29" fill="#ffffff" stroke="#0f172a" stroke-width="2.2"/>
-                        <path d="M32 14L14 23L32 32L50 23L32 14Z" fill="#0f172a"/>
-                        <path d="M19 29V41C19 46.5 24.8 50.5 32 52C39.2 50.5 45 46.5 45 41V29L32 35.5L19 29Z" fill="none" stroke="#0f172a" stroke-width="2"/>
-                        <circle cx="32" cy="40" r="3" fill="#0f172a"/>
-                    </svg>
+                    <img src="{{ asset('images/tc-logo-sm.png') }}" alt="Twin Campus University Logo" style="width: 54px; height: 54px; border-radius: 50%; object-fit: cover; display: block;">
                     <div>
                         <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: #2563eb; font-weight: 800;">
                             Official One-Day Exam Hall Permission

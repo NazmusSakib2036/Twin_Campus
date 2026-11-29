@@ -40,6 +40,12 @@
         <div class="inner-frame">
             <table class="hdr-tbl">
                 <tr>
+                    @php $tcLogoUri = file_exists(public_path('images/tc-logo-sm.png')) ? 'data:image/png;base64,' . base64_encode(file_get_contents(public_path('images/tc-logo-sm.png'))) : null; @endphp
+                    @if($tcLogoUri)
+                        <td style="width: 58px; vertical-align: middle;">
+                            <img src="{{ $tcLogoUri }}" alt="Logo" style="width: 48px; height: 48px; border-radius: 50%;">
+                        </td>
+                    @endif
                     <td style="vertical-align: middle;">
                         <div style="font-size: 16px; font-weight: bold; color: #0f172a;">TWIN CAMPUS UNIVERSITY</div>
                         <div style="font-size: 9px; color: #2563eb; font-weight: bold; text-transform: uppercase;">Office of the Central Comptroller &amp; Treasury</div>
