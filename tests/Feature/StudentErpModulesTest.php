@@ -16,6 +16,7 @@ use App\Models\Scholarship;
 use App\Models\Section;
 use App\Models\Semester;
 use App\Models\StudentProfile;
+use App\Models\StudentSemesterRegistration;
 use App\Models\StudentWaiver;
 use App\Models\User;
 use App\Models\AcademicSession;
@@ -73,8 +74,11 @@ class StudentErpModulesTest extends TestCase
             'end_date' => '2026-12-26',
             'is_current' => true,
             'registration_open' => true,
-            'registration_start_date' => '2026-08-15',
-            'registration_end_date' => '2026-09-11',
+            'registration_start_date' => now()->subDays(10)->toDateString(),
+            'registration_end_date' => now()->addDays(20)->toDateString(),
+            'add_drop_start_date' => now()->subDays(2)->toDateString(),
+            'add_drop_end_date' => now()->addDays(15)->toDateString(),
+            'semester_drop_last_date' => now()->addDays(25)->toDateString(),
             'first_installment_last_date' => '2026-10-20',
             'second_installment_last_date' => '2026-10-28',
             'third_installment_last_date' => '2026-12-15',
@@ -406,11 +410,13 @@ class StudentErpModulesTest extends TestCase
             'status' => 'published',
         ]);
 
-        // Student Full View shows breakdown + CGPA, Semester-wise view shows TGP 12.00
+        // Student Full View shows Transcript Copy + CGPA (without 100-mark assessment breakdown), Semester-wise view shows TGP 12.00
         $this->actingAs($this->student)->get('/student/result')
             ->assertStatus(200)
-            ->assertSee('89.0')
-            ->assertSee('A+');
+            ->assertSee('Transcript Copy')
+            ->assertSee('4.000')
+            ->assertSee('A+')
+            ->assertDontSee('Complete 100-Mark Assessment Breakdown');
 
         $this->actingAs($this->student)->get('/student/result?view=semester')
             ->assertStatus(200)
@@ -648,11 +654,12 @@ class StudentErpModulesTest extends TestCase
         $this->actingAs($this->student)->get('/student/payable-list')->assertStatus(200);
         $this->assertDatabaseMissing('student_invoices', ['student_user_id' => $this->student->id]);
 
-        // Register 3-credit course -> Payable invoice auto-created: 3 * 3000 + 5500 = 14,500
+        // Register 3-credit course (finalize=false to test pre-lock dynamic drop) -> Payable invoice auto-created: 3 * 3000 + 5500 = 14,500
         $this->actingAs($this->student)
             ->post('/student/semester-registration/register', [
                 'course_id' => $this->course->id,
                 'section_id' => $this->section->id,
+                'finalize' => false,
             ])
             ->assertSessionHas('success');
 
@@ -731,5 +738,157 @@ class StudentErpModulesTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Please Select Semester')
             ->assertSee('Semester GPA:-');
+    }
+
+    public function test_one_time_student_registration_lock_view_only_filter_and_date_enforcement(): void
+    {
+        $room = Room::first();
+        $course1 = Course::create([
+            'department_id' => $this->program->department_id,
+            'code' => 'CSE1101',
+            'title' => 'Structured Programming',
+            'credit_hours' => 3.0,
+            'type' => 'theory',
+        ]);
+        $sec1 = Section::create([
+            'course_id' => $course1->id,
+            'semester_id' => $this->semester->id,
+            'faculty_user_id' => $this->faculty->id,
+            'room_id' => $room->id,
+            'name' => 'A',
+            'capacity' => 40,
+            'enrolled_count' => 0,
+            'schedule_summary' => 'Sun 08:30-10:00',
+        ]);
+
+        \App\Models\Curriculum::create([
+            'program_id' => $this->program->id,
+            'course_id' => $course1->id,
+            'semester_level' => 1,
+            'is_elective' => false,
+        ]);
+        \App\Models\Curriculum::create([
+            'program_id' => $this->program->id,
+            'course_id' => $this->course->id,
+            'semester_level' => 2,
+            'is_elective' => false,
+        ]);
+
+        // 1. Top Semester Filter & Search on New Registration
+        $this->actingAs($this->student)
+            ->get('/student/semester-registration?tab=new&semester_level=1')
+            ->assertStatus(200)
+            ->assertSee('CSE1101')
+            ->assertDontSee('CSE2319');
+
+        $this->actingAs($this->student)
+            ->get('/student/semester-registration?tab=new&search=System%20Design')
+            ->assertStatus(200)
+            ->assertSee('CSE2319')
+            ->assertDontSee('CSE1101');
+
+        // 2. Batch multi-select registration immediately locks student for this semester
+        $this->actingAs($this->student)
+            ->post('/student/semester-registration/register', [
+                'section_ids' => [$sec1->id, $this->section->id],
+            ])
+            ->assertSessionHas('success');
+
+        $lock = StudentSemesterRegistration::where('student_user_id', $this->student->id)
+            ->where('semester_id', $this->semester->id)
+            ->firstOrFail();
+        $this->assertTrue((bool) $lock->is_locked);
+
+        // 3. New Registration stays viewable (view-only) with filter, while duplicate register & drop are blocked
+        $this->actingAs($this->student)
+            ->get('/student/semester-registration?tab=new')
+            ->assertStatus(200)
+            ->assertSee('View-Only Mode');
+
+        $course3 = Course::create([
+            'department_id' => $this->program->department_id,
+            'code' => 'CSE3101',
+            'title' => 'Software Engineering',
+            'credit_hours' => 3.0,
+            'type' => 'theory',
+        ]);
+        $sec3 = Section::create([
+            'course_id' => $course3->id,
+            'semester_id' => $this->semester->id,
+            'faculty_user_id' => $this->faculty->id,
+            'room_id' => $room->id,
+            'name' => 'A',
+            'capacity' => 40,
+            'enrolled_count' => 0,
+        ]);
+
+        $this->actingAs($this->student)
+            ->post('/student/semester-registration/register', [
+                'section_ids' => [$sec3->id],
+            ])
+            ->assertSessionHas('error');
+
+        $this->actingAs($this->student)
+            ->post('/courses/register', [
+                'course_id' => $course3->id,
+                'section_id' => $sec3->id,
+            ])
+            ->assertSessionHas('error');
+
+        $reg1 = CourseRegistration::where('student_user_id', $this->student->id)
+            ->where('course_id', $course1->id)
+            ->firstOrFail();
+
+        $this->actingAs($this->student)
+            ->delete("/student/semester-registration/{$reg1->id}/drop")
+            ->assertSessionHas('error');
+
+        // 4. Super Admin unlocks student registration -> student can drop again within valid dates
+        $this->actingAs($this->superAdmin)
+            ->post("/admin/erp-controls/student-registration/{$lock->id}/unlock")
+            ->assertSessionHas('success');
+
+        $this->assertFalse((bool) $lock->fresh()->is_locked);
+
+        $this->actingAs($this->student)
+            ->delete("/student/semester-registration/{$reg1->id}/drop")
+            ->assertSessionHas('success');
+
+        // 5. Registration & Drop date boundaries enforcement
+        // Future start date blocks registration even if registration_open = true
+        $this->semester->update([
+            'registration_start_date' => now()->addDays(2)->toDateString(),
+            'registration_end_date' => now()->addDays(15)->toDateString(),
+        ]);
+        $this->actingAs($this->student)
+            ->post('/student/semester-registration/register', [
+                'section_ids' => [$sec3->id],
+            ])
+            ->assertSessionHas('error');
+
+        // Past registration end date + past add/drop & drop dates block both registration and drop
+        $this->semester->update([
+            'registration_start_date' => now()->subDays(15)->toDateString(),
+            'registration_end_date' => now()->subDays(5)->toDateString(),
+            'add_drop_start_date' => now()->subDays(4)->toDateString(),
+            'add_drop_end_date' => now()->subDays(1)->toDateString(),
+            'semester_drop_last_date' => now()->subDays(1)->toDateString(),
+        ]);
+        $reg2 = CourseRegistration::where('student_user_id', $this->student->id)
+            ->where('course_id', $this->course->id)
+            ->firstOrFail();
+
+        $this->actingAs($this->student)
+            ->delete("/student/semester-registration/{$reg2->id}/drop")
+            ->assertSessionHas('error');
+
+        // Active Add/Drop window allows drop even after initial registration_end_date
+        $this->semester->update([
+            'add_drop_end_date' => now()->addDays(2)->toDateString(),
+            'semester_drop_last_date' => now()->addDays(5)->toDateString(),
+        ]);
+        $this->actingAs($this->student)
+            ->delete("/student/semester-registration/{$reg2->id}/drop")
+            ->assertSessionHas('success');
     }
 }

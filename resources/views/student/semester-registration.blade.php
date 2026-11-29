@@ -93,7 +93,7 @@
                                 <th>Course Title</th>
                                 <th style="width: 100px;">Section</th>
                                 <th style="width: 120px;">Credit Hour</th>
-                                @if($registrationOpen || $isAdminPreview)
+                                @if($dropAllowed && !$isLockedForStudent || $isAdminPreview)
                                     <th style="width: 100px; text-align: right;">Action</th>
                                 @endif
                             </tr>
@@ -106,7 +106,7 @@
                                     <td>{{ $reg->course?->title }}</td>
                                     <td>{{ $reg->section?->name ?? 'A' }}</td>
                                     <td>{{ number_format((float) ($reg->course?->credit_hours ?? 0), 1) }}</td>
-                                    @if($registrationOpen || $isAdminPreview)
+                                    @if($dropAllowed && !$isLockedForStudent || $isAdminPreview)
                                         <td style="text-align: right;">
                                             @if($semester && $reg->semester_id === $semester->id)
                                                 <form method="POST" action="{{ route('student.semester-registration.drop', $reg) }}" onsubmit="return confirm('Drop {{ $reg->course?->code }}?');">
@@ -133,48 +133,54 @@
                 </div>
             @endif
 
-        <!-- TAB 2: NEW REGISTRATION (Matching Image 2 when Closed; Active Course Registration when Open) -->
+        <!-- TAB 2: NEW REGISTRATION (Top Semester Level Filter + Multi-Select One-Time Lock + View-Only Mode After Lock) -->
         @elseif($activeTab === 'new')
-            @if(!$registrationOpen && !$isAdminPreview)
-                <div style="background: #fef3c7; border: 1px solid #fde68a; color: #92400e; padding: 1.15rem 1.35rem; border-radius: 6px; font-size: 1.05rem; font-weight: 500;">
-                    Semester registration is closed.
+            @if($isLockedForStudent && !$isAdminPreview)
+                <div style="background: #fef3c7; border: 1px solid #fde68a; color: #92400e; padding: 1rem 1.25rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 0.96rem; font-weight: 600;">
+                    Semester registration is closed for your account (One-Time registration submitted on {{ $studentRegLock?->submitted_at?->format('d/m/Y h:i A') ?? 'record' }}). You can browse offered courses below in view-only mode, but further registration or changes are disabled.
                 </div>
-            @else
-                @if(!$registrationOpen && $isAdminPreview)
-                    <div style="background: #fef3c7; border: 1px solid #fde68a; color: #92400e; padding: 0.9rem 1.25rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 0.9rem;">
-                        <strong>Note:</strong> Semester registration is currently <strong>CLOSED</strong> for students (Admin Preview mode is enabled).
-                    </div>
-                @endif
+            @elseif(!$registrationOpen && !$isAdminPreview)
+                <div style="background: #fef3c7; border: 1px solid #fde68a; color: #92400e; padding: 1.15rem 1.35rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 1.05rem; font-weight: 500;">
+                    {{ $semester?->getRegistrationClosedReason() ?? 'Semester registration is closed.' }}
+                </div>
+            @elseif(!$registrationOpen && $isAdminPreview)
+                <div style="background: #fef3c7; border: 1px solid #fde68a; color: #92400e; padding: 0.9rem 1.25rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 0.9rem;">
+                    <strong>Note:</strong> {{ $semester?->getRegistrationClosedReason() ?? 'Semester registration is closed.' }} (Admin Preview mode active).
+                </div>
+            @endif
 
-                <div style="margin-bottom: 1.5rem;">
-                    <div style="background: #cdecf4; color: #1f6d82; padding: 0.85rem 1.25rem; border-radius: 6px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
-                        <span>Active Registered Courses &mdash; {{ $semester?->name ?? 'Current Semester' }}</span>
-                        <span>{{ $registeredCourses->count() }} Course(s) &bull; {{ number_format($totalRegisteredCredits, 1) }} Credits</span>
-                    </div>
+            @if($registeredCourses->isNotEmpty())
+            <div style="margin-bottom: 1.5rem;">
+                <div style="background: #cdecf4; color: #1f6d82; padding: 0.85rem 1.25rem; border-radius: 6px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
+                    <span>Registered Courses &mdash; {{ $semester?->name ?? 'Current Semester' }}</span>
+                    <span>{{ $registeredCourses->count() }} Course(s) &bull; {{ number_format($totalRegisteredCredits, 1) }} Credits</span>
+                </div>
 
-                    @if($registeredCourses->isNotEmpty())
-                    <div class="tc-table-container">
-                        <table class="tc-table" style="width: 100%;">
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>Course Code</th>
-                                    <th>Course Title</th>
-                                    <th>Section</th>
-                                    <th>Instructor</th>
-                                    <th>Credit Hour</th>
+                <div class="tc-table-container">
+                    <table class="tc-table" style="width: 100%;">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Course Code</th>
+                                <th>Course Title</th>
+                                <th>Section</th>
+                                <th>Instructor</th>
+                                <th>Credit Hour</th>
+                                @if(($dropAllowed && !$isLockedForStudent) || $isAdminPreview)
                                     <th style="text-align: right;">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($registeredCourses as $idx => $reg)
-                                    <tr>
-                                        <td>{{ $idx + 1 }}</td>
-                                        <td style="font-weight: 700; color: var(--primary);">{{ $reg->course?->code }}</td>
-                                        <td>{{ $reg->course?->title }}</td>
-                                        <td>Sec {{ $reg->section?->name }}</td>
-                                        <td>{{ $reg->section?->faculty?->name ?? 'TBA' }}</td>
-                                        <td>{{ number_format((float) ($reg->course?->credit_hours ?? 0), 1) }}</td>
+                                @endif
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($registeredCourses as $idx => $reg)
+                                <tr>
+                                    <td>{{ $idx + 1 }}</td>
+                                    <td style="font-weight: 700; color: var(--primary);">{{ $reg->course?->code }}</td>
+                                    <td>{{ $reg->course?->title }}</td>
+                                    <td>Sec {{ $reg->section?->name }}</td>
+                                    <td>{{ $reg->section?->faculty?->name ?? 'TBA' }}</td>
+                                    <td>{{ number_format((float) ($reg->course?->credit_hours ?? 0), 1) }}</td>
+                                    @if(($dropAllowed && !$isLockedForStudent) || $isAdminPreview)
                                         <td style="text-align: right;">
                                             <form method="POST" action="{{ route('student.semester-registration.drop', $reg) }}" onsubmit="return confirm('Drop {{ $reg->course?->code }}?');">
                                                 @csrf
@@ -184,87 +190,163 @@
                                                 </button>
                                             </form>
                                         </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+                                    @endif
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            @endif
+
+            @if($isLockedForStudent || $registrationOpen || $isAdminPreview)
+            <!-- Top Filter Option to Help Students Find Courses by Semester / Year -->
+            <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px; padding: 1rem 1.15rem; margin-bottom: 1rem;">
+                <form method="GET" style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                    <input type="hidden" name="tab" value="new">
+                    @if(request('student_id'))
+                        <input type="hidden" name="student_id" value="{{ request('student_id') }}">
                     @endif
+                    <label style="font-size: 0.84rem; font-weight: 700; color: var(--text-main);">Filter Semester:</label>
+                    <select name="semester_level" onchange="this.form.submit()" class="tc-input" style="min-width: 220px; font-weight: 600;">
+                        <option value="">All Curriculum Semesters</option>
+                        @foreach($availableLevelOptions as $lvl => $lvlLabel)
+                            <option value="{{ $lvl }}" {{ (int) ($filterLevel ?? 0) === (int) $lvl ? 'selected' : '' }}>
+                                {{ $lvlLabel }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <input type="text" name="search" value="{{ $searchQuery ?? '' }}" placeholder="Search code or course title..." class="tc-input" style="min-width: 210px; flex: 1;">
+                    <button type="submit" class="tc-btn tc-btn-primary" style="padding: 0.45rem 1rem;">Filter</button>
+                    @if($filterLevel || ($searchQuery ?? '') !== '')
+                        <a href="{{ route('student.semester-registration', array_merge($baseParams, ['tab' => 'new'])) }}" class="tc-btn tc-btn-outline" style="padding: 0.45rem 0.85rem;">Reset</a>
+                    @endif
+                </form>
+            </div>
+
+            <div style="background: #f1f5f9; padding: 0.85rem 1.25rem; border-radius: 6px; font-weight: 700; color: var(--text-main); margin-bottom: 0.85rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                <span>Offered Course Sections ({{ $semester?->name ?? 'Active Term' }}) &mdash; {{ $availableSections->count() }} Course(s)</span>
+                @if($isLockedForStudent && !$isAdminPreview)
+                    <span class="tc-badge tc-badge-warning">View Only (Registration Completed)</span>
+                @endif
+            </div>
+
+            <form method="POST" action="{{ route('student.semester-registration.register') }}" id="batchRegForm">
+                @csrf
+                @if($isAdminPreview && $student)
+                    <input type="hidden" name="student_user_id" value="{{ $student->id }}">
+                @endif
+
+                <div class="tc-table-container">
+                    <table class="tc-table" style="width: 100%;">
+                        <thead>
+                            <tr>
+                                @if($canStudentRegister)
+                                    <th style="width: 50px; text-align: center;">Select</th>
+                                @endif
+                                <th>Course Code</th>
+                                <th>Course Title</th>
+                                <th>Credits</th>
+                                <th>Section</th>
+                                <th>Instructor</th>
+                                <th>Seats</th>
+                                <th>Prerequisites</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($availableSections as $sec)
+                                @php
+                                    $isFull = $sec->enrolled_count >= $sec->capacity;
+                                    $lvl = $curriculumLevelMap[$sec->course_id] ?? null;
+                                    $yrLabel = $lvl ? ('Yr ' . (intdiv($lvl - 1, 3) + 1) . ' • Sem ' . ((($lvl - 1) % 3) + 1)) : null;
+                                    $crHours = (float) ($sec->course?->credit_hours ?? 0);
+                                @endphp
+                                <tr>
+                                    @if($canStudentRegister)
+                                        <td style="text-align: center;">
+                                            <input type="checkbox"
+                                                   name="section_ids[]"
+                                                   value="{{ $sec->id }}"
+                                                   data-credits="{{ $crHours }}"
+                                                   class="reg-course-check"
+                                                   {{ $isFull ? 'disabled' : '' }}
+                                                   style="width: 17px; height: 17px; cursor: pointer;">
+                                        </td>
+                                    @endif
+                                    <td style="font-weight: 700;">
+                                        {{ $sec->course?->code }}
+                                        @if($yrLabel)
+                                            <div style="font-size: 0.7rem; color: var(--primary); font-weight: 600;">{{ $yrLabel }}</div>
+                                        @endif
+                                    </td>
+                                    <td>{{ $sec->course?->title }}</td>
+                                    <td>{{ number_format($crHours, 1) }}</td>
+                                    <td>Sec {{ $sec->name }}</td>
+                                    <td>{{ $sec->faculty?->name ?? 'TBA' }}</td>
+                                    <td>
+                                        <span class="tc-badge {{ $isFull ? 'tc-badge-danger' : 'tc-badge-info' }}">
+                                            {{ $sec->enrolled_count }}/{{ $sec->capacity }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @if($sec->course?->prerequisites->isNotEmpty())
+                                            {{ $sec->course->prerequisites->pluck('code')->implode(', ') }}
+                                        @else
+                                            <span style="color: var(--text-muted);">None</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="{{ $canStudentRegister ? 8 : 7 }}" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                                        No matching offered course sections are available.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
 
-                <div>
-                    <div style="background: #f1f5f9; padding: 0.85rem 1.25rem; border-radius: 6px; font-weight: 700; color: var(--text-main); margin-bottom: 0.85rem;">
-                        Available Offered Course Sections ({{ $semester?->name ?? 'Active Term' }})
+                @if($canStudentRegister && $availableSections->isNotEmpty())
+                    <div style="margin-top: 1.15rem; padding: 1rem 1.25rem; background: #e1f3f8; border: 1px solid #9bd7e7; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <div style="color: #166579; font-size: 0.92rem;">
+                            Selected Courses: <strong id="selectedCoursesCount">0</strong> &bull;
+                            Selected Credits: <strong id="selectedCreditsTotal">0.0</strong>
+                            @if(!$isAdminPreview)
+                                <div style="font-size: 0.78rem; margin-top: 0.15rem;">
+                                    Note: Submitting completes your <strong>one-time</strong> registration for {{ $semester?->name }} and locks changes afterward.
+                                </div>
+                            @endif
+                        </div>
+                        <button type="submit" id="btnSubmitRegistration" class="tc-btn tc-btn-primary" onclick="if(document.querySelectorAll('.reg-course-check:checked').length === 0){ alert('Please select at least one course to register.'); return false; } return confirm('Submit and lock your semester registration for {{ $semester?->name }}? You will only be able to view courses afterward.');">
+                            <i data-lucide="check-circle" style="width: 16px; height: 16px;"></i>
+                            <span>Submit &amp; Complete Semester Registration</span>
+                        </button>
                     </div>
-                    <div class="tc-table-container">
-                        <table class="tc-table" style="width: 100%;">
-                            <thead>
-                                <tr>
-                                    <th>Course Code</th>
-                                    <th>Course Title</th>
-                                    <th>Credits</th>
-                                    <th>Section</th>
-                                    <th>Instructor</th>
-                                    <th>Seats</th>
-                                    <th>Prerequisites</th>
-                                    <th style="text-align: right;">Enroll</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($availableSections as $sec)
-                                    @php
-                                        $isFull = $sec->enrolled_count >= $sec->capacity;
-                                        $lvl = $curriculumLevelMap[$sec->course_id] ?? null;
-                                        $yrLabel = $lvl ? ('Yr ' . (intdiv($lvl - 1, 3) + 1) . ' • Sem ' . ((($lvl - 1) % 3) + 1)) : null;
-                                    @endphp
-                                    <tr>
-                                        <td style="font-weight: 700;">
-                                            {{ $sec->course?->code }}
-                                            @if($yrLabel)
-                                                <div style="font-size: 0.7rem; color: var(--primary); font-weight: 600;">{{ $yrLabel }}</div>
-                                            @endif
-                                        </td>
-                                        <td>{{ $sec->course?->title }}</td>
-                                        <td>{{ number_format((float) ($sec->course?->credit_hours ?? 0), 1) }}</td>
-                                        <td>Sec {{ $sec->name }}</td>
-                                        <td>{{ $sec->faculty?->name ?? 'TBA' }}</td>
-                                        <td>
-                                            <span class="tc-badge {{ $isFull ? 'tc-badge-danger' : 'tc-badge-info' }}">
-                                                {{ $sec->enrolled_count }}/{{ $sec->capacity }}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            @if($sec->course?->prerequisites->isNotEmpty())
-                                                {{ $sec->course->prerequisites->pluck('code')->implode(', ') }}
-                                            @else
-                                                <span style="color: var(--text-muted);">None</span>
-                                            @endif
-                                        </td>
-                                        <td style="text-align: right;">
-                                            <form method="POST" action="{{ route('student.semester-registration.register') }}">
-                                                @csrf
-                                                <input type="hidden" name="course_id" value="{{ $sec->course_id }}">
-                                                <input type="hidden" name="section_id" value="{{ $sec->id }}">
-                                                @if($isAdminPreview && $student)
-                                                    <input type="hidden" name="student_user_id" value="{{ $student->id }}">
-                                                @endif
-                                                <button type="submit" class="tc-btn tc-btn-primary" style="padding: 0.38rem 0.85rem; font-size: 0.8rem;" {{ $isFull ? 'disabled' : '' }}>
-                                                    {{ $isFull ? 'Section Full' : '+ Add Course' }}
-                                                </button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="8" style="text-align: center; padding: 2rem; color: var(--text-muted);">
-                                            No additional open course sections are available right now.
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                @endif
+            </form>
+
+            <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const checks = document.querySelectorAll('.reg-course-check');
+                const countEl = document.getElementById('selectedCoursesCount');
+                const crEl = document.getElementById('selectedCreditsTotal');
+                function updateSummary() {
+                    let count = 0;
+                    let cr = 0;
+                    checks.forEach(cb => {
+                        if (cb.checked) {
+                            count++;
+                            cr += parseFloat(cb.getAttribute('data-credits') || '0');
+                        }
+                    });
+                    if (countEl) countEl.textContent = String(count);
+                    if (crEl) crEl.textContent = cr.toFixed(1);
+                }
+                checks.forEach(cb => cb.addEventListener('change', updateSummary));
+                updateSummary();
+            });
+            </script>
             @endif
 
         <!-- TAB 3: ALL REGISTRATION (Matching Image 3 with Accounts Clearance, TER Fill Up, TER Fill At & Result Status) -->

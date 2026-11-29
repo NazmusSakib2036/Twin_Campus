@@ -13,12 +13,14 @@ use App\Models\Result;
 use App\Models\Section;
 use App\Models\Semester;
 use App\Models\StudentInvoice;
+use App\Models\StudentSemesterRegistration;
 use App\Models\StudentWaiver;
 use App\Models\User;
 use App\Services\AcademicIntelligenceService;
 use App\Services\FinanceService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class StudentPortalController extends Controller
 {
@@ -154,14 +156,21 @@ class StudentPortalController extends Controller
             : 'last';
 
         $semester = Semester::where('is_current', true)->first() ?? Semester::orderByDesc('id')->first();
-        $registrationOpen = (bool) ($semester?->registration_open ?? false);
+        $registrationOpen = $semester ? $semester->isRegistrationActiveToday() : false;
+        $dropAllowed = $semester ? $semester->isDropAllowedToday() : false;
+
+        $filterLevel = $request->integer('semester_level') ?: null;
+        $searchQuery = trim((string) $request->query('search', ''));
 
         $registeredCourses = collect();
         $availableSections = collect();
         $curriculumLevelMap = [];
+        $availableLevelOptions = [];
         $totalRegisteredCredits = 0.0;
         $lastRegistrationData = null;
         $allRegistrationsBySemester = collect();
+        $studentRegLock = null;
+        $isLockedForStudent = false;
 
         if ($student) {
             $allActiveRegs = CourseRegistration::where('student_user_id', $student->id)
@@ -206,6 +215,11 @@ class StudentPortalController extends Controller
             });
 
             if ($semester) {
+                $studentRegLock = StudentSemesterRegistration::where('student_user_id', $student->id)
+                    ->where('semester_id', $semester->id)
+                    ->first();
+                $isLockedForStudent = (bool) ($studentRegLock?->is_locked ?? false);
+
                 $registeredCourses = $allActiveRegs->where('semester_id', $semester->id)->values();
                 $totalRegisteredCredits = (float) $registeredCourses->sum(fn ($cr) => (float) ($cr->course?->credit_hours ?? 0));
                 $alreadyEnrolledCourseIds = $registeredCourses->pluck('course_id')->toArray();
@@ -220,7 +234,7 @@ class StudentPortalController extends Controller
                 }
                 $programCourseIds = array_keys($curriculumLevelMap);
 
-                $availableSections = Section::where('semester_id', $semester->id)
+                $baseSections = Section::where('semester_id', $semester->id)
                     ->where(function ($q) use ($programCourseIds, $deptId) {
                         if (!empty($programCourseIds)) {
                             $q->whereIn('course_id', $programCourseIds);
@@ -232,22 +246,50 @@ class StudentPortalController extends Controller
                     })
                     ->with(['course.prerequisites', 'faculty', 'room'])
                     ->get()
-                    ->reject(fn ($sec) => in_array($sec->course_id, $alreadyEnrolledCourseIds))
+                    ->reject(fn ($sec) => in_array($sec->course_id, $alreadyEnrolledCourseIds));
+
+                if ($baseSections->isEmpty() && ($deptId || $programId)) {
+                    $baseSections = Section::where('semester_id', $semester->id)
+                        ->with(['course.prerequisites', 'faculty', 'room'])
+                        ->orderBy('course_id')
+                        ->get()
+                        ->reject(fn ($sec) => in_array($sec->course_id, $alreadyEnrolledCourseIds));
+                }
+
+                // Collect unique curriculum semester level filter options
+                $levelsPresent = $baseSections
+                    ->map(fn ($sec) => $curriculumLevelMap[$sec->course_id] ?? null)
+                    ->filter()
+                    ->unique()
+                    ->sort()
+                    ->values();
+
+                foreach ($levelsPresent as $lvl) {
+                    $yr = intdiv((int) $lvl - 1, 3) + 1;
+                    $sm = (((int) $lvl - 1) % 3) + 1;
+                    $availableLevelOptions[(int) $lvl] = "Year {$yr} • Semester {$sm}";
+                }
+
+                // Apply Year/Semester Level Filter + Search Query
+                $availableSections = $baseSections
+                    ->filter(function ($sec) use ($filterLevel, $searchQuery, $curriculumLevelMap) {
+                        if ($filterLevel && ($curriculumLevelMap[$sec->course_id] ?? null) !== $filterLevel) {
+                            return false;
+                        }
+                        if ($searchQuery !== '') {
+                            $haystack = strtolower(($sec->course?->code ?? '') . ' ' . ($sec->course?->title ?? ''));
+                            if (!str_contains($haystack, strtolower($searchQuery))) {
+                                return false;
+                            }
+                        }
+                        return true;
+                    })
                     ->sortBy(fn ($sec) => [
                         $curriculumLevelMap[$sec->course_id] ?? 99,
                         $sec->course?->code ?? '',
                         $sec->name,
                     ])
                     ->values();
-
-                if ($availableSections->isEmpty() && ($deptId || $programId)) {
-                    $availableSections = Section::where('semester_id', $semester->id)
-                        ->with(['course.prerequisites', 'faculty', 'room'])
-                        ->orderBy('course_id')
-                        ->get()
-                        ->reject(fn ($sec) => in_array($sec->course_id, $alreadyEnrolledCourseIds))
-                        ->values();
-                }
             }
 
             // Last Registration = active semester entry if registered, otherwise most recent semester registered
@@ -255,11 +297,15 @@ class StudentPortalController extends Controller
                 ?? $allRegistrationsBySemester->last();
         }
 
+        $canStudentRegister = ($registrationOpen && !$isLockedForStudent) || $isAdminPreview;
+
         return view('student.semester-registration', compact(
             'actor', 'student', 'isAdminPreview', 'studentsList',
-            'activeTab', 'semester', 'registrationOpen', 'registeredCourses',
-            'availableSections', 'curriculumLevelMap', 'totalRegisteredCredits',
-            'lastRegistrationData', 'allRegistrationsBySemester'
+            'activeTab', 'semester', 'registrationOpen', 'dropAllowed',
+            'studentRegLock', 'isLockedForStudent', 'canStudentRegister',
+            'filterLevel', 'searchQuery', 'availableLevelOptions',
+            'registeredCourses', 'availableSections', 'curriculumLevelMap',
+            'totalRegisteredCredits', 'lastRegistrationData', 'allRegistrationsBySemester'
         ));
     }
 
@@ -290,7 +336,7 @@ class StudentPortalController extends Controller
     }
 
     /**
-     * Register a course section from Student Semester Registration page (respecting Super Admin lock).
+     * Register one or multiple course sections (respecting Super Admin toggle, date window, and one-time per-student lock).
      */
     public function registerCourse(Request $request)
     {
@@ -303,17 +349,19 @@ class StudentPortalController extends Controller
 
         $semester = Semester::where('is_current', true)->first();
 
-        if (!$isAdmin && (!$semester || !$semester->registration_open)) {
-            return back()->with('error', 'Semester Registration is currently CLOSED by Super Admin. No new registrations are permitted.');
-        }
-
         if (!$semester) {
             return back()->with('error', 'No active semester is currently configured.');
         }
 
+        if (!$isAdmin && !$semester->isRegistrationActiveToday()) {
+            return back()->with('error', $semester->getRegistrationClosedReason());
+        }
+
         $validated = $request->validate([
-            'course_id' => ['required', 'exists:courses,id'],
-            'section_id' => ['required', 'exists:sections,id'],
+            'section_ids' => ['nullable', 'array', 'min:1'],
+            'section_ids.*' => ['integer', 'exists:sections,id'],
+            'course_id' => ['required_without:section_ids', 'nullable', 'exists:courses,id'],
+            'section_id' => ['required_without:section_ids', 'nullable', 'exists:sections,id'],
             'student_user_id' => [$isAdmin ? 'required' : 'nullable', 'exists:users,id'],
         ]);
 
@@ -321,58 +369,112 @@ class StudentPortalController extends Controller
             ? User::where('account_type', 'student')->findOrFail($validated['student_user_id'])
             : $actor;
 
-        $course = Course::with('prerequisites')->findOrFail($validated['course_id']);
-        $section = Section::where('semester_id', $semester->id)->findOrFail($validated['section_id']);
-
-        if ((int) $section->course_id !== (int) $course->id) {
-            return back()->with('error', 'Selected section does not match the chosen course.');
-        }
-
-        $alreadyRegistered = CourseRegistration::where('student_user_id', $student->id)
-            ->where('course_id', $course->id)
-            ->where('semester_id', $semester->id)
-            ->whereIn('status', ['registered', 'approved'])
-            ->exists();
-
-        if ($alreadyRegistered) {
-            return back()->with('error', "{$course->code} is already registered for {$semester->name}.");
-        }
-
-        if ($section->enrolled_count >= $section->capacity) {
-            return back()->with('error', "Section {$section->name} for {$course->code} is full.");
-        }
-
-        foreach ($course->prerequisites as $prereq) {
-            $passed = Result::where('student_user_id', $student->id)
-                ->where('course_id', $prereq->id)
-                ->where('status', 'published')
-                ->where('letter_grade', '!=', 'F')
+        if (!$isAdmin) {
+            $alreadyLocked = StudentSemesterRegistration::where('student_user_id', $student->id)
+                ->where('semester_id', $semester->id)
+                ->where('is_locked', true)
                 ->exists();
 
-            if (!$passed) {
-                return back()->with('error', "Prerequisite {$prereq->code} ({$prereq->title}) must be completed before registering for {$course->code}.");
+            if ($alreadyLocked) {
+                return back()->with('error', "Your semester registration for {$semester->name} is already completed and locked (one-time per semester).");
             }
         }
 
-        CourseRegistration::updateOrCreate(
-            ['student_user_id' => $student->id, 'course_id' => $course->id, 'semester_id' => $semester->id],
-            [
-                'section_id' => $section->id,
-                'status' => 'registered',
-                'advisor_approved' => true,
-                'advisor_approved_at' => now(),
-                'advisor_user_id' => $isAdmin ? $actor->id : null,
-            ]
-        );
+        // Normalize target section IDs (supports both batch checklist and legacy single-course submit)
+        $targetSectionIds = !empty($validated['section_ids'])
+            ? array_values(array_unique(array_map('intval', $validated['section_ids'])))
+            : [(int) $validated['section_id']];
 
-        $section->increment('enrolled_count');
-        $this->financeService->syncSemesterInvoiceFromRegistrations($student, $semester);
+        $sections = Section::where('semester_id', $semester->id)
+            ->whereIn('id', $targetSectionIds)
+            ->with('course.prerequisites')
+            ->get();
 
-        return back()->with('success', "Successfully registered {$course->code} ({$course->title}) - Section {$section->name}. Payable list updated automatically.");
+        if ($sections->count() !== count($targetSectionIds)) {
+            return back()->with('error', 'One or more selected course sections do not belong to the active semester.');
+        }
+
+        if (empty($validated['section_ids']) && !empty($validated['course_id'])) {
+            $singleSec = $sections->first();
+            if (!$singleSec || (int) $singleSec->course_id !== (int) $validated['course_id']) {
+                return back()->with('error', 'Selected section does not match the chosen course.');
+            }
+        }
+
+        // Pre-validate all selections before committing anything
+        foreach ($sections as $section) {
+            $course = $section->course;
+            if (!$course) {
+                continue;
+            }
+
+            $alreadyRegistered = CourseRegistration::where('student_user_id', $student->id)
+                ->where('course_id', $course->id)
+                ->where('semester_id', $semester->id)
+                ->whereIn('status', ['registered', 'approved'])
+                ->exists();
+
+            if ($alreadyRegistered) {
+                return back()->with('error', "{$course->code} is already registered for {$semester->name}.");
+            }
+
+            if ($section->enrolled_count >= $section->capacity) {
+                return back()->with('error', "Section {$section->name} for {$course->code} is full.");
+            }
+
+            foreach ($course->prerequisites as $prereq) {
+                $passed = Result::where('student_user_id', $student->id)
+                    ->where('course_id', $prereq->id)
+                    ->where('status', 'published')
+                    ->where('letter_grade', '!=', 'F')
+                    ->exists();
+
+                if (!$passed) {
+                    return back()->with('error', "Prerequisite {$prereq->code} ({$prereq->title}) must be completed before registering for {$course->code}.");
+                }
+            }
+        }
+
+        DB::transaction(function () use ($sections, $student, $semester, $isAdmin, $actor, $request) {
+            foreach ($sections as $section) {
+                CourseRegistration::updateOrCreate(
+                    ['student_user_id' => $student->id, 'course_id' => $section->course_id, 'semester_id' => $semester->id],
+                    [
+                        'section_id' => $section->id,
+                        'status' => 'registered',
+                        'advisor_approved' => true,
+                        'advisor_approved_at' => now(),
+                        'advisor_user_id' => $isAdmin ? $actor->id : null,
+                    ]
+                );
+
+                $section->increment('enrolled_count');
+            }
+
+            $this->financeService->syncSemesterInvoiceFromRegistrations($student, $semester);
+
+            // Lock student's one-time registration for this semester immediately on student submission
+            if (!$isAdmin && $request->boolean('finalize', true)) {
+                StudentSemesterRegistration::updateOrCreate(
+                    ['student_user_id' => $student->id, 'semester_id' => $semester->id],
+                    [
+                        'is_locked' => true,
+                        'submitted_at' => now(),
+                    ]
+                );
+            }
+        });
+
+        $codes = $sections->pluck('course.code')->implode(', ');
+        $lockNotice = !$isAdmin && $request->boolean('finalize', true)
+            ? ' Semester registration is now finalized and locked for this semester.'
+            : '';
+
+        return back()->with('success', "Successfully registered: {$codes}. Payable list updated automatically.{$lockNotice}");
     }
 
     /**
-     * Drop a registered course (only allowed while Super Admin keeps Registration OPEN).
+     * Drop a registered course (strictly enforces Drop dates AND one-time lock).
      */
     public function dropCourse(Request $request, CourseRegistration $registration)
     {
@@ -384,8 +486,19 @@ class StudentPortalController extends Controller
         }
 
         $semester = Semester::find($registration->semester_id);
-        if (!$isAdmin && (!$semester || !$semester->registration_open || !$semester->is_current)) {
-            return back()->with('error', 'Semester Registration is CLOSED by Super Admin. Course drop is locked.');
+        if (!$isAdmin) {
+            $isStudentLocked = StudentSemesterRegistration::where('student_user_id', $registration->student_user_id)
+                ->where('semester_id', $registration->semester_id)
+                ->where('is_locked', true)
+                ->exists();
+
+            if ($isStudentLocked) {
+                return back()->with('error', 'Your semester registration is already completed & locked. Changes or drops are disabled for this semester.');
+            }
+
+            if (!$semester || !$semester->is_current || !$semester->isDropAllowedToday()) {
+                return back()->with('error', 'Course drop deadline has passed or the registration/add-drop window is closed.');
+            }
         }
 
         $section = $registration->section;

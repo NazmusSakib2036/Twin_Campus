@@ -100,51 +100,6 @@
                 </div>
             </div>
 
-            <!-- Detailed 100-Mark Assessment Breakdown Ledger -->
-            @if($allResults->isNotEmpty())
-                <div style="margin-top: 0.75rem;">
-                    <div style="background: #f1f5f9; padding: 0.75rem 1rem; border-radius: 6px; font-weight: 700; font-size: 0.92rem; color: var(--text-main); margin-bottom: 0.75rem;">
-                        Complete 100-Mark Assessment Breakdown (Midterm 30 + Final 40 + Att 10 + CT 5 + Assign 5 + Pres 10)
-                    </div>
-                    <div class="tc-table-container">
-                        <table class="tc-table" style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>Semester</th>
-                                    <th>Course</th>
-                                    <th>Mid (30)</th>
-                                    <th>Final (40)</th>
-                                    <th>Att. (10)</th>
-                                    <th>CT (5)</th>
-                                    <th>Assign (5)</th>
-                                    <th>Pres (10)</th>
-                                    <th>Total (100)</th>
-                                    <th>Grade</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($allResults as $idx => $res)
-                                    <tr>
-                                        <td>{{ $idx + 1 }}</td>
-                                        <td>{{ $res->semester?->name }}</td>
-                                        <td><strong>{{ $res->course?->code }}</strong> &mdash; {{ $res->course?->title }}</td>
-                                        <td>{{ number_format((float) $res->midterm_marks, 1) }}</td>
-                                        <td>{{ number_format((float) $res->final_marks, 1) }}</td>
-                                        <td>{{ number_format((float) $res->attendance_marks, 1) }}</td>
-                                        <td>{{ number_format((float) $res->class_test_marks, 1) }}</td>
-                                        <td>{{ number_format((float) $res->assignment_marks, 1) }}</td>
-                                        <td>{{ number_format((float) $res->presentation_marks, 1) }}</td>
-                                        <td style="font-weight: 700; color: var(--primary);">{{ number_format((float) $res->total_marks, 1) }}</td>
-                                        <td><span class="tc-badge {{ $res->letter_grade === 'F' ? 'tc-badge-danger' : 'tc-badge-success' }}">{{ $res->letter_grade }}</span></td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            @endif
-
         <!-- TAB 2: SEMESTER-WISE TRANSCRIPT -->
         @elseif($activeTab === 'sem_transcript')
             @forelse($semesterTranscripts as $semT)

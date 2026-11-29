@@ -507,8 +507,18 @@ class AcademicOperationsController extends Controller
         $section = Section::findOrFail($request->input('section_id'));
         $semester = Semester::where('is_current', true)->first();
 
-        if (!$isAdmin && (!$semester || !$semester->registration_open)) {
-            return back()->with('error', 'Semester & Course Registration is currently CLOSED by Super Admin.');
+        if (!$isAdmin && (!$semester || !$semester->isRegistrationActiveToday())) {
+            return back()->with('error', $semester?->getRegistrationClosedReason() ?? 'Semester & Course Registration is currently CLOSED.');
+        }
+
+        if (!$isAdmin && $semester) {
+            $isStudentLocked = \App\Models\StudentSemesterRegistration::where('student_user_id', $targetStudent->id)
+                ->where('semester_id', $semester->id)
+                ->where('is_locked', true)
+                ->exists();
+            if ($isStudentLocked) {
+                return back()->with('error', "Your semester registration for {$semester->name} is already completed & locked.");
+            }
         }
 
         // Capacity check
@@ -541,6 +551,13 @@ class AcademicOperationsController extends Controller
 
         $section->increment('enrolled_count');
         app(\App\Services\FinanceService::class)->syncSemesterInvoiceFromRegistrations($targetStudent, $semester);
+
+        if (!$isAdmin && $request->boolean('finalize', true)) {
+            \App\Models\StudentSemesterRegistration::updateOrCreate(
+                ['student_user_id' => $targetStudent->id, 'semester_id' => $semester->id],
+                ['is_locked' => true, 'submitted_at' => now()]
+            );
+        }
 
         return back()->with('success', "Successfully registered {$targetStudent->name} in {$course->code} (Section {$section->name}).");
     }

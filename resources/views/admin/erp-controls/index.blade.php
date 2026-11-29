@@ -474,6 +474,64 @@
             </table>
         </div>
     </div>
+
+    {{-- Section 7: Completed Student Semester Registrations (One-Time Lock Overrides) --}}
+    <div class="card" style="padding: 1.5rem; margin-top: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 1rem; flex-wrap: wrap;">
+            <div>
+                <h2 style="font-size: 1rem; font-weight: 700; margin: 0; color: var(--text-main);">
+                    7. Completed Student Semester Registrations (One-Time Lock)
+                </h2>
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;">
+                    Once a student submits semester registration, it automatically locks for the semester. Unlock here to allow one-time changes.
+                </div>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Semester</th>
+                        <th>Submitted At</th>
+                        <th>Status</th>
+                        <th>Admin Override</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($lockedStudentRegs as $regLock)
+                        <tr>
+                            <td>
+                                <strong>{{ $regLock->student?->name ?? 'Unknown' }}</strong>
+                                <div class="text-xs text-muted">{{ $regLock->student?->official_id ?? $regLock->student_user_id }}</div>
+                            </td>
+                            <td>{{ $regLock->semester?->name ?? $selectedSemester->name }}</td>
+                            <td class="text-sm">{{ $regLock->submitted_at ? $regLock->submitted_at->format('d M Y, h:i A') : '—' }}</td>
+                            <td>
+                                <span style="padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: #fee2e2; color: #991b1b;">
+                                    LOCKED (Submitted)
+                                </span>
+                            </td>
+                            <td>
+                                <form method="POST" action="{{ route('admin.erp-controls.unlock-student-reg', $regLock) }}">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm" style="background: #fffbeb; color: #b45309; border: 1px solid #fde68a; font-weight: 700;">
+                                        Unlock for Re-Registration
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">
+                                No locked student semester registrations in {{ $selectedSemester->name }}.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
     @endif
 </div>
 @endsection

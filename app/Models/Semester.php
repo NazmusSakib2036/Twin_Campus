@@ -82,6 +82,73 @@ class Semester extends Model
         return true;
     }
 
+    /**
+     * Check whether registration (or Add/Drop) is open today based on admin toggle + schedule dates.
+     */
+    public function isRegistrationActiveToday(): bool
+    {
+        if (!$this->registration_open) {
+            return false;
+        }
+
+        $today = now()->toDateString();
+
+        $inNormalWindow = (!$this->registration_start_date || $today >= $this->registration_start_date->toDateString())
+            && (!$this->registration_end_date || $today <= $this->registration_end_date->toDateString());
+
+        $inAddDropWindow = $this->add_drop_start_date && $this->add_drop_end_date
+            && $today >= $this->add_drop_start_date->toDateString()
+            && $today <= $this->add_drop_end_date->toDateString();
+
+        return $inNormalWindow || $inAddDropWindow;
+    }
+
+    /**
+     * Check whether dropping courses is permitted today (within Registration / Add-Drop / Semester Drop Last Date).
+     */
+    public function isDropAllowedToday(): bool
+    {
+        if (!$this->registration_open) {
+            return false;
+        }
+
+        $today = now()->toDateString();
+
+        if ($this->semester_drop_last_date && $today > $this->semester_drop_last_date->toDateString()) {
+            return false;
+        }
+
+        if ($this->isRegistrationActiveToday()) {
+            return true;
+        }
+
+        if ($this->semester_drop_last_date && $today <= $this->semester_drop_last_date->toDateString()) {
+            return !$this->registration_start_date || $today >= $this->registration_start_date->toDateString();
+        }
+
+        return false;
+    }
+
+    /**
+     * Human-readable reason why registration/drop is closed today.
+     */
+    public function getRegistrationClosedReason(): string
+    {
+        if (!$this->registration_open) {
+            return 'Semester registration is closed.';
+        }
+
+        $today = now()->toDateString();
+        if ($this->registration_start_date && $today < $this->registration_start_date->toDateString()) {
+            return 'Semester registration is closed (opens ' . $this->registration_start_date->format('d/m/Y') . ').';
+        }
+        if ($this->registration_end_date && $today > $this->registration_end_date->toDateString()) {
+            return 'Semester registration is closed (deadline ' . $this->registration_end_date->format('d/m/Y') . ' ended).';
+        }
+
+        return 'Semester registration is closed.';
+    }
+
     public function academicSession(): BelongsTo
     {
         return $this->belongsTo(AcademicSession::class);

@@ -11,6 +11,7 @@ use App\Models\Scholarship;
 use App\Models\Section;
 use App\Models\Semester;
 use App\Models\StudentProfile;
+use App\Models\StudentSemesterRegistration;
 use App\Models\StudentWaiver;
 use App\Models\User;
 use App\Services\FinanceService;
@@ -67,11 +68,18 @@ class AdminErpControlController extends Controller
             ->orderByDesc('result_submitted_at')
             ->get();
 
+        $lockedStudentRegs = StudentSemesterRegistration::with(['student', 'semester', 'unlocker'])
+            ->when($selectedSemester, fn ($q) => $q->where('semester_id', $selectedSemester->id))
+            ->where('is_locked', true)
+            ->orderByDesc('submitted_at')
+            ->limit(50)
+            ->get();
+
         return view('admin.erp-controls.index', compact(
             'semesters', 'selectedSemester', 'costPackages',
             'programs', 'scholarships', 'students', 'waivers',
             'courses', 'facultyMembers', 'rooms', 'offeredSectionsCount',
-            'resultLockSections'
+            'resultLockSections', 'lockedStudentRegs'
         ));
     }
 
@@ -364,5 +372,22 @@ class AdminErpControlController extends Controller
         ]);
 
         return back()->with('success', "Section {$section->course?->code} (Sec {$section->name}) results have been LOCKED.");
+    }
+
+    /**
+     * Unlock a student's completed semester registration so they can adjust courses once again.
+     */
+    public function unlockStudentRegistration(StudentSemesterRegistration $lock)
+    {
+        $lock->update([
+            'is_locked' => false,
+            'unlocked_by' => Auth::id(),
+            'unlocked_at' => now(),
+        ]);
+
+        $studentName = $lock->student?->name ?? "Student #{$lock->student_user_id}";
+        $semesterName = $lock->semester?->name ?? "Semester #{$lock->semester_id}";
+
+        return back()->with('success', "Unlocked semester registration for {$studentName} ({$semesterName}).");
     }
 }

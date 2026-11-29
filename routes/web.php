@@ -172,6 +172,7 @@ Route::middleware(['auth', 'active.account'])->group(function () {
         Route::post('/erp-controls/semester/{semester}/result-window', [AdminErpControlController::class, 'saveResultWindow'])->name('erp-controls.result-window');
         Route::post('/erp-controls/section/{section}/grant-reopen', [AdminErpControlController::class, 'grantSectionReopen'])->name('erp-controls.grant-reopen');
         Route::post('/erp-controls/section/{section}/lock', [AdminErpControlController::class, 'lockSectionResults'])->name('erp-controls.lock-section');
+        Route::post('/erp-controls/student-registration/{lock}/unlock', [AdminErpControlController::class, 'unlockStudentRegistration'])->name('erp-controls.unlock-student-reg');
         Route::post('/erp-controls/offer-section', [AdminErpControlController::class, 'offerSection'])->name('erp-controls.offer-section');
 
         // Facilities & Campus Management
