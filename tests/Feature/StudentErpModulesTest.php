@@ -800,11 +800,12 @@ class StudentErpModulesTest extends TestCase
         $this->assertTrue((bool) $lock->is_locked);
 
         // 3. New Registration stays viewable (view-only) with filter, while duplicate register & drop are blocked
+        $this->assertSame('Asia/Dhaka', config('app.timezone'));
         $this->actingAs($this->student)
             ->get('/student/semester-registration?tab=new')
             ->assertStatus(200)
             ->assertSee('View Only (Registration Completed)')
-            ->assertSee('view-only mode');
+            ->assertDontSee('Your one-time registration was submitted on');
 
         $course3 = Course::create([
             'department_id' => $this->program->department_id,

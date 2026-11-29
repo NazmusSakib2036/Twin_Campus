@@ -139,10 +139,6 @@
                 <div style="background: #fef3c7; border: 1px solid #fde68a; color: #92400e; padding: 1.15rem 1.35rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 1.05rem; font-weight: 500;">
                     {{ $semester?->getRegistrationClosedReason() ?? 'Semester registration is closed.' }}
                 </div>
-            @elseif($isLockedForStudent && !$isAdminPreview)
-                <div style="background: #fef3c7; border: 1px solid #fde68a; color: #92400e; padding: 1rem 1.25rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 0.96rem; font-weight: 600;">
-                    Semester registration is closed. Your one-time registration was submitted on {{ $studentRegLock?->submitted_at?->format('d/m/Y h:i A') ?? 'record' }}. You can browse offered courses below in view-only mode, but further registration or changes are disabled.
-                </div>
             @elseif(!$registrationOpen && $isAdminPreview)
                 <div style="background: #fef3c7; border: 1px solid #fde68a; color: #92400e; padding: 0.9rem 1.25rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 0.9rem;">
                     <strong>Note:</strong> {{ $semester?->getRegistrationClosedReason() ?? 'Semester registration is closed.' }} (Admin Preview mode active).
