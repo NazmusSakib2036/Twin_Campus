@@ -246,26 +246,40 @@ class StudentAccessAndIdCardTest extends TestCase
         $studentRole = Role::firstOrCreate(['slug' => 'student'], ['name' => 'Student']);
         $student->roles()->attach($studentRole->id);
 
-        $invoice = \App\Models\StudentInvoice::create([
-            'invoice_number' => 'INV-2026-88888',
-            'student_user_id' => $student->id,
+        $course = \App\Models\Course::create([
+            'department_id' => $this->program->department_id,
+            'code' => 'CSE1101',
+            'title' => 'Structured Programming',
+            'credit_hours' => 4.0,
+            'lecture_hours' => 4.0,
+            'lab_hours' => 0.0,
+            'course_type' => 'theory',
+        ]);
+        $section = \App\Models\Section::create([
+            'course_id' => $course->id,
             'semester_id' => $this->semester->id,
-            'total_amount' => 17000.00,
-            'payable_amount' => 17000.00,
-            'paid_amount' => 0.00,
-            'due_amount' => 17000.00,
-            'issue_date' => now(),
-            'due_date' => now()->addDays(20),
-            'status' => 'unpaid',
+            'name' => 'A',
+            'capacity' => 40,
+            'enrolled_count' => 1,
+        ]);
+        \App\Models\CourseRegistration::create([
+            'student_user_id' => $student->id,
+            'course_id' => $course->id,
+            'section_id' => $section->id,
+            'semester_id' => $this->semester->id,
+            'status' => 'registered',
         ]);
 
-        // Payment Information page renders mobile/account number & payer note inputs
+        // Visiting Payment Information auto-syncs the 17,000.00 invoice and renders number & note fields
         $this->actingAs($student)
             ->get('/student/payment-information')
             ->assertOk()
             ->assertSee('name="payer_number"', false)
             ->assertSee('name="payment_note"', false)
             ->assertSee('name="transaction_reference"', false);
+
+        $invoice = \App\Models\StudentInvoice::where('student_user_id', $student->id)->firstOrFail();
+        $this->assertEquals(17000.00, (float) $invoice->due_amount);
 
         // Missing payer_number when submitted from online form is rejected cleanly
         $this->actingAs($student)
