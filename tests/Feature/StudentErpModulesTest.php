@@ -518,7 +518,7 @@ class StudentErpModulesTest extends TestCase
             ->assertSee('CSE 4355');
 
         // Active semester offers cross-department Year 1 Sem 1 & 2 sections for BSCSE student (ENG 1102, CSE 1101, MATH 1101, PHY 1203)
-        $this->actingAs($this->student)->get('/student/semester-registration')
+        $this->actingAs($this->student)->get('/student/semester-registration?tab=new')
             ->assertStatus(200)
             ->assertSee('ENG 1102')
             ->assertSee('CSE 1101')
@@ -672,5 +672,64 @@ class StudentErpModulesTest extends TestCase
             'student_user_id' => $this->student->id,
             'deleted_at' => null,
         ]);
+    }
+
+    public function test_student_three_tab_registration_with_ter_and_three_tab_course_result_views(): void
+    {
+        // Register a course
+        $this->actingAs($this->student)
+            ->post('/student/semester-registration/register', [
+                'course_id' => $this->course->id,
+                'section_id' => $this->section->id,
+            ])
+            ->assertSessionHas('success');
+
+        $reg = CourseRegistration::where('student_user_id', $this->student->id)->firstOrFail();
+
+        // Tab 1: Last Registration
+        $this->actingAs($this->student)->get('/student/semester-registration?tab=last')
+            ->assertStatus(200)
+            ->assertSee('Last Registration')
+            ->assertSee('Total Credit Taken')
+            ->assertSee('CSE2319');
+
+        // Tab 2: New Registration when Closed by Super Admin -> shows "Semester registration is closed."
+        $this->semester->update(['registration_open' => false]);
+        $this->actingAs($this->student)->get('/student/semester-registration?tab=new')
+            ->assertStatus(200)
+            ->assertSee('Semester registration is closed.');
+
+        // Tab 3: All Registration + TER Fill Up submission
+        $this->actingAs($this->student)->get('/student/semester-registration?tab=all')
+            ->assertStatus(200)
+            ->assertSee('Has Accounts Clearance')
+            ->assertSee('TER Fill Up')
+            ->assertSee('Fill TER');
+
+        $this->actingAs($this->student)
+            ->post("/student/semester-registration/{$reg->id}/ter", [
+                'ter_rating' => 5,
+                'ter_comments' => 'Clear lectures and lab demos.',
+            ])
+            ->assertSessionHas('success');
+
+        $this->actingAs($this->student)->get('/student/semester-registration?tab=all')
+            ->assertStatus(200)
+            ->assertSee('Done');
+
+        // Result 3 Tabs: Academic Transcript | Semester-wise Transcript | Semester-wise Result
+        $this->actingAs($this->student)->get('/student/result?tab=transcript')
+            ->assertStatus(200)
+            ->assertSee('Transcript Copy')
+            ->assertSee('Your CGPA:- 0.000');
+
+        $this->actingAs($this->student)->get('/student/result?tab=sem_transcript')
+            ->assertStatus(200)
+            ->assertSee('Semester-wise Transcript');
+
+        $this->actingAs($this->student)->get('/student/result?tab=sem_result')
+            ->assertStatus(200)
+            ->assertSee('Please Select Semester')
+            ->assertSee('Semester GPA:-');
     }
 }

@@ -143,10 +143,15 @@ class StudentPortalController extends Controller
 
     /**
      * 4. Student Semester Registration (/student/semester-registration)
+     * 3-Tab Experience: Last Registration | New Registration | All Registration (with TER & Accounts Clearance)
      */
     public function semesterRegistration(Request $request)
     {
         [$actor, $student, $isAdminPreview, $studentsList] = $this->resolveStudent($request);
+
+        $activeTab = in_array($request->query('tab'), ['last', 'new', 'all'], true)
+            ? $request->query('tab')
+            : 'last';
 
         $semester = Semester::where('is_current', true)->first() ?? Semester::orderByDesc('id')->first();
         $registrationOpen = (bool) ($semester?->registration_open ?? false);
@@ -155,62 +160,133 @@ class StudentPortalController extends Controller
         $availableSections = collect();
         $curriculumLevelMap = [];
         $totalRegisteredCredits = 0.0;
+        $lastRegistrationData = null;
+        $allRegistrationsBySemester = collect();
 
-        if ($student && $semester) {
-            $registeredCourses = CourseRegistration::where('student_user_id', $student->id)
-                ->where('semester_id', $semester->id)
+        if ($student) {
+            $allActiveRegs = CourseRegistration::where('student_user_id', $student->id)
                 ->whereIn('status', ['registered', 'approved'])
-                ->with(['course', 'section.room', 'section.faculty'])
-                ->get();
-
-            $totalRegisteredCredits = (float) $registeredCourses->sum(fn ($cr) => $cr->course?->credit_hours ?? 0);
-            $alreadyEnrolledCourseIds = $registeredCourses->pluck('course_id')->toArray();
-
-            $programId = $student->studentProfile?->program_id;
-            $deptId = $student->studentProfile?->department_id;
-
-            if ($programId) {
-                $curriculumLevelMap = Curriculum::where('program_id', $programId)
-                    ->pluck('semester_level', 'course_id')
-                    ->toArray();
-            }
-            $programCourseIds = array_keys($curriculumLevelMap);
-
-            $availableSections = Section::where('semester_id', $semester->id)
-                ->where(function ($q) use ($programCourseIds, $deptId) {
-                    if (!empty($programCourseIds)) {
-                        $q->whereIn('course_id', $programCourseIds);
-                    }
-                    if ($deptId) {
-                        $method = !empty($programCourseIds) ? 'orWhereHas' : 'whereHas';
-                        $q->{$method}('course', fn ($cq) => $cq->where('department_id', $deptId));
-                    }
-                })
-                ->with(['course.prerequisites', 'faculty', 'room'])
+                ->with(['course', 'section.room', 'section.faculty', 'semester'])
                 ->get()
-                ->reject(fn ($sec) => in_array($sec->course_id, $alreadyEnrolledCourseIds))
-                ->sortBy(fn ($sec) => [
-                    $curriculumLevelMap[$sec->course_id] ?? 99,
-                    $sec->course?->code ?? '',
-                    $sec->name,
-                ])
+                ->sortBy(fn ($cr) => ($cr->semester?->start_date?->timestamp ?? $cr->semester_id) . '-' . ($cr->course?->code ?? ''))
                 ->values();
 
-            if ($availableSections->isEmpty() && ($deptId || $programId)) {
+            $invoicesBySem = StudentInvoice::where('student_user_id', $student->id)
+                ->get()
+                ->keyBy('semester_id');
+
+            $resultsByPair = Result::where('student_user_id', $student->id)
+                ->where('status', 'published')
+                ->get()
+                ->keyBy(fn ($r) => $r->semester_id . ':' . $r->course_id);
+
+            $grouped = $allActiveRegs->groupBy('semester_id')->values();
+            $allRegistrationsBySemester = $grouped->map(function ($regs, $idx) use ($invoicesBySem, $resultsByPair) {
+                $sem = $regs->first()->semester;
+                $inv = $sem ? $invoicesBySem->get($sem->id) : null;
+                $hasClearance = $inv ? ((float) $inv->due_amount <= 0.01) : false;
+                $credits = (float) $regs->sum(fn ($cr) => (float) ($cr->course?->credit_hours ?? 0));
+                $advisorApproved = $regs->every(fn ($cr) => (bool) $cr->advisor_approved);
+
+                $enriched = $regs->map(function ($cr) use ($resultsByPair) {
+                    $res = $resultsByPair->get($cr->semester_id . ':' . $cr->course_id);
+                    $cr->published_result_label = $res ? "{$res->letter_grade} (" . number_format((float) $res->grade_point, 2) . ")" : '';
+                    return $cr;
+                });
+
+                return [
+                    'semester_no' => $idx + 1,
+                    'semester' => $sem,
+                    'registration_type' => 'Regular',
+                    'advisor_approved' => $advisorApproved,
+                    'has_accounts_clearance' => $hasClearance,
+                    'total_credits' => $credits,
+                    'courses' => $enriched,
+                ];
+            });
+
+            if ($semester) {
+                $registeredCourses = $allActiveRegs->where('semester_id', $semester->id)->values();
+                $totalRegisteredCredits = (float) $registeredCourses->sum(fn ($cr) => (float) ($cr->course?->credit_hours ?? 0));
+                $alreadyEnrolledCourseIds = $registeredCourses->pluck('course_id')->toArray();
+
+                $programId = $student->studentProfile?->program_id;
+                $deptId = $student->studentProfile?->department_id;
+
+                if ($programId) {
+                    $curriculumLevelMap = Curriculum::where('program_id', $programId)
+                        ->pluck('semester_level', 'course_id')
+                        ->toArray();
+                }
+                $programCourseIds = array_keys($curriculumLevelMap);
+
                 $availableSections = Section::where('semester_id', $semester->id)
+                    ->where(function ($q) use ($programCourseIds, $deptId) {
+                        if (!empty($programCourseIds)) {
+                            $q->whereIn('course_id', $programCourseIds);
+                        }
+                        if ($deptId) {
+                            $method = !empty($programCourseIds) ? 'orWhereHas' : 'whereHas';
+                            $q->{$method}('course', fn ($cq) => $cq->where('department_id', $deptId));
+                        }
+                    })
                     ->with(['course.prerequisites', 'faculty', 'room'])
-                    ->orderBy('course_id')
                     ->get()
                     ->reject(fn ($sec) => in_array($sec->course_id, $alreadyEnrolledCourseIds))
+                    ->sortBy(fn ($sec) => [
+                        $curriculumLevelMap[$sec->course_id] ?? 99,
+                        $sec->course?->code ?? '',
+                        $sec->name,
+                    ])
                     ->values();
+
+                if ($availableSections->isEmpty() && ($deptId || $programId)) {
+                    $availableSections = Section::where('semester_id', $semester->id)
+                        ->with(['course.prerequisites', 'faculty', 'room'])
+                        ->orderBy('course_id')
+                        ->get()
+                        ->reject(fn ($sec) => in_array($sec->course_id, $alreadyEnrolledCourseIds))
+                        ->values();
+                }
             }
+
+            // Last Registration = active semester entry if registered, otherwise most recent semester registered
+            $lastRegistrationData = $allRegistrationsBySemester->first(fn ($g) => $semester && $g['semester']?->id === $semester->id)
+                ?? $allRegistrationsBySemester->last();
         }
 
         return view('student.semester-registration', compact(
             'actor', 'student', 'isAdminPreview', 'studentsList',
-            'semester', 'registrationOpen', 'registeredCourses',
-            'availableSections', 'curriculumLevelMap', 'totalRegisteredCredits'
+            'activeTab', 'semester', 'registrationOpen', 'registeredCourses',
+            'availableSections', 'curriculumLevelMap', 'totalRegisteredCredits',
+            'lastRegistrationData', 'allRegistrationsBySemester'
         ));
+    }
+
+    /**
+     * Submit Teacher Evaluation & Review (TER Fill Up) for a registered course.
+     */
+    public function submitTer(Request $request, CourseRegistration $registration)
+    {
+        $actor = Auth::user();
+        $isAdmin = $actor->hasAnyRole(['super-admin', 'university-administrator']);
+
+        if (!$isAdmin && (int) $registration->student_user_id !== (int) $actor->id) {
+            abort(403, 'Unauthorized TER submission.');
+        }
+
+        $validated = $request->validate([
+            'ter_rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'ter_comments' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $registration->update([
+            'ter_filled_at' => now(),
+            'ter_rating' => $validated['ter_rating'],
+            'ter_comments' => $validated['ter_comments'] ?? null,
+        ]);
+
+        return back()->with('success', "TER Fill Up completed for {$registration->course?->code}.");
     }
 
     /**
@@ -339,27 +415,34 @@ class StudentPortalController extends Controller
     }
 
     /**
-     * 5. Student Result (/student/result) — Full 100-Mark Cumulative View + Semester-wise View Toggle
+     * 5. Student Result (/student/result)
+     * 3-Tab Experience: Academic Transcript (Transcript Copy) | Semester-wise Transcript | Semester-wise Result
      */
     public function results(Request $request)
     {
         [$actor, $student, $isAdminPreview, $studentsList] = $this->resolveStudent($request);
 
         $viewMode = $request->query('view', 'full') === 'semester' ? 'semester' : 'full';
+        $activeTab = $viewMode === 'semester'
+            ? 'sem_result'
+            : (in_array($request->query('tab'), ['transcript', 'sem_transcript', 'sem_result'], true)
+                ? $request->query('tab')
+                : 'transcript');
+
         $allResults = collect();
         $semesterResults = collect();
+        $semesterTranscripts = collect();
         $semesters = collect();
         $selectedSemester = null;
-        $semesterGpa = 0.00;
+        $semesterGpa = 0.000;
         $semesterCredits = 0.0;
         $semesterTgp = 0.0;
-        $cgpa = 0.00;
+        $cgpa = 0.000;
         $totalCreditsEarned = 0.0;
         $totalFullTgp = 0.0;
         $totalFullCredits = 0.0;
 
         if ($student) {
-            // Only show published results for courses the student actually registered in (never show dropped/orphan placeholders)
             $activePairs = CourseRegistration::where('student_user_id', $student->id)
                 ->whereIn('status', ['registered', 'approved'])
                 ->get(['semester_id', 'course_id'])
@@ -375,33 +458,53 @@ class StudentPortalController extends Controller
                 ->filter(fn ($res) => in_array($res->semester_id . ':' . $res->course_id, $activePairs, true))
                 ->values();
 
-            $cgpa = $this->academicService->calculateCumulativeGpa($student);
+            $this->academicService->calculateCumulativeGpa($student);
 
-            $semesterIds = $allResults->pluck('semester_id')->unique()->values();
-            $semesters = Semester::whereIn('id', $semesterIds)->orderByDesc('start_date')->get();
-            if ($semesters->isEmpty()) {
-                $semesters = Semester::orderByDesc('start_date')->get();
-            }
+            $regSemesterIds = CourseRegistration::where('student_user_id', $student->id)
+                ->whereIn('status', ['registered', 'approved'])
+                ->pluck('semester_id')
+                ->unique();
+            $resSemesterIds = $allResults->pluck('semester_id')->unique();
+            $mergedSemIds = $regSemesterIds->merge($resSemesterIds)->unique()->values();
 
-            $selectedSemId = $request->integer('semester_id') ?: $semesters->first()?->id;
-            $selectedSemester = $semesters->firstWhere('id', $selectedSemId) ?? $semesters->first();
+            $semesters = $mergedSemIds->isNotEmpty()
+                ? Semester::whereIn('id', $mergedSemIds)->orderByDesc('start_date')->get()
+                : Semester::orderByDesc('start_date')->get();
+
+            $selectedSemId = $request->has('semester_id')
+                ? ($request->filled('semester_id') ? $request->integer('semester_id') : null)
+                : $semesters->first()?->id;
+            $selectedSemester = $selectedSemId ? $semesters->firstWhere('id', $selectedSemId) : null;
+
+            $semesterTranscripts = $allResults->groupBy('semester_id')->map(function ($group) {
+                $sem = $group->first()->semester;
+                $cr = (float) $group->sum(fn ($r) => (float) ($r->course?->credit_hours ?? $r->credits_earned ?? 0));
+                $tgp = (float) $group->sum(fn ($r) => $r->tgp);
+                return [
+                    'semester' => $sem,
+                    'results' => $group->values(),
+                    'credits' => $cr,
+                    'tgp' => $tgp,
+                    'gpa' => $cr > 0 ? round($tgp / $cr, 3) : 0.000,
+                ];
+            })->values();
 
             if ($selectedSemester) {
                 $semesterResults = $allResults->where('semester_id', $selectedSemester->id)->values();
-                $semStats = $this->academicService->calculateSemesterGpa($student, $selectedSemester);
-                $semesterGpa = $semStats['gpa'];
                 $semesterCredits = (float) $semesterResults->sum(fn ($r) => (float) ($r->course?->credit_hours ?? $r->credits_earned ?? 0));
                 $semesterTgp = (float) $semesterResults->sum(fn ($r) => $r->tgp);
+                $semesterGpa = $semesterCredits > 0 ? round($semesterTgp / $semesterCredits, 3) : 0.000;
             }
 
             $totalCreditsEarned = (float) $allResults->where('grade_point', '>', 0)->sum(fn ($r) => (float) ($r->course?->credit_hours ?? $r->credits_earned ?? 0));
             $totalFullCredits = (float) $allResults->sum(fn ($r) => (float) ($r->course?->credit_hours ?? $r->credits_earned ?? 0));
             $totalFullTgp = (float) $allResults->sum(fn ($r) => $r->tgp);
+            $cgpa = $totalFullCredits > 0 ? round($totalFullTgp / $totalFullCredits, 3) : 0.000;
         }
 
         return view('student.result', compact(
             'actor', 'student', 'isAdminPreview', 'studentsList',
-            'viewMode', 'allResults', 'semesterResults', 'semesters',
+            'viewMode', 'activeTab', 'allResults', 'semesterResults', 'semesterTranscripts', 'semesters',
             'selectedSemester', 'semesterGpa', 'semesterCredits', 'semesterTgp',
             'cgpa', 'totalCreditsEarned', 'totalFullCredits', 'totalFullTgp'
         ));

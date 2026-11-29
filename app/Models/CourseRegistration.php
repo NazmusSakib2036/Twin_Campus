@@ -21,12 +21,17 @@ class CourseRegistration extends Model
         'advisor_user_id',
         'grade_point',
         'letter_grade',
+        'ter_filled_at',
+        'ter_rating',
+        'ter_comments',
     ];
 
     protected $casts = [
         'advisor_approved' => 'boolean',
         'advisor_approved_at' => 'datetime',
         'grade_point' => 'decimal:2',
+        'ter_filled_at' => 'datetime',
+        'ter_rating' => 'integer',
     ];
 
     public function student(): BelongsTo

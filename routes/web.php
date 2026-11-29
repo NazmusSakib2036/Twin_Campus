@@ -98,6 +98,7 @@ Route::middleware(['auth', 'active.account'])->group(function () {
         Route::get('/semester-schedule', [StudentPortalController::class, 'semesterSchedule'])->name('semester-schedule');
         Route::get('/semester-registration', [StudentPortalController::class, 'semesterRegistration'])->name('semester-registration');
         Route::post('/semester-registration/register', [StudentPortalController::class, 'registerCourse'])->name('semester-registration.register');
+        Route::post('/semester-registration/{registration}/ter', [StudentPortalController::class, 'submitTer'])->name('semester-registration.ter');
         Route::delete('/semester-registration/{registration}/drop', [StudentPortalController::class, 'dropCourse'])->name('semester-registration.drop');
         Route::get('/result', [StudentPortalController::class, 'results'])->name('result');
         Route::get('/course-plan', [StudentPortalController::class, 'coursePlan'])->name('course-plan');
