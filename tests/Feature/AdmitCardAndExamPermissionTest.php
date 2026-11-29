@@ -313,7 +313,7 @@ class AdmitCardAndExamPermissionTest extends TestCase
             ->assertSee('Md. Shareya Parves')
             ->assertSee('41260303610')
             ->assertSee('Verification')
-            ->assertSee('Accounts Reviewed')
+            ->assertSee('Institutional Payment Verified')
             ->assertDontSee('Section &amp; Room', false)
             ->assertDontSee('Security Audit')
             ->assertDontSee('01799000111')
@@ -436,10 +436,11 @@ class AdmitCardAndExamPermissionTest extends TestCase
         $invoice = StudentInvoice::where('student_user_id', $this->student->id)->firstOrFail();
         $this->assertEquals(4000.00, (float) $invoice->paid_amount);
 
-        // Public scan verifies MATH1101 cleanly and keeps Nagad phone/trx private
+        // Public scan verifies MATH1101 cleanly with Accounts Approved and keeps Nagad phone/trx private
         $this->get('/exam-permission/' . $validPerm->short_code)
             ->assertStatus(200)
             ->assertSee('VALID FOR EXAM TODAY')
+            ->assertSee('Accounts Approved')
             ->assertSee('MATH1101')
             ->assertDontSee('01811223344')
             ->assertDontSee('NGD-VALID-909');

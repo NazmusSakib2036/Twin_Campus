@@ -99,7 +99,7 @@
                 </tr>
                 <tr>
                     <th>Verification</th>
-                    <td>Accounts Reviewed</td>
+                    <td>{{ $permission->verification_label }}</td>
                 </tr>
                 <tr>
                     <th>Printed / Checked</th>

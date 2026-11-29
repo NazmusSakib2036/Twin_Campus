@@ -167,4 +167,14 @@ class ExamPermission extends Model
     {
         return $this->exam_type === 'final' ? 'Final Examination' : 'Mid Term Examination';
     }
+
+    /**
+     * Institutional verification channel label for Exam Hall Gate Pass.
+     */
+    public function getVerificationLabelAttribute(): string
+    {
+        return $this->submission_mode === 'online_demo_partial'
+            ? 'Institutional Payment Verified'
+            : 'Accounts Approved';
+    }
 }
