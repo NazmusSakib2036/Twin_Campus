@@ -195,10 +195,25 @@ class AdmitCardAndExamPermissionTest extends TestCase
 
     public function test_admit_card_enforces_70_percent_for_midterm_and_100_percent_for_final_and_renders_white_pdf(): void
     {
-        // Unpaid -> Midterm Admit Card is LOCKED (requires 16,450.00 = 70%)
+        // Create another inactive semester to prove Admit Card strictly stays locked to Running Active Semester
+        $otherSem = Semester::create([
+            'academic_session_id' => $this->semester->academic_session_id,
+            'name' => 'Fall 2027',
+            'term' => 'fall',
+            'start_date' => now()->addMonths(6)->toDateString(),
+            'end_date' => now()->addMonths(10)->toDateString(),
+            'is_current' => false,
+            'registration_open' => false,
+        ]);
+
+        // Unpaid -> Midterm Admit Card is LOCKED (requires 16,450.00 = 70%), and Semester cannot be switched
         $this->actingAs($this->student)
-            ->get('/student/admit-card?exam_type=midterm')
+            ->get('/student/admit-card?exam_type=midterm&semester_id=' . $otherSem->id)
             ->assertStatus(200)
+            ->assertSee('Running Semester:')
+            ->assertSee('Spring 2027')
+            ->assertDontSee('name="semester_id"')
+            ->assertDontSee('Fall 2027')
             ->assertSee('Mid Term Examination Admit Card Locked')
             ->assertSee('16,450.00')
             ->assertSee('Take an Exam Permission')

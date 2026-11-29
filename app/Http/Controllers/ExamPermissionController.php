@@ -185,16 +185,22 @@ class ExamPermissionController extends Controller
     }
 
     /**
+     * Resolve the strictly active/running semester (students cannot switch to other semesters on Admit Card).
+     */
+    protected function resolveActiveSemester(): ?Semester
+    {
+        return Semester::where('is_current', true)->first()
+            ?? Semester::orderByDesc('start_date')->orderByDesc('id')->first();
+    }
+
+    /**
      * Student Portal: Admit Card & Exam Permission Center (/student/admit-card)
      */
     public function studentIndex(Request $request)
     {
         [$actor, $student, $isAdminPreview, $studentsList] = $this->resolveStudentContext($request);
 
-        $semesters = Semester::orderByDesc('is_current')->orderByDesc('start_date')->get();
-        $selectedSemId = $request->integer('semester_id')
-            ?: ($semesters->firstWhere('is_current', true)?->id ?? $semesters->first()?->id);
-        $selectedSemester = $semesters->firstWhere('id', $selectedSemId) ?? $semesters->first();
+        $selectedSemester = $this->resolveActiveSemester();
 
         $examType = $request->query('exam_type', 'midterm') === 'final' ? 'final' : 'midterm';
         $clearance = null;
@@ -217,7 +223,7 @@ class ExamPermissionController extends Controller
 
         return view('student.admit-card', compact(
             'actor', 'student', 'isAdminPreview', 'studentsList',
-            'semesters', 'selectedSemester', 'examType', 'clearance',
+            'selectedSemester', 'examType', 'clearance',
             'permissions', 'institutionName', 'campusAddress', 'sigDataUri', 'studentPhotoUri'
         ));
     }
@@ -233,8 +239,10 @@ class ExamPermissionController extends Controller
             abort(404, 'Student record not found.');
         }
 
-        $semId = $request->integer('semester_id');
-        $semester = $semId ? Semester::findOrFail($semId) : Semester::where('is_current', true)->firstOrFail();
+        $semester = $this->resolveActiveSemester();
+        if (!$semester) {
+            return back()->with('error', 'No active running semester is currently configured.');
+        }
         $examType = $request->query('exam_type', 'midterm') === 'final' ? 'final' : 'midterm';
 
         $clearance = $this->buildClearanceSummary($student, $semester);
@@ -273,7 +281,6 @@ class ExamPermissionController extends Controller
 
         $todayStr = now()->toDateString();
         $validated = $request->validate([
-            'semester_id' => ['required', 'integer', 'exists:semesters,id'],
             'exam_type' => ['required', 'in:midterm,final'],
             'course_id' => ['required', 'integer', 'exists:courses,id'],
             'exam_date' => ['required', 'date', "after_or_equal:{$todayStr}"],
@@ -287,7 +294,10 @@ class ExamPermissionController extends Controller
             ? $actor
             : User::where('account_type', 'student')->findOrFail($validated['student_id'] ?? 0);
 
-        $semester = Semester::findOrFail($validated['semester_id']);
+        $semester = $this->resolveActiveSemester();
+        if (!$semester) {
+            return back()->with('error', 'No active running semester is currently configured.');
+        }
 
         $courseReg = CourseRegistration::where('student_user_id', $student->id)
             ->where('semester_id', $semester->id)
@@ -372,7 +382,6 @@ class ExamPermissionController extends Controller
 
         $todayStr = now()->toDateString();
         $validated = $request->validate([
-            'semester_id' => ['required', 'integer', 'exists:semesters,id'],
             'exam_type' => ['required', 'in:midterm,final'],
             'course_id' => ['required', 'integer', 'exists:courses,id'],
             'exam_date' => ['required', 'date', "after_or_equal:{$todayStr}"],
@@ -388,7 +397,10 @@ class ExamPermissionController extends Controller
             ? $actor
             : User::where('account_type', 'student')->findOrFail($validated['student_id'] ?? 0);
 
-        $semester = Semester::findOrFail($validated['semester_id']);
+        $semester = $this->resolveActiveSemester();
+        if (!$semester) {
+            return back()->with('error', 'No active running semester is currently configured.');
+        }
 
         $courseReg = CourseRegistration::where('student_user_id', $student->id)
             ->where('semester_id', $semester->id)
