@@ -394,28 +394,6 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- Optional Immediate Course Allocation for Faculty -->
-                @if($courses->isNotEmpty())
-                    <div style="border: 1px solid var(--border-subtle); border-radius: 10px; padding: 1rem;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem;">
-                            <strong style="font-size: 0.9rem; color: var(--text-main);">Initial Course Allocation ({{ $runningSemester?->name ?? 'Running Semester' }}) &mdash; Optional</strong>
-                            <span style="font-size: 0.75rem; color: var(--text-muted);">Can also be managed later in Faculty Course Allocation</span>
-                        </div>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.5rem; max-height: 190px; overflow-y: auto; padding: 0.25rem;">
-                            @foreach($courses as $c)
-                                <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.6rem; border: 1px solid var(--border-subtle); border-radius: 8px; cursor: pointer; font-size: 0.8rem;">
-                                    <input type="checkbox"
-                                           name="initial_course_ids[]"
-                                           value="{{ $c->id }}"
-                                           :disabled="accountType !== 'faculty'"
-                                           {{ in_array($c->id, old('initial_course_ids', [])) ? 'checked' : '' }}>
-                                    <span><strong>{{ $c->code }}</strong> &bull; {{ \Illuminate\Support\Str::limit($c->title, 26) }} ({{ number_format($c->credit_hours, 1) }} CH)</span>
-                                </label>
-                            @endforeach
-                        </div>
-                    </div>
-                @endif
             </div>
         </div>
 

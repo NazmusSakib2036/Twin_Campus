@@ -145,12 +145,18 @@ class FacultyCourseAssignmentController extends Controller
             'sync_section' => ['nullable', 'boolean'],
         ]);
 
-        $faculty = User::where('account_type', 'faculty')->where('status', 'active')->findOrFail($data['faculty_user_id']);
-        $course = Course::findOrFail($data['course_id']);
+        $faculty = User::with('department')->where('account_type', 'faculty')->where('status', 'active')->findOrFail($data['faculty_user_id']);
+        $course = Course::with('department')->findOrFail($data['course_id']);
         $semester = Semester::findOrFail($data['semester_id']);
 
-        if ($scopedDeptId !== null && (int) $course->department_id !== (int) $scopedDeptId && (int) $faculty->department_id !== (int) $scopedDeptId) {
-            return back()->with('error', 'Department Heads can only allocate courses or faculty belonging to their own department.');
+        if (empty($faculty->department_id) || empty($course->department_id) || (int) $faculty->department_id !== (int) $course->department_id) {
+            $facDeptCode = $faculty->department?->code ?? 'Unassigned';
+            $courseDeptCode = $course->department?->code ?? 'Unassigned';
+            return back()->with('error', "Strict Department Policy: {$faculty->name} ({$facDeptCode}) can only be assigned courses belonging to the {$facDeptCode} department ({$course->code} is in {$courseDeptCode}).");
+        }
+
+        if ($scopedDeptId !== null && ((int) $course->department_id !== (int) $scopedDeptId || (int) $faculty->department_id !== (int) $scopedDeptId)) {
+            return back()->with('error', 'Department Heads can only allocate courses and faculty belonging to their own department.');
         }
 
         $sectionLabel = trim((string) ($data['section_label'] ?? ''));
@@ -226,17 +232,24 @@ class FacultyCourseAssignmentController extends Controller
             'sync_section' => ['nullable', 'boolean'],
         ]);
 
-        $faculty = User::where('account_type', 'faculty')->where('status', 'active')->findOrFail($data['faculty_user_id']);
+        $faculty = User::with('department')->where('account_type', 'faculty')->where('status', 'active')->findOrFail($data['faculty_user_id']);
         $semester = Semester::findOrFail($data['semester_id']);
-        $courses = Course::whereIn('id', $data['course_ids'])->get();
+        $courses = Course::with('department')->whereIn('id', $data['course_ids'])->get();
         $sectionLabel = trim((string) ($data['section_label'] ?? ''));
         $sectionLabel = $sectionLabel !== '' ? strtoupper($sectionLabel) : null;
 
-        if ($scopedDeptId !== null) {
-            foreach ($courses as $c) {
-                if ((int) $c->department_id !== (int) $scopedDeptId && (int) $faculty->department_id !== (int) $scopedDeptId) {
-                    return back()->with('error', "Unauthorized department course selection: {$c->code}.");
-                }
+        if (empty($faculty->department_id)) {
+            return back()->with('error', "Faculty {$faculty->name} has no assigned department and cannot receive course allocations.");
+        }
+
+        foreach ($courses as $c) {
+            if ((int) $c->department_id !== (int) $faculty->department_id) {
+                $facDeptCode = $faculty->department?->code ?? 'N/A';
+                $courseDeptCode = $c->department?->code ?? 'N/A';
+                return back()->with('error', "Strict Department Policy: {$faculty->name} ({$facDeptCode}) cannot take {$c->code} ({$courseDeptCode}). Faculty can only take courses of their own department.");
+            }
+            if ($scopedDeptId !== null && ((int) $c->department_id !== (int) $scopedDeptId || (int) $faculty->department_id !== (int) $scopedDeptId)) {
+                return back()->with('error', "Unauthorized department course selection: {$c->code}.");
             }
         }
 

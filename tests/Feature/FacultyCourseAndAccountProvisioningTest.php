@@ -85,6 +85,7 @@ class FacultyCourseAndAccountProvisioningTest extends TestCase
             ->assertDontSee('HR Manager')
             ->assertDontSee('Librarian')
             ->assertDontSee('Auditor')
+            ->assertDontSee('Initial Course Allocation')
             ->assertDontSee('<option value="alumni"', false);
 
         $studentRole = Role::where('slug', 'student')->firstOrFail();
@@ -153,7 +154,6 @@ class FacultyCourseAndAccountProvisioningTest extends TestCase
                 'phd_university' => 'National University of Singapore',
                 'phd_passing_year' => '2022',
                 'phd_status' => 'Awarded',
-                'initial_course_ids' => [$course->id],
             ]);
 
         $res->assertRedirect(route('admin.users.index'));
@@ -170,12 +170,6 @@ class FacultyCourseAndAccountProvisioningTest extends TestCase
         $this->assertEquals('3.91', $created->facultyProfile->bsc_cgpa);
         $this->assertEquals('University of Dhaka', $created->facultyProfile->msc_university);
         $this->assertEquals('National University of Singapore', $created->facultyProfile->phd_university);
-        $this->assertDatabaseHas('faculty_course_assignments', [
-            'faculty_user_id' => $created->id,
-            'course_id' => $course->id,
-            'semester_id' => $this->semester->id,
-            'is_active' => 1,
-        ]);
 
         // Verify structured qualifications render on Inspector show page
         $this->actingAs($this->superAdmin)
@@ -183,8 +177,7 @@ class FacultyCourseAndAccountProvisioningTest extends TestCase
             ->assertOk()
             ->assertSee('BUET')
             ->assertSee('University of Dhaka')
-            ->assertSee('National University of Singapore')
-            ->assertSee($course->code);
+            ->assertSee('National University of Singapore');
     }
 
     public function test_staff_and_admin_provisioning_store_optional_qualifications_and_dob_password(): void
@@ -285,7 +278,26 @@ class FacultyCourseAndAccountProvisioningTest extends TestCase
             ])
             ->assertSessionHas('error');
 
-        // Super Admin CAN assign across any department and bulk allocate
+        // Super Admin CANNOT assign another department's course to CSE faculty (Strict Same-Department Policy)
+        $this->actingAs($this->superAdmin)
+            ->post(route('admin.faculty-courses.store'), [
+                'faculty_user_id' => $this->faculty->id,
+                'course_id' => $otherCourse->id,
+                'semester_id' => $this->semester->id,
+                'role_type' => 'primary',
+            ])
+            ->assertSessionHas('error');
+
+        $this->actingAs($this->superAdmin)
+            ->post(route('admin.faculty-courses.store-bulk'), [
+                'faculty_user_id' => $this->faculty->id,
+                'semester_id' => $this->semester->id,
+                'course_ids' => [$otherCourse->id],
+                'role_type' => 'primary',
+            ])
+            ->assertSessionHas('error');
+
+        // Super Admin CAN assign EEE course to EEE faculty (matching department)
         $this->actingAs($this->superAdmin)
             ->post(route('admin.faculty-courses.store-bulk'), [
                 'faculty_user_id' => $this->otherDeptFaculty->id,
@@ -296,6 +308,14 @@ class FacultyCourseAndAccountProvisioningTest extends TestCase
                 'sync_section' => '1',
             ])
             ->assertSessionHas('success');
+
+        // Verify Faculty Course Allocation page renders Step 1 Dept Filter, Course & Dept Faculty selectors
+        $this->actingAs($this->superAdmin)
+            ->get(route('admin.faculty-courses.index'))
+            ->assertOk()
+            ->assertSee('Step 1: Filter by Department')
+            ->assertSee('Select Course')
+            ->assertSee('Select Department Faculty');
 
         $this->assertDatabaseHas('faculty_course_assignments', [
             'faculty_user_id' => $this->otherDeptFaculty->id,

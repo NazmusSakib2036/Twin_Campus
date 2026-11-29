@@ -3,7 +3,194 @@
 @section('title', 'Faculty Course Allocation - Twin Campus')
 
 @section('content')
-<div style="display: flex; flex-direction: column; gap: 1.5rem;" x-data="{ assignMode: 'single', bulkSearch: '' }">
+@php
+    $totalAllocatedCredits = (float) $assignments->where('is_active', true)->sum(fn ($a) => (float) ($a->course?->credit_hours ?? 0));
+
+    $deptPayload = $departments->map(fn ($d) => [
+        'id' => (int) $d->id,
+        'name' => $d->name,
+        'code' => $d->code,
+        'label' => "{$d->name} ({$d->code})",
+        'search' => strtolower("{$d->name} {$d->code}"),
+    ])->values();
+
+    $coursePayload = $courses->map(fn ($c) => [
+        'id' => (int) $c->id,
+        'department_id' => (int) $c->department_id,
+        'dept_code' => $c->department?->code ?? 'GEN',
+        'code' => $c->code,
+        'title' => $c->title,
+        'credits' => number_format((float) $c->credit_hours, 1),
+        'label' => "{$c->code} — {$c->title} (" . number_format((float) $c->credit_hours, 1) . ' CH)',
+        'search' => strtolower("{$c->code} {$c->title} " . ($c->department?->code ?? '')),
+    ])->values();
+
+    $facultyPayload = $facultyLoads->map(function ($fl) {
+        $f = $fl['faculty'];
+        $desig = $f->facultyProfile?->designation?->title ?? 'Faculty';
+        $ch = number_format((float) $fl['total_credits'], 1);
+        return [
+            'id' => (int) $f->id,
+            'department_id' => (int) ($f->department_id ?? 0),
+            'dept_code' => $f->department?->code ?? 'N/A',
+            'name' => $f->name,
+            'code_id' => $f->official_id ?? $f->system_id,
+            'designation' => $desig,
+            'course_count' => (int) $fl['course_count'],
+            'total_credits' => $ch,
+            'label' => "{$f->name} ({$desig}) • {$fl['course_count']} courses / {$ch} CH",
+            'search' => strtolower("{$f->name} {$desig} " . ($f->official_id ?? '') . " {$f->system_id} " . ($f->department?->code ?? '')),
+        ];
+    })->values();
+
+    $semesterPayload = $semesters->map(fn ($s) => [
+        'id' => (int) $s->id,
+        'name' => $s->name,
+        'is_current' => (bool) $s->is_current,
+        'label' => $s->name . ($s->is_current ? ' (Active)' : ''),
+        'search' => strtolower($s->name),
+    ])->values();
+
+    $defaultDeptId = $scopedDeptId ? (string) $scopedDeptId : ((string) ($departmentId ?? ''));
+    $defaultBulkDeptId = $scopedDeptId ? (string) $scopedDeptId : ((string) ($departmentId ?? ($departments->first()?->id ?? '')));
+    $defaultSemId = (string) ($semester?->id ?? ($semesters->first()?->id ?? ''));
+@endphp
+
+<div style="display: flex; flex-direction: column; gap: 1.5rem;"
+     x-data="{
+        assignMode: 'single',
+        isDeptScoped: @js((bool) $scopedDeptId),
+        depts: @js($deptPayload),
+        courses: @js($coursePayload),
+        faculties: @js($facultyPayload),
+        semesters: @js($semesterPayload),
+
+        // Single assignment filters & values
+        singleDeptSearch: '',
+        singleDeptId: @js($defaultDeptId),
+        singleCourseSearch: '',
+        singleCourseId: '',
+        singleFacultySearch: '',
+        singleFacultyId: '',
+        singleSemSearch: '',
+        singleSemId: @js($defaultSemId),
+        singleRoleSearch: '',
+        singleRoleType: 'primary',
+
+        // Bulk assignment filters & values
+        bulkDeptSearch: '',
+        bulkDeptId: @js($defaultBulkDeptId),
+        bulkCourseSearch: '',
+        bulkSelectedCourseIds: [],
+        bulkFacultySearch: '',
+        bulkFacultyId: '',
+        bulkSemSearch: '',
+        bulkSemId: @js($defaultSemId),
+
+        filteredDepts(search) {
+            const q = (search || '').trim().toLowerCase();
+            return q ? this.depts.filter(d => d.search.includes(q)) : this.depts;
+        },
+
+        deptById(id) {
+            return this.depts.find(d => String(d.id) === String(id)) || null;
+        },
+
+        courseById(id) {
+            return this.courses.find(c => String(c.id) === String(id)) || null;
+        },
+
+        activeSingleDeptId() {
+            const c = this.courseById(this.singleCourseId);
+            if (c) return String(c.department_id);
+            return this.singleDeptId ? String(this.singleDeptId) : '';
+        },
+
+        filteredSingleCourses() {
+            const q = (this.singleCourseSearch || '').trim().toLowerCase();
+            return this.courses.filter(c => {
+                if (this.singleDeptId && String(c.department_id) !== String(this.singleDeptId)) return false;
+                if (q && !c.search.includes(q)) return false;
+                return true;
+            });
+        },
+
+        filteredSingleFaculties() {
+            const deptId = this.activeSingleDeptId();
+            if (!deptId) return [];
+            const q = (this.singleFacultySearch || '').trim().toLowerCase();
+            return this.faculties.filter(f => {
+                if (String(f.department_id) !== String(deptId)) return false;
+                if (q && !f.search.includes(q)) return false;
+                return true;
+            });
+        },
+
+        onSingleDeptChange() {
+            const c = this.courseById(this.singleCourseId);
+            if (c && this.singleDeptId && String(c.department_id) !== String(this.singleDeptId)) {
+                this.singleCourseId = '';
+            }
+            const f = this.faculties.find(x => String(x.id) === String(this.singleFacultyId));
+            if (f && this.singleDeptId && String(f.department_id) !== String(this.singleDeptId)) {
+                this.singleFacultyId = '';
+            }
+        },
+
+        onSingleCourseChange() {
+            const c = this.courseById(this.singleCourseId);
+            if (c) {
+                if (!this.isDeptScoped) {
+                    this.singleDeptId = String(c.department_id);
+                }
+                const f = this.faculties.find(x => String(x.id) === String(this.singleFacultyId));
+                if (f && String(f.department_id) !== String(c.department_id)) {
+                    this.singleFacultyId = '';
+                }
+            }
+        },
+
+        filteredBulkCourses() {
+            if (!this.bulkDeptId) return [];
+            const q = (this.bulkCourseSearch || '').trim().toLowerCase();
+            return this.courses.filter(c => {
+                if (String(c.department_id) !== String(this.bulkDeptId)) return false;
+                if (q && !c.search.includes(q)) return false;
+                return true;
+            });
+        },
+
+        filteredBulkFaculties() {
+            if (!this.bulkDeptId) return [];
+            const q = (this.bulkFacultySearch || '').trim().toLowerCase();
+            return this.faculties.filter(f => {
+                if (String(f.department_id) !== String(this.bulkDeptId)) return false;
+                if (q && !f.search.includes(q)) return false;
+                return true;
+            });
+        },
+
+        onBulkDeptChange() {
+            this.bulkSelectedCourseIds = [];
+            this.bulkFacultyId = '';
+        },
+
+        selectAllFilteredBulkCourses() {
+            const visibleIds = this.filteredBulkCourses().map(c => String(c.id));
+            const merged = new Set([...this.bulkSelectedCourseIds.map(String), ...visibleIds]);
+            this.bulkSelectedCourseIds = Array.from(merged);
+        },
+
+        clearBulkCourses() {
+            this.bulkSelectedCourseIds = [];
+        },
+
+        filteredSemesters(search) {
+            const q = (search || '').trim().toLowerCase();
+            return q ? this.semesters.filter(s => s.search.includes(q)) : this.semesters;
+        }
+     }">
+
     <!-- Header -->
     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
         <div>
@@ -18,7 +205,7 @@
                 Faculty Course Allocation &amp; Teaching Load Center
             </h1>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
-                Assign courses to faculty scholars for <strong>{{ $semester?->name ?? 'Running Semester' }}</strong>. Authorized exclusively for <strong>Super Administrator</strong> and <strong>Department Heads</strong>.
+                Strict same-department policy active: faculty members can only be allocated courses belonging to their own academic department for <strong>{{ $semester?->name ?? 'Running Semester' }}</strong>.
             </p>
         </div>
 
@@ -56,9 +243,6 @@
     @endif
 
     <!-- Stats Strip -->
-    @php
-        $totalAllocatedCredits = (float) $assignments->where('is_active', true)->sum(fn ($a) => (float) ($a->course?->credit_hours ?? 0));
-    @endphp
     <div class="tc-grid tc-grid-4">
         <div class="tc-card tc-stat-card">
             <div class="tc-stat-icon-wrapper" style="background: rgba(37, 99, 235, 0.12); color: var(--primary);">
@@ -89,7 +273,7 @@
             <div>
                 <div class="tc-stat-label">Eligible Faculty</div>
                 <div class="tc-stat-value">{{ $facultyMembers->count() }}</div>
-                <div class="tc-stat-sub">Active teaching scholars</div>
+                <div class="tc-stat-sub">Same-dept matched scholars</div>
             </div>
         </div>
 
@@ -110,7 +294,7 @@
         <div class="tc-card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
             <div class="tc-card-title">
                 <i data-lucide="book-plus" style="width: 18px; height: 18px; color: var(--primary);"></i>
-                <span>Assign Course to Faculty</span>
+                <span>Department-Scoped Course Allocation</span>
             </div>
             <div style="display: flex; gap: 0.4rem;">
                 <button type="button" @click="assignMode = 'single'" :class="assignMode === 'single' ? 'tc-btn tc-btn-primary tc-btn-sm' : 'tc-btn tc-btn-outline tc-btn-sm'">
@@ -128,150 +312,258 @@
                     No active faculty members or courses available within the selected scope.
                 </div>
             @else
-                <!-- Single Assignment Form -->
-                <form x-show="assignMode === 'single'" action="{{ route('admin.faculty-courses.store') }}" method="POST" style="display: flex; flex-direction: column; gap: 1rem;">
+                <!-- SINGLE COURSE ALLOCATION (Step 1: Dept Filter -> Step 2: Course -> Step 3: Matching Dept Faculty) -->
+                <form x-show="assignMode === 'single'" action="{{ route('admin.faculty-courses.store') }}" method="POST" style="display: flex; flex-direction: column; gap: 1.15rem;">
                     @csrf
-                    <div class="tc-grid tc-grid-3">
-                        <div class="tc-form-group">
-                            <label class="tc-label">Faculty Scholar <span class="required">*</span></label>
-                            <select name="faculty_user_id" class="tc-select" required>
-                                <option value="">-- Select Faculty Member --</option>
-                                @foreach($facultyLoads as $fl)
-                                    @php $f = $fl['faculty']; @endphp
-                                    <option value="{{ $f->id }}">
-                                        {{ $f->name }} ({{ $f->facultyProfile?->designation?->title ?? 'Faculty' }}) &bull; {{ $fl['course_count'] }} courses / {{ number_format($fl['total_credits'], 1) }} CH
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
 
-                        <div class="tc-form-group">
-                            <label class="tc-label">Course <span class="required">*</span></label>
-                            <select name="course_id" class="tc-select" required>
-                                <option value="">-- Select Course --</option>
-                                @foreach($courses as $c)
-                                    <option value="{{ $c->id }}">
-                                        {{ $c->code }} &mdash; {{ $c->title }} ({{ number_format((float) $c->credit_hours, 1) }} CH)
-                                    </option>
-                                @endforeach
-                            </select>
+                    <!-- Step 1: Department Filter (Searchbar + Dropdown) -->
+                    <div style="border: 1px solid var(--border-subtle); border-left: 4px solid #7C3AED; border-radius: 10px; padding: 0.95rem; background: var(--bg-body);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem;">
+                            <strong style="font-size: 0.85rem; color: var(--text-main);">Step 1: Filter by Department (Optional Pre-Filter)</strong>
+                            <span class="tc-badge tc-badge-neutral" style="font-size: 0.72rem;" x-text="singleDeptId ? 'Filtered to ' + (deptById(singleDeptId)?.code || 'Dept') : 'All Departments'"></span>
                         </div>
-
-                        <div class="tc-form-group">
-                            <label class="tc-label">Academic Semester <span class="required">*</span></label>
-                            <select name="semester_id" class="tc-select" required>
-                                @foreach($semesters as $sem)
-                                    <option value="{{ $sem->id }}" {{ $semester && $sem->id === $semester->id ? 'selected' : '' }}>
-                                        {{ $sem->name }} {{ $sem->is_current ? '(Active)' : '' }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="tc-grid tc-grid-4">
-                        <div class="tc-form-group">
-                            <label class="tc-label">Section Label</label>
-                            <input type="text" name="section_label" class="tc-input" placeholder="e.g. A, B (default A)" maxlength="20">
-                        </div>
-
-                        <div class="tc-form-group">
-                            <label class="tc-label">Instruction Role <span class="required">*</span></label>
-                            <select name="role_type" class="tc-select" required>
-                                <option value="primary">Primary Course Instructor</option>
-                                <option value="co-instructor">Co-Instructor</option>
-                                <option value="lab-instructor">Lab / Tutorial Instructor</option>
-                            </select>
-                        </div>
-
-                        <div class="tc-form-group">
-                            <label class="tc-label">Remarks / Room Note</label>
-                            <input type="text" name="notes" class="tc-input" placeholder="Optional instruction note">
-                        </div>
-
-                        <div class="tc-form-group" style="display: flex; flex-direction: column; justify-content: flex-end;">
-                            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.45rem; cursor: pointer;">
-                                <input type="checkbox" name="sync_section" value="1" checked> Sync offered section for Gradebook &amp; Routine
-                            </label>
-                            <button type="submit" class="tc-btn tc-btn-primary" style="width: 100%; justify-content: center;">
-                                <i data-lucide="check-circle" style="width: 15px; height: 15px;"></i>
-                                <span>Assign Course</span>
-                            </button>
-                        </div>
-                    </div>
-                </form>
-
-                <!-- Bulk Multi-Course Assignment Form -->
-                <form x-show="assignMode === 'bulk'" x-cloak action="{{ route('admin.faculty-courses.store-bulk') }}" method="POST" style="display: flex; flex-direction: column; gap: 1rem;">
-                    @csrf
-                    <div class="tc-grid tc-grid-4">
-                        <div class="tc-form-group" style="grid-column: span 2;">
-                            <label class="tc-label">Select Faculty Scholar <span class="required">*</span></label>
-                            <select name="faculty_user_id" class="tc-select" required>
-                                <option value="">-- Choose Faculty Member --</option>
-                                @foreach($facultyLoads as $fl)
-                                    @php $f = $fl['faculty']; @endphp
-                                    <option value="{{ $f->id }}">
-                                        {{ $f->name }} ({{ $f->department?->code ?? 'All' }}) &bull; Load: {{ number_format($fl['total_credits'], 1) }} CH
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <div class="tc-form-group">
-                            <label class="tc-label">Semester <span class="required">*</span></label>
-                            <select name="semester_id" class="tc-select" required>
-                                @foreach($semesters as $sem)
-                                    <option value="{{ $sem->id }}" {{ $semester && $sem->id === $semester->id ? 'selected' : '' }}>
-                                        {{ $sem->name }} {{ $sem->is_current ? '(Active)' : '' }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <div class="tc-form-group">
-                            <label class="tc-label">Section &amp; Role</label>
-                            <div style="display: flex; gap: 0.4rem;">
-                                <input type="text" name="section_label" class="tc-input" placeholder="Sec (A)" style="max-width: 85px;">
-                                <select name="role_type" class="tc-select" required>
-                                    <option value="primary">Primary</option>
-                                    <option value="co-instructor">Co-Inst</option>
-                                    <option value="lab-instructor">Lab</option>
+                        <div class="tc-grid tc-grid-2">
+                            <div class="tc-form-group" style="margin-bottom: 0;">
+                                <label class="tc-label" style="font-size: 0.75rem;">Search Department</label>
+                                <input type="text" x-model="singleDeptSearch" class="tc-input" placeholder="Type department name or code (e.g. CSE, EEE)..." :disabled="isDeptScoped">
+                            </div>
+                            <div class="tc-form-group" style="margin-bottom: 0;">
+                                <label class="tc-label" style="font-size: 0.75rem;">Select Department</label>
+                                <select x-model="singleDeptId" @change="onSingleDeptChange()" class="tc-select" :disabled="isDeptScoped">
+                                    @if(!$scopedDeptId)
+                                        <option value="">-- All Departments --</option>
+                                    @endif
+                                    <template x-for="d in filteredDepts(singleDeptSearch)" :key="d.id">
+                                        <option :value="String(d.id)" x-text="d.label" :selected="String(d.id) === String(singleDeptId)"></option>
+                                    </template>
                                 </select>
                             </div>
                         </div>
                     </div>
 
-                    <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; gap: 0.75rem; flex-wrap: wrap;">
-                            <label class="tc-label" style="margin: 0;">Select Courses to Allocate <span class="required">*</span></label>
-                            <input type="text" x-model="bulkSearch" class="tc-input" placeholder="Filter courses by code/title..." style="max-width: 260px; padding: 0.35rem 0.65rem; font-size: 0.8rem;">
+                    <!-- Step 2 & Step 3: 1st Select Course -> Then Select Faculty from that Course's Department -->
+                    <div class="tc-grid tc-grid-2">
+                        <!-- Step 2 (1st Assignment Field): Course (Searchbar + Dropdown) -->
+                        <div style="border: 1px solid var(--border-subtle); border-left: 4px solid var(--primary); border-radius: 10px; padding: 1rem; background: var(--bg-body); display: flex; flex-direction: column; gap: 0.65rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <strong style="font-size: 0.88rem; color: var(--text-main);">1st &bull; Select Course <span class="required">*</span></strong>
+                                <span class="tc-badge tc-badge-info" style="font-size: 0.7rem;" x-text="filteredSingleCourses().length + ' course(s)'"></span>
+                            </div>
+
+                            <div class="tc-form-group" style="margin-bottom: 0;">
+                                <input type="text" x-model="singleCourseSearch" class="tc-input" placeholder="Search course by code or title (e.g. CSE 1101)...">
+                            </div>
+
+                            <div class="tc-form-group" style="margin-bottom: 0;">
+                                <select name="course_id" x-model="singleCourseId" @change="onSingleCourseChange()" class="tc-select" required>
+                                    <option value="">-- Select Course --</option>
+                                    <template x-for="c in filteredSingleCourses()" :key="c.id">
+                                        <option :value="String(c.id)" x-text="c.label" :selected="String(c.id) === String(singleCourseId)"></option>
+                                    </template>
+                                </select>
+                            </div>
+
+                            <div style="font-size: 0.74rem; color: var(--text-muted);" x-show="singleCourseId">
+                                Selected Course Department:
+                                <strong style="color: var(--primary);" x-text="courseById(singleCourseId)?.dept_code"></strong>
+                                &mdash; only faculty in this department can be assigned.
+                            </div>
                         </div>
 
-                        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.5rem; max-height: 230px; overflow-y: auto; padding: 0.65rem; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-body);">
-                            @foreach($courses as $c)
-                                @php $haystack = strtolower($c->code . ' ' . $c->title); @endphp
-                                <label x-show="!bulkSearch || @js($haystack).includes(bulkSearch.toLowerCase())"
-                                       style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.65rem; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-card); cursor: pointer; font-size: 0.8rem;">
-                                    <input type="checkbox" name="course_ids[]" value="{{ $c->id }}">
-                                    <span>
-                                        <strong style="font-family: monospace; color: var(--primary);">{{ $c->code }}</strong>
-                                        &bull; {{ \Illuminate\Support\Str::limit($c->title, 28) }}
-                                        <span style="color: var(--text-muted);">({{ number_format((float) $c->credit_hours, 1) }} CH)</span>
-                                    </span>
-                                </label>
-                            @endforeach
+                        <!-- Step 3: Eligible Faculty under Course's Department (Searchbar + Dropdown) -->
+                        <div style="border: 1px solid var(--border-subtle); border-left: 4px solid #0D9488; border-radius: 10px; padding: 1rem; background: var(--bg-body); display: flex; flex-direction: column; gap: 0.65rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <strong style="font-size: 0.88rem; color: var(--text-main);">2nd &bull; Select Department Faculty <span class="required">*</span></strong>
+                                <span class="tc-badge tc-badge-success" style="font-size: 0.7rem;" x-text="activeSingleDeptId() ? (filteredSingleFaculties().length + ' in ' + (deptById(activeSingleDeptId())?.code || 'Dept')) : 'Select dept/course'"></span>
+                            </div>
+
+                            <div class="tc-form-group" style="margin-bottom: 0;">
+                                <input type="text" x-model="singleFacultySearch" class="tc-input" placeholder="Search faculty by name, ID, or designation..." :disabled="!activeSingleDeptId()">
+                            </div>
+
+                            <div class="tc-form-group" style="margin-bottom: 0;">
+                                <select name="faculty_user_id" x-model="singleFacultyId" class="tc-select" required :disabled="!activeSingleDeptId()">
+                                    <option value="" x-text="activeSingleDeptId() ? (filteredSingleFaculties().length ? '-- Select Department Faculty --' : '-- No active faculty in this department --') : '-- Select Department or Course first --'"></option>
+                                    <template x-for="f in filteredSingleFaculties()" :key="f.id">
+                                        <option :value="String(f.id)" x-text="f.label" :selected="String(f.id) === String(singleFacultyId)"></option>
+                                    </template>
+                                </select>
+                            </div>
+
+                            <div style="font-size: 0.74rem; color: var(--text-muted);" x-show="activeSingleDeptId() && filteredSingleFaculties().length === 0">
+                                No active faculty found for this department. <a href="{{ route('admin.users.create', ['type' => 'faculty']) }}" style="color: var(--primary); font-weight: 700;">Add Faculty &rarr;</a>
+                            </div>
                         </div>
                     </div>
 
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
-                        <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; color: var(--text-muted); cursor: pointer;">
-                            <input type="checkbox" name="sync_section" value="1" checked> Automatically link or create course section in Gradebook &amp; Routine
-                        </label>
-                        <button type="submit" class="tc-btn tc-btn-primary">
-                            <i data-lucide="layers" style="width: 15px; height: 15px;"></i>
-                            <span>Bulk Allocate Selected Courses</span>
-                        </button>
+                    <!-- Step 4: Semester, Section, Role & Action -->
+                    <div class="tc-grid tc-grid-4">
+                        <div class="tc-form-group">
+                            <label class="tc-label">Academic Semester <span class="required">*</span></label>
+                            <input type="text" x-model="singleSemSearch" class="tc-input" placeholder="Search semester..." style="margin-bottom: 0.35rem; font-size: 0.8rem; padding: 0.35rem 0.6rem;">
+                            <select name="semester_id" x-model="singleSemId" class="tc-select" required>
+                                <template x-for="s in filteredSemesters(singleSemSearch)" :key="s.id">
+                                    <option :value="String(s.id)" x-text="s.label" :selected="String(s.id) === String(singleSemId)"></option>
+                                </template>
+                            </select>
+                        </div>
+
+                        <div class="tc-form-group">
+                            <label class="tc-label">Section Label</label>
+                            <input type="text" name="section_label" list="section-presets" class="tc-input" placeholder="Select or type (e.g. A, B)" maxlength="20">
+                            <datalist id="section-presets">
+                                <option value="A">Section A</option>
+                                <option value="B">Section B</option>
+                                <option value="C">Section C</option>
+                                <option value="D">Section D</option>
+                            </datalist>
+                            <span class="tc-help-text">Defaults to Section A if empty.</span>
+                        </div>
+
+                        <div class="tc-form-group">
+                            <label class="tc-label">Instruction Role <span class="required">*</span></label>
+                            <select name="role_type" x-model="singleRoleType" class="tc-select" required>
+                                <option value="primary">Primary Course Instructor</option>
+                                <option value="co-instructor">Co-Instructor</option>
+                                <option value="lab-instructor">Lab / Tutorial Instructor</option>
+                            </select>
+                            <input type="text" name="notes" class="tc-input" placeholder="Optional note / room remark" style="margin-top: 0.35rem; font-size: 0.8rem;">
+                        </div>
+
+                        <div class="tc-form-group" style="display: flex; flex-direction: column; justify-content: flex-end;">
+                            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.55rem; cursor: pointer;">
+                                <input type="checkbox" name="sync_section" value="1" checked> Sync offered section for Gradebook &amp; Routine
+                            </label>
+                            <button type="submit" class="tc-btn tc-btn-primary" style="width: 100%; justify-content: center; padding: 0.65rem 1rem;">
+                                <i data-lucide="check-circle" style="width: 16px; height: 16px;"></i>
+                                <span>Assign Course to Faculty</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- MULTI-COURSE BULK ALLOCATION (Same 3-step Filter: Department -> Courses -> Dept Faculty) -->
+                <form x-show="assignMode === 'bulk'" x-cloak action="{{ route('admin.faculty-courses.store-bulk') }}" method="POST" style="display: flex; flex-direction: column; gap: 1.15rem;">
+                    @csrf
+
+                    <!-- Step 1: Select Department (Searchbar + Dropdown) -->
+                    <div style="border: 1px solid var(--border-subtle); border-left: 4px solid #7C3AED; border-radius: 10px; padding: 0.95rem; background: var(--bg-body);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+                            <strong style="font-size: 0.86rem; color: var(--text-main);">Step 1: Select Department <span class="required">*</span></strong>
+                            <span class="tc-badge tc-badge-info" style="font-size: 0.72rem;" x-text="bulkDeptId ? ('Active Dept: ' + (deptById(bulkDeptId)?.code || '')) : 'Select Department'"></span>
+                        </div>
+                        <div class="tc-grid tc-grid-2">
+                            <div class="tc-form-group" style="margin-bottom: 0;">
+                                <label class="tc-label" style="font-size: 0.75rem;">Search Department</label>
+                                <input type="text" x-model="bulkDeptSearch" class="tc-input" placeholder="Search department by name or code..." :disabled="isDeptScoped">
+                            </div>
+                            <div class="tc-form-group" style="margin-bottom: 0;">
+                                <label class="tc-label" style="font-size: 0.75rem;">Department</label>
+                                <select x-model="bulkDeptId" @change="onBulkDeptChange()" class="tc-select" :disabled="isDeptScoped" required>
+                                    @if(!$scopedDeptId)
+                                        <option value="">-- Choose Department --</option>
+                                    @endif
+                                    <template x-for="d in filteredDepts(bulkDeptSearch)" :key="d.id">
+                                        <option :value="String(d.id)" x-text="d.label" :selected="String(d.id) === String(bulkDeptId)"></option>
+                                    </template>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Department Courses Multi-Select (Searchbar + Checkboxes) -->
+                    <div style="border: 1px solid var(--border-subtle); border-left: 4px solid var(--primary); border-radius: 10px; padding: 1rem; background: var(--bg-body);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.65rem; margin-bottom: 0.75rem;">
+                            <div>
+                                <strong style="font-size: 0.88rem; color: var(--text-main);">Step 2: Select Courses in <span x-text="deptById(bulkDeptId)?.code || 'Department'"></span> <span class="required">*</span></strong>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">
+                                    Showing <span x-text="filteredBulkCourses().length"></span> course(s) &bull;
+                                    <strong style="color: var(--primary);" x-text="bulkSelectedCourseIds.length"></strong> selected
+                                </div>
+                            </div>
+
+                            <div style="display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center;">
+                                <input type="text" x-model="bulkCourseSearch" class="tc-input" placeholder="Search courses by code or title..." style="width: 240px; padding: 0.38rem 0.65rem; font-size: 0.8rem;" :disabled="!bulkDeptId">
+                                <button type="button" @click="selectAllFilteredBulkCourses()" class="tc-btn tc-btn-outline tc-btn-sm" :disabled="!bulkDeptId || filteredBulkCourses().length === 0">Select All</button>
+                                <button type="button" @click="clearBulkCourses()" class="tc-btn tc-btn-outline tc-btn-sm" :disabled="bulkSelectedCourseIds.length === 0">Clear</button>
+                            </div>
+                        </div>
+
+                        <template x-if="!bulkDeptId">
+                            <div style="padding: 1.5rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+                                Select a department in Step 1 above to view its courses.
+                            </div>
+                        </template>
+
+                        <template x-if="bulkDeptId && filteredBulkCourses().length === 0">
+                            <div style="padding: 1.5rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+                                No matching courses found for the selected department/search query.
+                            </div>
+                        </template>
+
+                        <div x-show="bulkDeptId && filteredBulkCourses().length > 0"
+                             style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.5rem; max-height: 240px; overflow-y: auto; padding: 0.25rem;">
+                            <template x-for="c in filteredBulkCourses()" :key="c.id">
+                                <label style="display: flex; align-items: center; gap: 0.55rem; padding: 0.55rem 0.7rem; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-card); cursor: pointer; font-size: 0.8rem;">
+                                    <input type="checkbox" name="course_ids[]" :value="String(c.id)" x-model="bulkSelectedCourseIds">
+                                    <span>
+                                        <strong style="font-family: monospace; color: var(--primary);" x-text="c.code"></strong>
+                                        &bull; <span x-text="c.title"></span>
+                                        <span style="color: var(--text-muted);" x-text="'(' + c.credits + ' CH)'"></span>
+                                    </span>
+                                </label>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Step 3 & Step 4: Eligible Faculty in Same Department (Searchbar + Dropdown) + Semester/Section/Role -->
+                    <div class="tc-grid tc-grid-2">
+                        <div style="border: 1px solid var(--border-subtle); border-left: 4px solid #0D9488; border-radius: 10px; padding: 1rem; background: var(--bg-body); display: flex; flex-direction: column; gap: 0.65rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <strong style="font-size: 0.88rem; color: var(--text-main);">Step 3: Select Department Faculty <span class="required">*</span></strong>
+                                <span class="tc-badge tc-badge-success" style="font-size: 0.7rem;" x-text="bulkDeptId ? (filteredBulkFaculties().length + ' scholar(s) in ' + (deptById(bulkDeptId)?.code || '')) : 'Select dept'"></span>
+                            </div>
+                            <input type="text" x-model="bulkFacultySearch" class="tc-input" placeholder="Search department faculty by name, ID, or designation..." :disabled="!bulkDeptId">
+                            <select name="faculty_user_id" x-model="bulkFacultyId" class="tc-select" required :disabled="!bulkDeptId">
+                                <option value="" x-text="bulkDeptId ? (filteredBulkFaculties().length ? '-- Select Department Faculty Scholar --' : '-- No faculty in this department --') : '-- Choose Department first --'"></option>
+                                <template x-for="f in filteredBulkFaculties()" :key="f.id">
+                                    <option :value="String(f.id)" x-text="f.label" :selected="String(f.id) === String(bulkFacultyId)"></option>
+                                </template>
+                            </select>
+                        </div>
+
+                        <div style="border: 1px solid var(--border-subtle); border-radius: 10px; padding: 1rem; background: var(--bg-body); display: flex; flex-direction: column; gap: 0.65rem;">
+                            <div class="tc-grid tc-grid-2">
+                                <div class="tc-form-group" style="margin-bottom: 0;">
+                                    <label class="tc-label">Semester <span class="required">*</span></label>
+                                    <input type="text" x-model="bulkSemSearch" class="tc-input" placeholder="Search semester..." style="margin-bottom: 0.3rem; font-size: 0.78rem; padding: 0.3rem 0.55rem;">
+                                    <select name="semester_id" x-model="bulkSemId" class="tc-select" required>
+                                        <template x-for="s in filteredSemesters(bulkSemSearch)" :key="s.id">
+                                            <option :value="String(s.id)" x-text="s.label" :selected="String(s.id) === String(bulkSemId)"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                                <div class="tc-form-group" style="margin-bottom: 0;">
+                                    <label class="tc-label">Section &amp; Role</label>
+                                    <input type="text" name="section_label" list="section-presets" class="tc-input" placeholder="Section (e.g. A)" style="margin-bottom: 0.3rem;">
+                                    <select name="role_type" class="tc-select" required>
+                                        <option value="primary">Primary Instructor</option>
+                                        <option value="co-instructor">Co-Instructor</option>
+                                        <option value="lab-instructor">Lab Instructor</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.25rem;">
+                                <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--text-muted); cursor: pointer;">
+                                    <input type="checkbox" name="sync_section" value="1" checked> Sync offered sections for Gradebook &amp; Routine
+                                </label>
+                                <button type="submit" class="tc-btn tc-btn-primary">
+                                    <i data-lucide="layers" style="width: 15px; height: 15px;"></i>
+                                    <span>Bulk Allocate Courses</span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </form>
             @endif

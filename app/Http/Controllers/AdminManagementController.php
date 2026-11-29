@@ -210,8 +210,6 @@ class AdminManagementController extends Controller
         $designations = Designation::orderBy('rank_order')->orderBy('title')->get();
         $programs = Program::where('status', 'active')->orderBy('code')->get();
         $costPackages = CostPackage::with('program')->orderBy('program_id')->get();
-        $courses = Course::with('department')->where('status', 'active')->orderBy('code')->get();
-        $runningSemester = Semester::where('is_current', true)->first();
 
         $defaultType = in_array($request->query('type'), ['student', 'faculty', 'staff', 'admin'], true)
             ? $request->query('type')
@@ -223,8 +221,6 @@ class AdminManagementController extends Controller
             'designations',
             'programs',
             'costPackages',
-            'courses',
-            'runningSemester',
             'defaultType'
         ));
     }
@@ -272,8 +268,6 @@ class AdminManagementController extends Controller
             'phd_university' => ['nullable', 'string', 'max:180'],
             'phd_passing_year' => ['nullable', 'string', 'max:10'],
             'phd_status' => ['nullable', 'string', 'max:40'],
-            'initial_course_ids' => ['nullable', 'array'],
-            'initial_course_ids.*' => ['integer', 'exists:courses,id'],
 
             // Staff / Admin operational & optional educational credentials
             'shift' => ['nullable', 'string', 'max:60'],
@@ -401,28 +395,6 @@ class AdminManagementController extends Controller
                     'room_number' => $data['room_number'] ?? null,
                     'office_hours' => $data['office_hours'] ?? null,
                 ], $facInput));
-
-                $courseIds = collect($request->input('initial_course_ids', []))->filter()->unique()->values();
-                if ($courseIds->isNotEmpty()) {
-                    $runningSemester = Semester::where('is_current', true)->first();
-                    if ($runningSemester) {
-                        foreach ($courseIds as $cid) {
-                            FacultyCourseAssignment::updateOrCreate(
-                                [
-                                    'faculty_user_id' => $user->id,
-                                    'course_id' => (int) $cid,
-                                    'semester_id' => $runningSemester->id,
-                                ],
-                                [
-                                    'role_type' => 'primary',
-                                    'assigned_by' => Auth::id(),
-                                    'is_active' => true,
-                                    'notes' => 'Initial course allocation during Faculty onboarding.',
-                                ]
-                            );
-                        }
-                    }
-                }
             } elseif ($data['account_type'] === 'staff') {
                 $staffEdu = array_filter([
                     'ssc' => !empty($data['staff_ssc_board']) || !empty($data['staff_ssc_gpa']) ? [
