@@ -58,8 +58,8 @@ class StudentErpModulesTest extends TestCase
 
         $this->program = Program::create([
             'department_id' => $dept->id,
-            'name' => 'B.Sc in CSE',
-            'code' => 'BSCSE',
+            'name' => 'Bachelor of Science in Computer Science & Engineering',
+            'code' => 'CSE',
             'degree_level' => 'undergraduate',
             'total_credits' => 140.0,
             'duration_semesters' => 8,
@@ -481,9 +481,9 @@ class StudentErpModulesTest extends TestCase
 
         $this->seed(\Database\Seeders\CurriculumCoursePlanSeeder::class);
 
-        $bscse = Program::where('code', 'BSCSE')->first();
-        $this->assertEquals(152.0, (float) $bscse->total_credits);
-        $this->assertEquals(12, $bscse->duration_semesters);
+        $cse = Program::where('code', 'CSE')->first();
+        $this->assertEquals(152.0, (float) $cse->total_credits);
+        $this->assertEquals(12, $cse->duration_semesters);
 
         // Verify exact uploaded CSE syllabus courses & prerequisites
         $this->assertDatabaseHas('courses', ['code' => 'CSE 1101', 'credit_hours' => 2.0]);
@@ -495,7 +495,7 @@ class StudentErpModulesTest extends TestCase
         $this->assertDatabaseHas('courses', ['code' => 'ENG 4000']);
         $this->assertDatabaseHas('courses', ['code' => 'LAW 4000']);
 
-        // Student Course Plan renders BSCSE Year 1..4 & Semester 1..3 + any department program
+        // Student Course Plan renders CSE Year 1..4 & Semester 1..3 + any department program
         $this->actingAs($this->student)->get('/student/course-plan')
             ->assertStatus(200)
             ->assertSee('Year: 1')
@@ -518,12 +518,12 @@ class StudentErpModulesTest extends TestCase
             ->assertSee('00-39');
 
         // Admin Curricula & Depts renders full program syllabus & filters
-        $this->actingAs($this->superAdmin)->get('/admin/academics?program_id=' . $bscse->id)
+        $this->actingAs($this->superAdmin)->get('/admin/academics?program_id=' . $cse->id)
             ->assertStatus(200)
             ->assertSee('Program Course Plan')
             ->assertSee('CSE 4355');
 
-        // Active semester offers cross-department Year 1 Sem 1 & 2 sections for BSCSE student (ENG 1102, CSE 1101, MATH 1101, PHY 1203)
+        // Active semester offers cross-department Year 1 Sem 1 & 2 sections for CSE student (ENG 1102, CSE 1101, MATH 1101, PHY 1203)
         $this->actingAs($this->student)->get('/student/semester-registration?tab=new')
             ->assertStatus(200)
             ->assertSee('ENG 1102')
@@ -542,7 +542,7 @@ class StudentErpModulesTest extends TestCase
         $this->actingAs($this->superAdmin)
             ->post('/admin/erp-controls/offer-section', [
                 'semester_id' => $this->semester->id,
-                'program_id' => $bscse->id,
+                'program_id' => $cse->id,
                 'max_semester_level' => 12,
             ])
             ->assertSessionHas('success');

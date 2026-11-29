@@ -210,10 +210,10 @@ class AcademicAndCampusSeeder extends Seeder
 
         // 6. Programs
         $progCse = Program::updateOrCreate(
-            ['code' => 'BSCSE'],
+            ['code' => 'CSE'],
             [
                 'department_id' => $deptCse->id,
-                'name' => 'Bachelor of Science in Computer Science & Engineering (CSE)',
+                'name' => 'Bachelor of Science in Computer Science & Engineering',
                 'degree_level' => 'undergraduate',
                 'total_credits' => 140.0,
                 'duration_semesters' => 8,
@@ -224,7 +224,7 @@ class AcademicAndCampusSeeder extends Seeder
             ['code' => 'ECSE'],
             [
                 'department_id' => $deptCse->id,
-                'name' => 'B.Sc. in Computer Science & Engineering (Evening / Diploma Holders)',
+                'name' => 'Bachelor of Science in Computer Science & Engineering (Diploma Holder)',
                 'degree_level' => 'undergraduate',
                 'total_credits' => 116.0,
                 'duration_semesters' => 6,

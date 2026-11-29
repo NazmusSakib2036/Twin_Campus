@@ -111,7 +111,7 @@
                 <div class="tc-card-body" style="padding: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; font-size: 0.86rem;">
                     <div>
                         <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">DEGREE PROGRAM</div>
-                        <div style="font-weight: 700;">{{ $admission->program?->code === 'BSCSE' ? 'CSE' : $admission->program?->code }} &mdash; {{ $admission->program?->name }}</div>
+                        <div style="font-weight: 700;">{{ $admission->program?->code }} &mdash; {{ $admission->program?->name }}</div>
                     </div>
                     <div>
                         <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">INTAKE SEMESTER &amp; SESSION</div>

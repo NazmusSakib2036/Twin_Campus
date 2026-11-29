@@ -154,7 +154,7 @@ return new class extends Migration
             }
 
             $programsToEnsure = [
-                ['code' => 'ECSE', 'department_id' => $deptCse?->id, 'name' => 'B.Sc. in Computer Science & Engineering (Evening / Diploma Holders)', 'total_credits' => 116.0, 'duration_semesters' => 6],
+                ['code' => 'ECSE', 'department_id' => $deptCse?->id, 'name' => 'Bachelor of Science in Computer Science & Engineering (Diploma Holder)', 'total_credits' => 116.0, 'duration_semesters' => 6],
                 ['code' => 'EEE',  'department_id' => $deptEee?->id, 'name' => 'Bachelor of Science in Electrical & Electronic Engineering (EEE)', 'total_credits' => 142.0, 'duration_semesters' => 8],
                 ['code' => 'BTEX', 'department_id' => $btexId,      'name' => 'Bachelor of Science in Textile Engineering (BTEX)', 'total_credits' => 160.0, 'duration_semesters' => 8],
                 ['code' => 'ENG',  'department_id' => $deptEng?->id, 'name' => 'Bachelor of Arts (Hons) in English', 'total_credits' => 124.0, 'duration_semesters' => 8],

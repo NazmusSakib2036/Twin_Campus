@@ -42,7 +42,7 @@ class UsersAndProfilesSeeder extends Seeder
     {
         $mainCampus = Campus::where('code', 'MAIN')->first();
         $deptCse = Department::where('code', 'CSE')->first();
-        $progCse = Program::where('code', 'BSCSE')->first();
+        $progCse = Program::where('code', 'CSE')->first();
         $semester = Semester::where('is_current', true)->first();
         $academicSession = AcademicSession::where('is_current', true)->first();
         $profDesig = Designation::where('code', 'PROF')->first();

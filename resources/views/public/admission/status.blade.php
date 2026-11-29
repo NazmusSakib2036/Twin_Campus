@@ -175,7 +175,7 @@
             <div style="padding: 1.35rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; font-size: 0.86rem;">
                 <div>
                     <div style="font-size: 0.72rem; color: var(--muted); font-weight: 700;">PROGRAM</div>
-                    <div style="font-weight: 700;">{{ $admission->program?->code === 'BSCSE' ? 'CSE' : $admission->program?->code }} &mdash; {{ $admission->program?->name }}</div>
+                    <div style="font-weight: 700;">{{ $admission->program?->code }} &mdash; {{ $admission->program?->name }}</div>
                 </div>
                 <div>
                     <div style="font-size: 0.72rem; color: var(--muted); font-weight: 700;">BATCH &amp; SESSION</div>
@@ -219,7 +219,7 @@
                             <select name="program_id" class="select" required>
                                 @foreach($programs as $prog)
                                     <option value="{{ $prog->id }}" {{ old('program_id', $admission->program_id) == $prog->id ? 'selected' : '' }}>
-                                        {{ $prog->code === 'BSCSE' ? 'CSE' : $prog->code }} &mdash; {{ $prog->name }}
+                                        {{ $prog->code }} &mdash; {{ $prog->name }}
                                     </option>
                                 @endforeach
                             </select>

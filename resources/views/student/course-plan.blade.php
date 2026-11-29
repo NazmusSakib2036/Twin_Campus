@@ -129,7 +129,7 @@
                 </div>
             @endforeach
 
-            @if(in_array($selectedProgram?->code, ['BSCSE', 'ECSE'], true))
+            @if(in_array($selectedProgram?->code, ['CSE', 'ECSE'], true))
                 <div class="tc-card" style="padding: 1rem 1.25rem; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 0.88rem;">
                     <strong>Note:</strong> Course no. <strong>CSE 4000 (Project and Thesis)</strong> is a <strong>4 Credit Course</strong>, which has to be completed during the period of 4<sup>th</sup> year (i.e. within the final year semesters).
                 </div>

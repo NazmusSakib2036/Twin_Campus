@@ -156,7 +156,7 @@
                         @if($user->isStudent())
                             <div>
                                 <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">ACADEMIC PROGRAM</div>
-                                <div style="font-weight: 700; font-size: 0.95rem;">{{ $profile?->program->name ?? 'Computer Science & Engineering' }} ({{ $profile?->program->code ?? 'BSCSE' }})</div>
+                                <div style="font-weight: 700; font-size: 0.95rem;">{{ $profile?->program->name ?? 'Bachelor of Science in Computer Science & Engineering' }} ({{ $profile?->program->code ?? 'CSE' }})</div>
                             </div>
                             <div>
                                 <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">STUDENT CATEGORY & BATCH</div>

@@ -32,7 +32,7 @@ class CurriculumCoursePlanSeeder extends Seeder
 
         // Update official program total credits & tri-semester durations (12 semesters = 4 years)
         $programMeta = [
-            'BSCSE' => ['total_credits' => 152.0, 'duration_semesters' => 12],
+            'CSE'   => ['total_credits' => 152.0, 'duration_semesters' => 12],
             'ECSE'  => ['total_credits' => 118.0, 'duration_semesters' => 9],
             'EEE'   => ['total_credits' => 150.0, 'duration_semesters' => 12],
             'BTEX'  => ['total_credits' => 156.0, 'duration_semesters' => 12],
@@ -478,8 +478,8 @@ class CurriculumCoursePlanSeeder extends Seeder
 
         // 3. Complete Semester-by-Semester (Level 1..12) Curriculum Maps per Program
         $curriculumPlans = [
-            // Exact 12-Semester BSCSE Plan from Uploaded Syllabus Images (152 Credits)
-            'BSCSE' => [
+            // Exact 12-Semester CSE Plan from Uploaded Syllabus Images (152 Credits)
+            'CSE' => [
                 1  => ['ENG 1102', 'CSE 1101', 'GED 2208'], // Yr 1 Sem 1 (8 cr)
                 2  => ['ENG 1204', 'MATH 1101', 'PHY 1203', 'GED 2107'], // Yr 1 Sem 2 (12 cr)
                 3  => ['MATH 1302', 'CSE 1102', 'CSE 1157', 'CSE 1258', 'CSE 1205', 'CSE 1259', 'CSE 1290'], // Yr 1 Sem 3 (14 cr)

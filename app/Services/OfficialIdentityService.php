@@ -16,9 +16,8 @@ use Illuminate\Support\Str;
 class OfficialIdentityService
 {
     public const CODE_PREFIX_MAP = [
-        'BSCSE' => '41',
-        'BCSE'  => '41',
         'CSE'   => '41',
+        'BCSE'  => '41',
         'ECSE'  => '42',
         'EEE'   => '43',
         'BSEE'  => '43',

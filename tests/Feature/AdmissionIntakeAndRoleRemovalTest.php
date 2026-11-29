@@ -241,7 +241,7 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
 
     public function test_duplicate_email_conflict_distinguishes_active_vs_recycle_bin_and_email_can_be_updated(): void
     {
-        $prog = Program::where('code', 'BSCSE')->firstOrFail();
+        $prog = Program::where('code', 'CSE')->firstOrFail();
         $sem = Semester::where('is_current', true)->firstOrFail();
 
         $existingActive = User::create([
@@ -309,7 +309,7 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
 
     public function test_public_online_admission_with_photo_displays_pending_office_notice_and_contact(): void
     {
-        $prog = Program::where('code', 'BSCSE')->firstOrFail();
+        $prog = Program::where('code', 'CSE')->firstOrFail();
         $sem = Semester::where('is_current', true)->firstOrFail();
 
         $this->get(route('public.admission.create'))
@@ -475,7 +475,7 @@ class AdmissionIntakeAndRoleRemovalTest extends TestCase
 
     public function test_new_student_and_new_user_use_dob_ddmmyyyy_password_and_show_credentials_popup(): void
     {
-        $prog = Program::where('code', 'BSCSE')->firstOrFail();
+        $prog = Program::where('code', 'CSE')->firstOrFail();
         $sem = Semester::where('is_current', true)->firstOrFail();
         $dept = Department::first();
         $facultyRole = Role::where('slug', 'teacher-faculty')->first() ?? Role::where('slug', 'student')->firstOrFail();

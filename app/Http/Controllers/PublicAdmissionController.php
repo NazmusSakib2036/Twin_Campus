@@ -26,7 +26,7 @@ class PublicAdmissionController extends Controller
 
     protected function getIntakeFormOptions(): array
     {
-        $preferredOrder = ['BSCSE' => 1, 'ECSE' => 2, 'EEE' => 3, 'BTEX' => 4, 'ENG' => 5, 'BBA' => 6, 'LLB' => 7];
+        $preferredOrder = ['CSE' => 1, 'ECSE' => 2, 'EEE' => 3, 'BTEX' => 4, 'ENG' => 5, 'BBA' => 6, 'LLB' => 7];
         $programs = Program::with('department.faculty')
             ->where('status', 'active')
             ->get()

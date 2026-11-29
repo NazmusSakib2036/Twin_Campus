@@ -209,7 +209,7 @@
                                 </td>
                                 <td>
                                     @php
-                                        $shortProg = $adm->program?->code === 'BSCSE' ? 'CSE' : ($adm->program?->code ?? 'N/A');
+                                        $shortProg = $adm->program?->code ?? 'N/A';
                                     @endphp
                                     <div style="font-weight: 600; color: var(--text-main);">
                                         <span class="tc-badge tc-badge-info" style="font-weight: 800;">{{ $shortProg }}</span>

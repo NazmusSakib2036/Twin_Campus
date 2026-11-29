@@ -350,7 +350,7 @@ class AdminManagementController extends Controller
 
     public function createAdmission()
     {
-        $preferredOrder = ['BSCSE' => 1, 'ECSE' => 2, 'EEE' => 3, 'BTEX' => 4, 'ENG' => 5, 'BBA' => 6, 'LLB' => 7];
+        $preferredOrder = ['CSE' => 1, 'ECSE' => 2, 'EEE' => 3, 'BTEX' => 4, 'ENG' => 5, 'BBA' => 6, 'LLB' => 7];
         $programs = Program::with('department.faculty')
             ->where('status', 'active')
             ->get()
@@ -756,7 +756,7 @@ class AdminManagementController extends Controller
         $programs = Program::with('department')->orderBy('id')->get();
 
         $selectedProgramId = $request->integer('program_id')
-            ?: ($programs->firstWhere('code', 'BSCSE')?->id ?? $programs->first()?->id);
+            ?: ($programs->firstWhere('code', 'CSE')?->id ?? $programs->first()?->id);
         $selectedProgram = $programs->firstWhere('id', $selectedProgramId) ?? $programs->first();
 
         $curriculumGroups = collect();

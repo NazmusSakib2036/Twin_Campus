@@ -12,7 +12,7 @@
     ]);
     $programMeta = $programs->mapWithKeys(fn($p) => [
         $p->id => [
-            'code' => $p->code === 'BSCSE' ? 'CSE' : $p->code,
+            'code' => $p->code,
             'raw_code' => $p->code,
             'name' => $p->name,
             'dept' => $p->department?->name ?? 'Academic Department',
@@ -275,7 +275,7 @@
                             <label class="tc-label" style="margin-bottom: 0.45rem;">Quick Select Degree Program</label>
                             <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">
                                 @foreach($programs as $prog)
-                                    @php $displayCode = $prog->code === 'BSCSE' ? 'CSE' : $prog->code; @endphp
+                                    @php $displayCode = $prog->code; @endphp
                                     <button type="button"
                                             @click="selectProgram({{ $prog->id }})"
                                             :class="selectedProgramId == '{{ $prog->id }}' ? 'prog-chip active' : 'prog-chip'">
@@ -290,7 +290,7 @@
                                 <label class="tc-label">Degree Program <span class="required">*</span></label>
                                 <select name="program_id" x-model="selectedProgramId" @change="selectProgram(selectedProgramId)" class="tc-select" required>
                                     @foreach($programs as $prog)
-                                        @php $displayCode = $prog->code === 'BSCSE' ? 'CSE' : $prog->code; @endphp
+                                        @php $displayCode = $prog->code; @endphp
                                         <option value="{{ $prog->id }}">{{ $displayCode }} &mdash; {{ $prog->name }}</option>
                                     @endforeach
                                 </select>

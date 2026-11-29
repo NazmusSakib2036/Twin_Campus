@@ -932,7 +932,7 @@ class StudentPortalController extends Controller
         [$actor, $student, $isAdminPreview, $studentsList] = $this->resolveStudent($request);
 
         $programs = Program::with('department')->where('status', 'active')->orderBy('id')->get();
-        $defaultProgramId = $student?->studentProfile?->program_id ?: $programs->firstWhere('code', 'BSCSE')?->id ?: $programs->first()?->id;
+        $defaultProgramId = $student?->studentProfile?->program_id ?: $programs->firstWhere('code', 'CSE')?->id ?: $programs->first()?->id;
         $selectedProgramId = $request->integer('program_id') ?: $defaultProgramId;
         $selectedProgram = $programs->firstWhere('id', $selectedProgramId) ?? $programs->first();
 

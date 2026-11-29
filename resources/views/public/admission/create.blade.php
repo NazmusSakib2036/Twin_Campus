@@ -112,7 +112,7 @@
 <body x-data="publicAdmissionForm()">
     @php
         $semesterMeta = $semesters->mapWithKeys(fn($s) => [$s->id => ['term' => strtolower((string) $s->term), 'name' => $s->name]]);
-        $programMeta = $programs->mapWithKeys(fn($p) => [$p->id => ['code' => $p->code === 'BSCSE' ? 'CSE' : $p->code, 'raw_code' => $p->code, 'name' => $p->name]]);
+        $programMeta = $programs->mapWithKeys(fn($p) => [$p->id => ['code' => $p->code, 'raw_code' => $p->code, 'name' => $p->name]]);
     @endphp
 
     <header class="top-nav">
@@ -214,7 +214,7 @@
                                 <div class="label" style="margin-bottom: 0.4rem;">Quick Program Selection</div>
                                 <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">
                                     @foreach($programs as $prog)
-                                        @php $short = $prog->code === 'BSCSE' ? 'CSE' : $prog->code; @endphp
+                                        @php $short = $prog->code; @endphp
                                         <button type="button" @click="selectProgram({{ $prog->id }})" :class="selectedProgramId == '{{ $prog->id }}' ? 'prog-chip active' : 'prog-chip'">{{ $short }}</button>
                                     @endforeach
                                 </div>
@@ -225,7 +225,7 @@
                                     <label class="label">Degree Program <span class="req">*</span></label>
                                     <select name="program_id" x-model="selectedProgramId" @change="selectProgram(selectedProgramId)" class="select" required>
                                         @foreach($programs as $prog)
-                                            @php $short = $prog->code === 'BSCSE' ? 'CSE' : $prog->code; @endphp
+                                            @php $short = $prog->code; @endphp
                                             <option value="{{ $prog->id }}">{{ $short }} &mdash; {{ $prog->name }}</option>
                                         @endforeach
                                     </select>

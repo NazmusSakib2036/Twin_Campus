@@ -106,7 +106,7 @@ return new class extends Migration
 
         // 5. Seed initial Cost Package (0677) and Semester Schedule dates on existing live DB
         if (Schema::hasTable('programs') && DB::table('programs')->exists() && DB::table('cost_packages')->count() === 0) {
-            $cseProgram = DB::table('programs')->where('code', 'BSCSE')->first();
+            $cseProgram = DB::table('programs')->whereIn('code', ['CSE', 'BSCSE'])->first();
             $pkgId = DB::table('cost_packages')->insertGetId([
                 'program_id' => $cseProgram?->id,
                 'package_code' => '0677',
