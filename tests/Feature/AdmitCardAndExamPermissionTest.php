@@ -312,6 +312,10 @@ class AdmitCardAndExamPermissionTest extends TestCase
             ->assertSee('CSE1101')
             ->assertSee('Md. Shareya Parves')
             ->assertSee('41260303610')
+            ->assertSee('Verification')
+            ->assertSee('Accounts Reviewed')
+            ->assertDontSee('Section &amp; Room', false)
+            ->assertDontSee('Security Audit')
             ->assertDontSee('01799000111')
             ->assertDontSee('shareya@admit.test');
 

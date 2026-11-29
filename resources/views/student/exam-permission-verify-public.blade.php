@@ -316,15 +316,6 @@
                         </td>
                     </tr>
                     <tr>
-                        <th>Section &amp; Room</th>
-                        <td>
-                            Sec {{ $permission->courseRegistration?->section?->name ?? 'A' }}
-                            @if($permission->courseRegistration?->section?->room)
-                                &bull; Room {{ $permission->courseRegistration->section->room->room_number }}
-                            @endif
-                        </td>
-                    </tr>
-                    <tr>
                         <th>Exam Session</th>
                         <td>{{ $permission->exam_type_label }} &bull; {{ $permission->semester?->name }}</td>
                     </tr>
@@ -335,18 +326,8 @@
                         </td>
                     </tr>
                     <tr>
-                        <th>Verification Mode</th>
-                        <td>{{ $permission->submission_mode === 'online_demo_partial' ? 'Auto-Verified Online Partial Payment' : 'Admin & Accounts Reviewed Pass' }}</td>
-                    </tr>
-                    <tr>
-                        <th>Security Audit</th>
-                        <td>
-                            @if($signatureValid)
-                                <span style="color: #059669;">Cryptographic QR Signature Verified</span>
-                            @else
-                                <span style="color: #1d4ed8;">6-Digit Registry Lookup Verified</span>
-                            @endif
-                        </td>
+                        <th>Verification</th>
+                        <td>Accounts Reviewed</td>
                     </tr>
                     <tr>
                         <th>Verified At</th>

@@ -90,15 +90,6 @@
                     <td style="color: #1d4ed8;">{{ $permission->course?->code }} &mdash; {{ $permission->course?->title }}</td>
                 </tr>
                 <tr>
-                    <th>Section &amp; Room</th>
-                    <td>
-                        Sec {{ $permission->courseRegistration?->section?->name ?? 'A' }}
-                        @if($permission->courseRegistration?->section?->room)
-                            &bull; Room {{ $permission->courseRegistration->section->room->room_number }}
-                        @endif
-                    </td>
-                </tr>
-                <tr>
                     <th>Exam Session</th>
                     <td>{{ $permission->exam_type_label }} &bull; {{ $permission->semester?->name }}</td>
                 </tr>
@@ -107,8 +98,8 @@
                     <td>{{ $permission->exam_date?->format('d M Y') }} (Single-Day Pass)</td>
                 </tr>
                 <tr>
-                    <th>Verification Mode</th>
-                    <td>{{ $permission->submission_mode === 'online_demo_partial' ? 'Auto-Verified Online Partial Payment' : 'Admin & Accounts Reviewed Pass' }}</td>
+                    <th>Verification</th>
+                    <td>Accounts Reviewed</td>
                 </tr>
                 <tr>
                     <th>Printed / Checked</th>
