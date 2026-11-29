@@ -10,7 +10,7 @@
         'id' => (int) $d->id,
         'name' => $d->name,
         'code' => $d->code,
-        'label' => "{$d->name} ({$d->code})",
+        'label' => "{$d->code} — {$d->name}",
         'search' => strtolower("{$d->name} {$d->code}"),
     ])->values();
 
@@ -18,17 +18,19 @@
         'id' => (int) $c->id,
         'department_id' => (int) $c->department_id,
         'dept_code' => $c->department?->code ?? 'GEN',
+        'dept_name' => $c->department?->name ?? 'General',
         'code' => $c->code,
         'title' => $c->title,
         'credits' => number_format((float) $c->credit_hours, 1),
         'label' => "{$c->code} — {$c->title} (" . number_format((float) $c->credit_hours, 1) . ' CH)',
-        'search' => strtolower("{$c->code} {$c->title} " . ($c->department?->code ?? '')),
+        'search' => strtolower("{$c->code} {$c->title} " . ($c->department?->code ?? '') . ' ' . ($c->department?->name ?? '')),
     ])->values();
 
     $facultyPayload = $facultyLoads->map(function ($fl) {
         $f = $fl['faculty'];
         $desig = $f->facultyProfile?->designation?->title ?? 'Faculty';
         $ch = number_format((float) $fl['total_credits'], 1);
+        $qual = $f->facultyProfile?->academic_qualification ?? '';
         return [
             'id' => (int) $f->id,
             'department_id' => (int) ($f->department_id ?? 0),
@@ -38,7 +40,8 @@
             'designation' => $desig,
             'course_count' => (int) $fl['course_count'],
             'total_credits' => $ch,
-            'label' => "{$f->name} ({$desig}) • {$fl['course_count']} courses / {$ch} CH",
+            'qual' => $qual,
+            'label' => "{$f->name} ({$desig}) • {$f->department?->code}",
             'search' => strtolower("{$f->name} {$desig} " . ($f->official_id ?? '') . " {$f->system_id} " . ($f->department?->code ?? '')),
         ];
     })->values();
@@ -51,10 +54,139 @@
         'search' => strtolower($s->name),
     ])->values();
 
+    $roleOptions = [
+        ['value' => 'primary', 'label' => 'Primary Course Instructor', 'desc' => 'Lead instructor responsible for delivery & final grading', 'search' => 'primary course instructor lead'],
+        ['value' => 'co-instructor', 'label' => 'Co-Instructor', 'desc' => 'Shared theory / joint syllabus delivery', 'search' => 'co instructor joint'],
+        ['value' => 'lab-instructor', 'label' => 'Lab / Tutorial Instructor', 'desc' => 'Laboratory sessions & practical assessment', 'search' => 'lab tutorial practical instructor'],
+    ];
+
+    $sectionPresets = [
+        ['value' => 'A', 'label' => 'Section A', 'desc' => 'Standard Cohort A'],
+        ['value' => 'B', 'label' => 'Section B', 'desc' => 'Cohort B'],
+        ['value' => 'C', 'label' => 'Section C', 'desc' => 'Cohort C'],
+        ['value' => 'D', 'label' => 'Section D', 'desc' => 'Cohort D'],
+    ];
+
     $defaultDeptId = $scopedDeptId ? (string) $scopedDeptId : ((string) ($departmentId ?? ''));
     $defaultBulkDeptId = $scopedDeptId ? (string) $scopedDeptId : ((string) ($departmentId ?? ($departments->first()?->id ?? '')));
     $defaultSemId = (string) ($semester?->id ?? ($semesters->first()?->id ?? ''));
 @endphp
+
+<style>
+    .tc-combo-wrap {
+        position: relative;
+    }
+    .tc-combo-input-box {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+    .tc-combo-icon {
+        position: absolute;
+        left: 0.85rem;
+        color: var(--text-muted);
+        pointer-events: none;
+        width: 16px;
+        height: 16px;
+    }
+    .tc-combo-input {
+        width: 100%;
+        padding: 0.68rem 4.2rem 0.68rem 2.45rem;
+        border: 1.5px solid var(--border-subtle);
+        border-radius: 10px;
+        background: var(--bg-card);
+        color: var(--text-main);
+        font-size: 0.88rem;
+        font-weight: 500;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tc-combo-input:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .tc-combo-input:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+        background: var(--bg-body);
+    }
+    .tc-combo-actions {
+        position: absolute;
+        right: 0.65rem;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+    .tc-combo-btn {
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        cursor: pointer;
+        padding: 0.2rem;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 6px;
+    }
+    .tc-combo-btn:hover {
+        color: var(--text-main);
+        background: var(--bg-body);
+    }
+    .tc-combo-menu {
+        position: absolute;
+        top: calc(100% + 5px);
+        left: 0;
+        right: 0;
+        z-index: 60;
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+        max-height: 290px;
+        overflow-y: auto;
+        padding: 0.35rem;
+    }
+    .tc-combo-item {
+        width: 100%;
+        text-align: left;
+        background: transparent;
+        border: none;
+        border-bottom: 1px solid var(--border-subtle);
+        padding: 0.65rem 0.85rem;
+        border-radius: 8px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 0.22rem;
+        transition: background 0.12s ease;
+        color: var(--text-main);
+    }
+    .tc-combo-item:last-child {
+        border-bottom: none;
+    }
+    .tc-combo-item:hover,
+    .tc-combo-item.is-selected {
+        background: rgba(37, 99, 235, 0.08);
+    }
+    .tc-combo-item-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .tc-combo-item-title {
+        font-weight: 800;
+        font-size: 0.9rem;
+        color: var(--primary);
+    }
+    .tc-combo-item-meta {
+        font-size: 0.76rem;
+        color: var(--text-muted);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        align-items: center;
+    }
+</style>
 
 <div style="display: flex; flex-direction: column; gap: 1.5rem;"
      x-data="{
@@ -64,40 +196,87 @@
         courses: @js($coursePayload),
         faculties: @js($facultyPayload),
         semesters: @js($semesterPayload),
+        rolesList: @js($roleOptions),
+        sectionPresets: @js($sectionPresets),
+        formNotice: '',
 
-        // Single assignment filters & values
-        singleDeptSearch: '',
+        // Single assignment unified combobox states
         singleDeptId: @js($defaultDeptId),
-        singleCourseSearch: '',
-        singleCourseId: '',
-        singleFacultySearch: '',
-        singleFacultyId: '',
-        singleSemSearch: '',
-        singleSemId: @js($defaultSemId),
-        singleRoleSearch: '',
-        singleRoleType: 'primary',
+        singleDeptQuery: '',
+        openSingleDept: false,
 
-        // Bulk assignment filters & values
-        bulkDeptSearch: '',
+        singleCourseId: '',
+        singleCourseQuery: '',
+        openSingleCourse: false,
+
+        singleFacultyId: '',
+        singleFacultyQuery: '',
+        openSingleFaculty: false,
+
+        singleSemId: @js($defaultSemId),
+        singleSemQuery: '',
+        openSingleSem: false,
+
+        singleSectionLabel: '',
+        openSingleSection: false,
+
+        singleRoleType: 'primary',
+        singleRoleQuery: '',
+        openSingleRole: false,
+
+        // Bulk assignment unified combobox states
         bulkDeptId: @js($defaultBulkDeptId),
+        bulkDeptQuery: '',
+        openBulkDept: false,
+
         bulkCourseSearch: '',
         bulkSelectedCourseIds: [],
-        bulkFacultySearch: '',
+
         bulkFacultyId: '',
-        bulkSemSearch: '',
+        bulkFacultyQuery: '',
+        openBulkFaculty: false,
+
         bulkSemId: @js($defaultSemId),
+        bulkSemQuery: '',
+        openBulkSem: false,
 
-        filteredDepts(search) {
-            const q = (search || '').trim().toLowerCase();
-            return q ? this.depts.filter(d => d.search.includes(q)) : this.depts;
+        bulkSectionLabel: '',
+        openBulkSection: false,
+
+        bulkRoleType: 'primary',
+        bulkRoleQuery: '',
+        openBulkRole: false,
+
+        init() {
+            if (this.singleDeptId) {
+                const d = this.deptById(this.singleDeptId);
+                if (d) this.singleDeptQuery = d.label;
+            }
+            if (this.bulkDeptId) {
+                const d = this.deptById(this.bulkDeptId);
+                if (d) this.bulkDeptQuery = d.label;
+            }
+            const ss = this.semById(this.singleSemId);
+            if (ss) this.singleSemQuery = ss.label;
+            const bs = this.semById(this.bulkSemId);
+            if (bs) this.bulkSemQuery = bs.label;
+            const sr = this.roleByValue(this.singleRoleType);
+            if (sr) this.singleRoleQuery = sr.label;
+            const br = this.roleByValue(this.bulkRoleType);
+            if (br) this.bulkRoleQuery = br.label;
         },
 
-        deptById(id) {
-            return this.depts.find(d => String(d.id) === String(id)) || null;
-        },
+        deptById(id) { return this.depts.find(d => String(d.id) === String(id)) || null; },
+        courseById(id) { return this.courses.find(c => String(c.id) === String(id)) || null; },
+        facultyById(id) { return this.faculties.find(f => String(f.id) === String(id)) || null; },
+        semById(id) { return this.semesters.find(s => String(s.id) === String(id)) || null; },
+        roleByValue(v) { return this.rolesList.find(r => r.value === v) || null; },
 
-        courseById(id) {
-            return this.courses.find(c => String(c.id) === String(id)) || null;
+        filteredDepts(query, selectedId) {
+            const q = (query || '').trim().toLowerCase();
+            const sel = this.deptById(selectedId);
+            if (!q || (sel && q === sel.label.toLowerCase())) return this.depts;
+            return this.depts.filter(d => d.search.includes(q));
         },
 
         activeSingleDeptId() {
@@ -107,10 +286,12 @@
         },
 
         filteredSingleCourses() {
-            const q = (this.singleCourseSearch || '').trim().toLowerCase();
+            const q = (this.singleCourseQuery || '').trim().toLowerCase();
+            const sel = this.courseById(this.singleCourseId);
+            const activeFilter = q && !(sel && q === sel.label.toLowerCase()) ? q : '';
             return this.courses.filter(c => {
                 if (this.singleDeptId && String(c.department_id) !== String(this.singleDeptId)) return false;
-                if (q && !c.search.includes(q)) return false;
+                if (activeFilter && !c.search.includes(activeFilter)) return false;
                 return true;
             });
         },
@@ -118,36 +299,67 @@
         filteredSingleFaculties() {
             const deptId = this.activeSingleDeptId();
             if (!deptId) return [];
-            const q = (this.singleFacultySearch || '').trim().toLowerCase();
+            const q = (this.singleFacultyQuery || '').trim().toLowerCase();
+            const sel = this.facultyById(this.singleFacultyId);
+            const activeFilter = q && !(sel && q === sel.label.toLowerCase()) ? q : '';
             return this.faculties.filter(f => {
                 if (String(f.department_id) !== String(deptId)) return false;
-                if (q && !f.search.includes(q)) return false;
+                if (activeFilter && !f.search.includes(activeFilter)) return false;
                 return true;
             });
         },
 
-        onSingleDeptChange() {
+        selectSingleDept(d) {
+            this.singleDeptId = d ? String(d.id) : '';
+            this.singleDeptQuery = d ? d.label : '';
+            this.openSingleDept = false;
             const c = this.courseById(this.singleCourseId);
             if (c && this.singleDeptId && String(c.department_id) !== String(this.singleDeptId)) {
-                this.singleCourseId = '';
+                this.clearSingleCourse();
             }
-            const f = this.faculties.find(x => String(x.id) === String(this.singleFacultyId));
+            const f = this.facultyById(this.singleFacultyId);
             if (f && this.singleDeptId && String(f.department_id) !== String(this.singleDeptId)) {
-                this.singleFacultyId = '';
+                this.clearSingleFaculty();
             }
         },
 
-        onSingleCourseChange() {
-            const c = this.courseById(this.singleCourseId);
-            if (c) {
-                if (!this.isDeptScoped) {
-                    this.singleDeptId = String(c.department_id);
-                }
-                const f = this.faculties.find(x => String(x.id) === String(this.singleFacultyId));
-                if (f && String(f.department_id) !== String(c.department_id)) {
-                    this.singleFacultyId = '';
-                }
+        clearSingleDept() {
+            if (this.isDeptScoped) return;
+            this.singleDeptId = '';
+            this.singleDeptQuery = '';
+            this.openSingleDept = true;
+        },
+
+        selectSingleCourse(c) {
+            this.singleCourseId = String(c.id);
+            this.singleCourseQuery = c.label;
+            this.openSingleCourse = false;
+            if (!this.isDeptScoped) {
+                this.singleDeptId = String(c.department_id);
+                const d = this.deptById(c.department_id);
+                if (d) this.singleDeptQuery = d.label;
             }
+            const f = this.facultyById(this.singleFacultyId);
+            if (f && String(f.department_id) !== String(c.department_id)) {
+                this.clearSingleFaculty();
+            }
+        },
+
+        clearSingleCourse() {
+            this.singleCourseId = '';
+            this.singleCourseQuery = '';
+            this.openSingleCourse = true;
+        },
+
+        selectSingleFaculty(f) {
+            this.singleFacultyId = String(f.id);
+            this.singleFacultyQuery = f.label;
+            this.openSingleFaculty = false;
+        },
+
+        clearSingleFaculty() {
+            this.singleFacultyId = '';
+            this.singleFacultyQuery = '';
         },
 
         filteredBulkCourses() {
@@ -162,17 +374,44 @@
 
         filteredBulkFaculties() {
             if (!this.bulkDeptId) return [];
-            const q = (this.bulkFacultySearch || '').trim().toLowerCase();
+            const q = (this.bulkFacultyQuery || '').trim().toLowerCase();
+            const sel = this.facultyById(this.bulkFacultyId);
+            const activeFilter = q && !(sel && q === sel.label.toLowerCase()) ? q : '';
             return this.faculties.filter(f => {
                 if (String(f.department_id) !== String(this.bulkDeptId)) return false;
-                if (q && !f.search.includes(q)) return false;
+                if (activeFilter && !f.search.includes(activeFilter)) return false;
                 return true;
             });
         },
 
-        onBulkDeptChange() {
+        selectBulkDept(d) {
+            this.bulkDeptId = d ? String(d.id) : '';
+            this.bulkDeptQuery = d ? d.label : '';
+            this.openBulkDept = false;
             this.bulkSelectedCourseIds = [];
             this.bulkFacultyId = '';
+            this.bulkFacultyQuery = '';
+        },
+
+        clearBulkDept() {
+            if (this.isDeptScoped) return;
+            this.bulkDeptId = '';
+            this.bulkDeptQuery = '';
+            this.bulkSelectedCourseIds = [];
+            this.bulkFacultyId = '';
+            this.bulkFacultyQuery = '';
+            this.openBulkDept = true;
+        },
+
+        selectBulkFaculty(f) {
+            this.bulkFacultyId = String(f.id);
+            this.bulkFacultyQuery = f.label;
+            this.openBulkFaculty = false;
+        },
+
+        clearBulkFaculty() {
+            this.bulkFacultyId = '';
+            this.bulkFacultyQuery = '';
         },
 
         selectAllFilteredBulkCourses() {
@@ -185,9 +424,53 @@
             this.bulkSelectedCourseIds = [];
         },
 
-        filteredSemesters(search) {
-            const q = (search || '').trim().toLowerCase();
-            return q ? this.semesters.filter(s => s.search.includes(q)) : this.semesters;
+        filteredSemesters(query, selectedId) {
+            const q = (query || '').trim().toLowerCase();
+            const sel = this.semById(selectedId);
+            if (!q || (sel && q === sel.label.toLowerCase())) return this.semesters;
+            return this.semesters.filter(s => s.search.includes(q));
+        },
+
+        filteredRoles(query, selectedVal) {
+            const q = (query || '').trim().toLowerCase();
+            const sel = this.roleByValue(selectedVal);
+            if (!q || (sel && q === sel.label.toLowerCase())) return this.rolesList;
+            return this.rolesList.filter(r => r.search.includes(q));
+        },
+
+        validateSingleSubmit(e) {
+            this.formNotice = '';
+            if (!this.singleCourseId) {
+                e.preventDefault();
+                this.formNotice = 'Please select a Course from the searchable dropdown first.';
+                this.openSingleCourse = true;
+                return;
+            }
+            if (!this.singleFacultyId) {
+                e.preventDefault();
+                this.formNotice = 'Please select a Department Faculty Scholar for the selected course.';
+                this.openSingleFaculty = true;
+            }
+        },
+
+        validateBulkSubmit(e) {
+            this.formNotice = '';
+            if (!this.bulkDeptId) {
+                e.preventDefault();
+                this.formNotice = 'Please select a Department first.';
+                this.openBulkDept = true;
+                return;
+            }
+            if (this.bulkSelectedCourseIds.length === 0) {
+                e.preventDefault();
+                this.formNotice = 'Please select at least one course to allocate.';
+                return;
+            }
+            if (!this.bulkFacultyId) {
+                e.preventDefault();
+                this.formNotice = 'Please select a Faculty Scholar from the department dropdown.';
+                this.openBulkFaculty = true;
+            }
         }
      }">
 
@@ -242,6 +525,8 @@
         </div>
     @endif
 
+    <div x-show="formNotice" x-cloak class="tc-alert tc-alert-warning" style="padding: 0.85rem 1.15rem; border-radius: 10px;" x-text="formNotice"></div>
+
     <!-- Stats Strip -->
     <div class="tc-grid tc-grid-4">
         <div class="tc-card tc-stat-card">
@@ -290,149 +575,284 @@
     </div>
 
     <!-- Course Allocation Form Card -->
-    <div class="tc-card">
+    <div class="tc-card" style="overflow: visible;">
         <div class="tc-card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
             <div class="tc-card-title">
                 <i data-lucide="book-plus" style="width: 18px; height: 18px; color: var(--primary);"></i>
                 <span>Department-Scoped Course Allocation</span>
             </div>
             <div style="display: flex; gap: 0.4rem;">
-                <button type="button" @click="assignMode = 'single'" :class="assignMode === 'single' ? 'tc-btn tc-btn-primary tc-btn-sm' : 'tc-btn tc-btn-outline tc-btn-sm'">
+                <button type="button" @click="assignMode = 'single'; formNotice = '';" :class="assignMode === 'single' ? 'tc-btn tc-btn-primary tc-btn-sm' : 'tc-btn tc-btn-outline tc-btn-sm'">
                     Single Course Assign
                 </button>
-                <button type="button" @click="assignMode = 'bulk'" :class="assignMode === 'bulk' ? 'tc-btn tc-btn-primary tc-btn-sm' : 'tc-btn tc-btn-outline tc-btn-sm'">
+                <button type="button" @click="assignMode = 'bulk'; formNotice = '';" :class="assignMode === 'bulk' ? 'tc-btn tc-btn-primary tc-btn-sm' : 'tc-btn tc-btn-outline tc-btn-sm'">
                     Multi-Course Bulk Assign
                 </button>
             </div>
         </div>
 
-        <div class="tc-card-body">
+        <div class="tc-card-body" style="overflow: visible;">
             @if($facultyMembers->isEmpty() || $courses->isEmpty())
                 <div style="padding: 1.5rem; text-align: center; color: var(--text-muted);">
                     No active faculty members or courses available within the selected scope.
                 </div>
             @else
-                <!-- SINGLE COURSE ALLOCATION (Step 1: Dept Filter -> Step 2: Course -> Step 3: Matching Dept Faculty) -->
-                <form x-show="assignMode === 'single'" action="{{ route('admin.faculty-courses.store') }}" method="POST" style="display: flex; flex-direction: column; gap: 1.15rem;">
+                <!-- SINGLE COURSE ALLOCATION (Unified Single-Field Searchable Dropdowns) -->
+                <form x-show="assignMode === 'single'"
+                      @submit="validateSingleSubmit($event)"
+                      action="{{ route('admin.faculty-courses.store') }}"
+                      method="POST"
+                      style="display: flex; flex-direction: column; gap: 1.15rem;">
                     @csrf
+                    <input type="hidden" name="course_id" :value="singleCourseId">
+                    <input type="hidden" name="faculty_user_id" :value="singleFacultyId">
+                    <input type="hidden" name="semester_id" :value="singleSemId">
+                    <input type="hidden" name="role_type" :value="singleRoleType">
 
-                    <!-- Step 1: Department Filter (Searchbar + Dropdown) -->
-                    <div style="border: 1px solid var(--border-subtle); border-left: 4px solid #7C3AED; border-radius: 10px; padding: 0.95rem; background: var(--bg-body);">
-                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem;">
-                            <strong style="font-size: 0.85rem; color: var(--text-main);">Step 1: Filter by Department (Optional Pre-Filter)</strong>
-                            <span class="tc-badge tc-badge-neutral" style="font-size: 0.72rem;" x-text="singleDeptId ? 'Filtered to ' + (deptById(singleDeptId)?.code || 'Dept') : 'All Departments'"></span>
+                    <!-- Step 1: Filter by Department (Single Unified Searchbar + Dropdown) -->
+                    <div class="tc-combo-wrap" @click.outside="openSingleDept = false" @keydown.escape="openSingleDept = false">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                            <label class="tc-label" style="margin: 0;">Step 1: Filter by Department (Search &amp; Select)</label>
+                            <span class="tc-badge tc-badge-neutral" style="font-size: 0.72rem;" x-text="singleDeptId ? 'Filtered to ' + (deptById(singleDeptId)?.code || '') : 'Showing All Departments'"></span>
                         </div>
-                        <div class="tc-grid tc-grid-2">
-                            <div class="tc-form-group" style="margin-bottom: 0;">
-                                <label class="tc-label" style="font-size: 0.75rem;">Search Department</label>
-                                <input type="text" x-model="singleDeptSearch" class="tc-input" placeholder="Type department name or code (e.g. CSE, EEE)..." :disabled="isDeptScoped">
+
+                        <div class="tc-combo-input-box">
+                            <i data-lucide="search" class="tc-combo-icon"></i>
+                            <input type="text"
+                                   x-model="singleDeptQuery"
+                                   @focus="if(!isDeptScoped) openSingleDept = true"
+                                   @input="if(!isDeptScoped){ openSingleDept = true; if(!singleDeptQuery) singleDeptId = ''; }"
+                                   class="tc-combo-input"
+                                   placeholder="Search & select department (e.g. CSE, EEE, BBA)..."
+                                   :disabled="isDeptScoped">
+                            <div class="tc-combo-actions">
+                                <button type="button" x-show="singleDeptId && !isDeptScoped" @click="clearSingleDept()" class="tc-combo-btn" title="Clear department filter">
+                                    <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+                                </button>
+                                <button type="button" x-show="!isDeptScoped" @click="openSingleDept = !openSingleDept" class="tc-combo-btn" title="Toggle list">
+                                    <i data-lucide="chevron-down" style="width: 15px; height: 15px;"></i>
+                                </button>
                             </div>
-                            <div class="tc-form-group" style="margin-bottom: 0;">
-                                <label class="tc-label" style="font-size: 0.75rem;">Select Department</label>
-                                <select x-model="singleDeptId" @change="onSingleDeptChange()" class="tc-select" :disabled="isDeptScoped">
-                                    @if(!$scopedDeptId)
-                                        <option value="">-- All Departments --</option>
-                                    @endif
-                                    <template x-for="d in filteredDepts(singleDeptSearch)" :key="d.id">
-                                        <option :value="String(d.id)" x-text="d.label" :selected="String(d.id) === String(singleDeptId)"></option>
-                                    </template>
-                                </select>
-                            </div>
+                        </div>
+
+                        <div x-show="openSingleDept" x-cloak class="tc-combo-menu">
+                            <button type="button" @click="selectSingleDept(null)" class="tc-combo-item" :class="!singleDeptId ? 'is-selected' : ''">
+                                <div class="tc-combo-item-top">
+                                    <span class="tc-combo-item-title">All Academic Departments</span>
+                                    <span class="tc-badge tc-badge-neutral" style="font-size: 0.68rem;">Unfiltered</span>
+                                </div>
+                                <div class="tc-combo-item-meta">View courses across all departments</div>
+                            </button>
+                            <template x-for="d in filteredDepts(singleDeptQuery, singleDeptId)" :key="d.id">
+                                <button type="button" @click="selectSingleDept(d)" class="tc-combo-item" :class="String(singleDeptId) === String(d.id) ? 'is-selected' : ''">
+                                    <div class="tc-combo-item-top">
+                                        <span class="tc-combo-item-title" x-text="d.code"></span>
+                                        <span class="tc-badge tc-badge-info" style="font-size: 0.68rem;">Department</span>
+                                    </div>
+                                    <div class="tc-combo-item-meta" x-text="d.name"></div>
+                                </button>
+                            </template>
                         </div>
                     </div>
 
-                    <!-- Step 2 & Step 3: 1st Select Course -> Then Select Faculty from that Course's Department -->
-                    <div class="tc-grid tc-grid-2">
-                        <!-- Step 2 (1st Assignment Field): Course (Searchbar + Dropdown) -->
-                        <div style="border: 1px solid var(--border-subtle); border-left: 4px solid var(--primary); border-radius: 10px; padding: 1rem; background: var(--bg-body); display: flex; flex-direction: column; gap: 0.65rem;">
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <strong style="font-size: 0.88rem; color: var(--text-main);">1st &bull; Select Course <span class="required">*</span></strong>
+                    <!-- Step 2 (1st Main Field: Select Course) & Step 3 (2nd Main Field: Select Dept Faculty) -->
+                    <div class="tc-grid tc-grid-2" style="gap: 1.15rem;">
+                        <!-- 1st: Select Course (Unified Search + Dropdown) -->
+                        <div class="tc-combo-wrap" @click.outside="openSingleCourse = false" @keydown.escape="openSingleCourse = false">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                                <label class="tc-label" style="margin: 0;">1st &bull; Select Course <span class="required">*</span></label>
                                 <span class="tc-badge tc-badge-info" style="font-size: 0.7rem;" x-text="filteredSingleCourses().length + ' course(s)'"></span>
                             </div>
 
-                            <div class="tc-form-group" style="margin-bottom: 0;">
-                                <input type="text" x-model="singleCourseSearch" class="tc-input" placeholder="Search course by code or title (e.g. CSE 1101)...">
+                            <div class="tc-combo-input-box">
+                                <i data-lucide="search" class="tc-combo-icon"></i>
+                                <input type="text"
+                                       x-model="singleCourseQuery"
+                                       @focus="openSingleCourse = true"
+                                       @input="openSingleCourse = true; singleCourseId = '';"
+                                       class="tc-combo-input"
+                                       placeholder="Search by course code or title (e.g. CSE 1101)...">
+                                <div class="tc-combo-actions">
+                                    <button type="button" x-show="singleCourseQuery" @click="clearSingleCourse()" class="tc-combo-btn" title="Clear course">
+                                        <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+                                    </button>
+                                    <button type="button" @click="openSingleCourse = !openSingleCourse" class="tc-combo-btn" title="Toggle courses">
+                                        <i data-lucide="chevron-down" style="width: 15px; height: 15px;"></i>
+                                    </button>
+                                </div>
                             </div>
 
-                            <div class="tc-form-group" style="margin-bottom: 0;">
-                                <select name="course_id" x-model="singleCourseId" @change="onSingleCourseChange()" class="tc-select" required>
-                                    <option value="">-- Select Course --</option>
-                                    <template x-for="c in filteredSingleCourses()" :key="c.id">
-                                        <option :value="String(c.id)" x-text="c.label" :selected="String(c.id) === String(singleCourseId)"></option>
-                                    </template>
-                                </select>
-                            </div>
-
-                            <div style="font-size: 0.74rem; color: var(--text-muted);" x-show="singleCourseId">
-                                Selected Course Department:
-                                <strong style="color: var(--primary);" x-text="courseById(singleCourseId)?.dept_code"></strong>
-                                &mdash; only faculty in this department can be assigned.
+                            <div x-show="openSingleCourse" x-cloak class="tc-combo-menu">
+                                <template x-if="filteredSingleCourses().length === 0">
+                                    <div style="padding: 1rem; text-align: center; font-size: 0.82rem; color: var(--text-muted);">
+                                        No courses match your filter.
+                                    </div>
+                                </template>
+                                <template x-for="c in filteredSingleCourses()" :key="c.id">
+                                    <button type="button" @click="selectSingleCourse(c)" class="tc-combo-item" :class="String(singleCourseId) === String(c.id) ? 'is-selected' : ''">
+                                        <div class="tc-combo-item-top">
+                                            <span class="tc-combo-item-title" x-text="c.code"></span>
+                                            <span class="tc-badge tc-badge-neutral" style="font-size: 0.7rem; font-family: monospace;" x-text="c.credits + ' CH'"></span>
+                                        </div>
+                                        <div class="tc-combo-item-meta">
+                                            <span x-text="c.title"></span>
+                                            <span>&bull;</span>
+                                            <strong x-text="c.dept_code"></strong>
+                                        </div>
+                                    </button>
+                                </template>
                             </div>
                         </div>
 
-                        <!-- Step 3: Eligible Faculty under Course's Department (Searchbar + Dropdown) -->
-                        <div style="border: 1px solid var(--border-subtle); border-left: 4px solid #0D9488; border-radius: 10px; padding: 1rem; background: var(--bg-body); display: flex; flex-direction: column; gap: 0.65rem;">
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <strong style="font-size: 0.88rem; color: var(--text-main);">2nd &bull; Select Department Faculty <span class="required">*</span></strong>
-                                <span class="tc-badge tc-badge-success" style="font-size: 0.7rem;" x-text="activeSingleDeptId() ? (filteredSingleFaculties().length + ' in ' + (deptById(activeSingleDeptId())?.code || 'Dept')) : 'Select dept/course'"></span>
+                        <!-- 2nd: Select Faculty Under Course's Department (Unified Search + Dropdown) -->
+                        <div class="tc-combo-wrap" @click.outside="openSingleFaculty = false" @keydown.escape="openSingleFaculty = false">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                                <label class="tc-label" style="margin: 0;">2nd &bull; Select Department Faculty <span class="required">*</span></label>
+                                <span class="tc-badge tc-badge-success" style="font-size: 0.7rem;" x-text="activeSingleDeptId() ? (filteredSingleFaculties().length + ' scholar(s) in ' + (deptById(activeSingleDeptId())?.code || '')) : 'Select course/dept first'"></span>
                             </div>
 
-                            <div class="tc-form-group" style="margin-bottom: 0;">
-                                <input type="text" x-model="singleFacultySearch" class="tc-input" placeholder="Search faculty by name, ID, or designation..." :disabled="!activeSingleDeptId()">
+                            <div class="tc-combo-input-box">
+                                <i data-lucide="search" class="tc-combo-icon"></i>
+                                <input type="text"
+                                       x-model="singleFacultyQuery"
+                                       @focus="if(activeSingleDeptId()) openSingleFaculty = true"
+                                       @input="if(activeSingleDeptId()){ openSingleFaculty = true; singleFacultyId = ''; }"
+                                       class="tc-combo-input"
+                                       :disabled="!activeSingleDeptId()"
+                                       :placeholder="activeSingleDeptId() ? 'Search faculty by name, ID, or designation...' : 'Select a department or course first...'">
+                                <div class="tc-combo-actions">
+                                    <button type="button" x-show="singleFacultyQuery && activeSingleDeptId()" @click="clearSingleFaculty(); openSingleFaculty = true;" class="tc-combo-btn" title="Clear faculty">
+                                        <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+                                    </button>
+                                    <button type="button" x-show="activeSingleDeptId()" @click="openSingleFaculty = !openSingleFaculty" class="tc-combo-btn" title="Toggle faculty list">
+                                        <i data-lucide="chevron-down" style="width: 15px; height: 15px;"></i>
+                                    </button>
+                                </div>
                             </div>
 
-                            <div class="tc-form-group" style="margin-bottom: 0;">
-                                <select name="faculty_user_id" x-model="singleFacultyId" class="tc-select" required :disabled="!activeSingleDeptId()">
-                                    <option value="" x-text="activeSingleDeptId() ? (filteredSingleFaculties().length ? '-- Select Department Faculty --' : '-- No active faculty in this department --') : '-- Select Department or Course first --'"></option>
-                                    <template x-for="f in filteredSingleFaculties()" :key="f.id">
-                                        <option :value="String(f.id)" x-text="f.label" :selected="String(f.id) === String(singleFacultyId)"></option>
-                                    </template>
-                                </select>
-                            </div>
-
-                            <div style="font-size: 0.74rem; color: var(--text-muted);" x-show="activeSingleDeptId() && filteredSingleFaculties().length === 0">
-                                No active faculty found for this department. <a href="{{ route('admin.users.create', ['type' => 'faculty']) }}" style="color: var(--primary); font-weight: 700;">Add Faculty &rarr;</a>
+                            <div x-show="openSingleFaculty && activeSingleDeptId()" x-cloak class="tc-combo-menu">
+                                <template x-if="filteredSingleFaculties().length === 0">
+                                    <div style="padding: 1rem; text-align: center; font-size: 0.82rem; color: var(--text-muted);">
+                                        No active faculty found in this department.
+                                        <a href="{{ route('admin.users.create', ['type' => 'faculty']) }}" style="color: var(--primary); font-weight: 700;">Add Faculty &rarr;</a>
+                                    </div>
+                                </template>
+                                <template x-for="f in filteredSingleFaculties()" :key="f.id">
+                                    <button type="button" @click="selectSingleFaculty(f)" class="tc-combo-item" :class="String(singleFacultyId) === String(f.id) ? 'is-selected' : ''">
+                                        <div class="tc-combo-item-top">
+                                            <span class="tc-combo-item-title" x-text="f.name"></span>
+                                            <span class="tc-badge tc-badge-info" style="font-size: 0.7rem; font-family: monospace;" x-text="f.course_count + ' courses • ' + f.total_credits + ' CH'"></span>
+                                        </div>
+                                        <div class="tc-combo-item-meta">
+                                            <span x-text="f.designation"></span>
+                                            <span>&bull;</span>
+                                            <span style="font-family: monospace;" x-text="f.code_id"></span>
+                                            <span>&bull;</span>
+                                            <strong x-text="f.dept_code"></strong>
+                                        </div>
+                                    </button>
+                                </template>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Step 4: Semester, Section, Role & Action -->
-                    <div class="tc-grid tc-grid-4">
-                        <div class="tc-form-group">
+                    <!-- Step 4: Academic Semester, Section, Instruction Role & Submit -->
+                    <div class="tc-grid tc-grid-4" style="gap: 1rem;">
+                        <!-- Semester Combobox -->
+                        <div class="tc-combo-wrap" @click.outside="openSingleSem = false" @keydown.escape="openSingleSem = false">
                             <label class="tc-label">Academic Semester <span class="required">*</span></label>
-                            <input type="text" x-model="singleSemSearch" class="tc-input" placeholder="Search semester..." style="margin-bottom: 0.35rem; font-size: 0.8rem; padding: 0.35rem 0.6rem;">
-                            <select name="semester_id" x-model="singleSemId" class="tc-select" required>
-                                <template x-for="s in filteredSemesters(singleSemSearch)" :key="s.id">
-                                    <option :value="String(s.id)" x-text="s.label" :selected="String(s.id) === String(singleSemId)"></option>
+                            <div class="tc-combo-input-box">
+                                <i data-lucide="calendar" class="tc-combo-icon"></i>
+                                <input type="text"
+                                       x-model="singleSemQuery"
+                                       @focus="openSingleSem = true"
+                                       @input="openSingleSem = true"
+                                       class="tc-combo-input"
+                                       placeholder="Search semester...">
+                                <div class="tc-combo-actions">
+                                    <button type="button" @click="openSingleSem = !openSingleSem" class="tc-combo-btn">
+                                        <i data-lucide="chevron-down" style="width: 15px; height: 15px;"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div x-show="openSingleSem" x-cloak class="tc-combo-menu">
+                                <template x-for="s in filteredSemesters(singleSemQuery, singleSemId)" :key="s.id">
+                                    <button type="button" @click="singleSemId = String(s.id); singleSemQuery = s.label; openSingleSem = false;" class="tc-combo-item" :class="String(singleSemId) === String(s.id) ? 'is-selected' : ''">
+                                        <div class="tc-combo-item-top">
+                                            <span class="tc-combo-item-title" x-text="s.name"></span>
+                                            <span x-show="s.is_current" class="tc-badge tc-badge-success" style="font-size: 0.68rem;">Active</span>
+                                        </div>
+                                    </button>
                                 </template>
-                            </select>
+                            </div>
                         </div>
 
-                        <div class="tc-form-group">
+                        <!-- Section Unified Search/Input + Dropdown -->
+                        <div class="tc-combo-wrap" @click.outside="openSingleSection = false" @keydown.escape="openSingleSection = false">
                             <label class="tc-label">Section Label</label>
-                            <input type="text" name="section_label" list="section-presets" class="tc-input" placeholder="Select or type (e.g. A, B)" maxlength="20">
-                            <datalist id="section-presets">
-                                <option value="A">Section A</option>
-                                <option value="B">Section B</option>
-                                <option value="C">Section C</option>
-                                <option value="D">Section D</option>
-                            </datalist>
-                            <span class="tc-help-text">Defaults to Section A if empty.</span>
+                            <div class="tc-combo-input-box">
+                                <i data-lucide="grid" class="tc-combo-icon"></i>
+                                <input type="text"
+                                       name="section_label"
+                                       x-model="singleSectionLabel"
+                                       @focus="openSingleSection = true"
+                                       @input="openSingleSection = true"
+                                       class="tc-combo-input"
+                                       maxlength="20"
+                                       placeholder="Search or type (A, B...)">
+                                <div class="tc-combo-actions">
+                                    <button type="button" x-show="singleSectionLabel" @click="singleSectionLabel = ''; openSingleSection = true;" class="tc-combo-btn">
+                                        <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+                                    </button>
+                                    <button type="button" @click="openSingleSection = !openSingleSection" class="tc-combo-btn">
+                                        <i data-lucide="chevron-down" style="width: 15px; height: 15px;"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div x-show="openSingleSection" x-cloak class="tc-combo-menu">
+                                <template x-for="sec in sectionPresets.filter(p => !singleSectionLabel || p.label.toLowerCase().includes(singleSectionLabel.toLowerCase()))" :key="sec.value">
+                                    <button type="button" @click="singleSectionLabel = sec.value; openSingleSection = false;" class="tc-combo-item" :class="singleSectionLabel.toUpperCase() === sec.value ? 'is-selected' : ''">
+                                        <div class="tc-combo-item-top">
+                                            <span class="tc-combo-item-title" x-text="sec.label"></span>
+                                            <span class="tc-combo-item-meta" x-text="sec.desc"></span>
+                                        </div>
+                                    </button>
+                                </template>
+                            </div>
                         </div>
 
-                        <div class="tc-form-group">
+                        <!-- Instruction Role Combobox -->
+                        <div class="tc-combo-wrap" @click.outside="openSingleRole = false" @keydown.escape="openSingleRole = false">
                             <label class="tc-label">Instruction Role <span class="required">*</span></label>
-                            <select name="role_type" x-model="singleRoleType" class="tc-select" required>
-                                <option value="primary">Primary Course Instructor</option>
-                                <option value="co-instructor">Co-Instructor</option>
-                                <option value="lab-instructor">Lab / Tutorial Instructor</option>
-                            </select>
-                            <input type="text" name="notes" class="tc-input" placeholder="Optional note / room remark" style="margin-top: 0.35rem; font-size: 0.8rem;">
+                            <div class="tc-combo-input-box">
+                                <i data-lucide="user-check" class="tc-combo-icon"></i>
+                                <input type="text"
+                                       x-model="singleRoleQuery"
+                                       @focus="openSingleRole = true"
+                                       @input="openSingleRole = true"
+                                       class="tc-combo-input"
+                                       placeholder="Search role...">
+                                <div class="tc-combo-actions">
+                                    <button type="button" @click="openSingleRole = !openSingleRole" class="tc-combo-btn">
+                                        <i data-lucide="chevron-down" style="width: 15px; height: 15px;"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div x-show="openSingleRole" x-cloak class="tc-combo-menu">
+                                <template x-for="r in filteredRoles(singleRoleQuery, singleRoleType)" :key="r.value">
+                                    <button type="button" @click="singleRoleType = r.value; singleRoleQuery = r.label; openSingleRole = false;" class="tc-combo-item" :class="singleRoleType === r.value ? 'is-selected' : ''">
+                                        <div class="tc-combo-item-title" x-text="r.label"></div>
+                                        <div class="tc-combo-item-meta" x-text="r.desc"></div>
+                                    </button>
+                                </template>
+                            </div>
                         </div>
 
-                        <div class="tc-form-group" style="display: flex; flex-direction: column; justify-content: flex-end;">
-                            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.55rem; cursor: pointer;">
-                                <input type="checkbox" name="sync_section" value="1" checked> Sync offered section for Gradebook &amp; Routine
+                        <!-- Remarks & Submit -->
+                        <div class="tc-form-group" style="display: flex; flex-direction: column; justify-content: flex-end; margin-bottom: 0;">
+                            <input type="text" name="notes" class="tc-input" placeholder="Optional remark / room note" style="margin-bottom: 0.45rem; font-size: 0.82rem;">
+                            <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 0.45rem; cursor: pointer;">
+                                <input type="checkbox" name="sync_section" value="1" checked> Sync section in Gradebook &amp; Routine
                             </label>
                             <button type="submit" class="tc-btn tc-btn-primary" style="width: 100%; justify-content: center; padding: 0.65rem 1rem;">
                                 <i data-lucide="check-circle" style="width: 16px; height: 16px;"></i>
@@ -442,48 +862,73 @@
                     </div>
                 </form>
 
-                <!-- MULTI-COURSE BULK ALLOCATION (Same 3-step Filter: Department -> Courses -> Dept Faculty) -->
-                <form x-show="assignMode === 'bulk'" x-cloak action="{{ route('admin.faculty-courses.store-bulk') }}" method="POST" style="display: flex; flex-direction: column; gap: 1.15rem;">
+                <!-- MULTI-COURSE BULK ALLOCATION (Same Unified Single-Field Searchable Dropdowns) -->
+                <form x-show="assignMode === 'bulk'"
+                      x-cloak
+                      @submit="validateBulkSubmit($event)"
+                      action="{{ route('admin.faculty-courses.store-bulk') }}"
+                      method="POST"
+                      style="display: flex; flex-direction: column; gap: 1.15rem;">
                     @csrf
+                    <input type="hidden" name="faculty_user_id" :value="bulkFacultyId">
+                    <input type="hidden" name="semester_id" :value="bulkSemId">
+                    <input type="hidden" name="role_type" :value="bulkRoleType">
 
-                    <!-- Step 1: Select Department (Searchbar + Dropdown) -->
-                    <div style="border: 1px solid var(--border-subtle); border-left: 4px solid #7C3AED; border-radius: 10px; padding: 0.95rem; background: var(--bg-body);">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
-                            <strong style="font-size: 0.86rem; color: var(--text-main);">Step 1: Select Department <span class="required">*</span></strong>
-                            <span class="tc-badge tc-badge-info" style="font-size: 0.72rem;" x-text="bulkDeptId ? ('Active Dept: ' + (deptById(bulkDeptId)?.code || '')) : 'Select Department'"></span>
+                    <!-- Step 1: Select Department (Unified Single-Field Search + Dropdown) -->
+                    <div class="tc-combo-wrap" @click.outside="openBulkDept = false" @keydown.escape="openBulkDept = false">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                            <label class="tc-label" style="margin: 0;">Step 1: Select Department <span class="required">*</span></label>
+                            <span class="tc-badge tc-badge-info" style="font-size: 0.72rem;" x-text="bulkDeptId ? ('Active Dept: ' + (deptById(bulkDeptId)?.code || '')) : 'Choose Department'"></span>
                         </div>
-                        <div class="tc-grid tc-grid-2">
-                            <div class="tc-form-group" style="margin-bottom: 0;">
-                                <label class="tc-label" style="font-size: 0.75rem;">Search Department</label>
-                                <input type="text" x-model="bulkDeptSearch" class="tc-input" placeholder="Search department by name or code..." :disabled="isDeptScoped">
+
+                        <div class="tc-combo-input-box">
+                            <i data-lucide="search" class="tc-combo-icon"></i>
+                            <input type="text"
+                                   x-model="bulkDeptQuery"
+                                   @focus="if(!isDeptScoped) openBulkDept = true"
+                                   @input="if(!isDeptScoped){ openBulkDept = true; if(!bulkDeptQuery) clearBulkDept(); }"
+                                   class="tc-combo-input"
+                                   placeholder="Search & select department (e.g. CSE, EEE)..."
+                                   :disabled="isDeptScoped">
+                            <div class="tc-combo-actions">
+                                <button type="button" x-show="bulkDeptId && !isDeptScoped" @click="clearBulkDept()" class="tc-combo-btn" title="Clear department">
+                                    <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+                                </button>
+                                <button type="button" x-show="!isDeptScoped" @click="openBulkDept = !openBulkDept" class="tc-combo-btn">
+                                    <i data-lucide="chevron-down" style="width: 15px; height: 15px;"></i>
+                                </button>
                             </div>
-                            <div class="tc-form-group" style="margin-bottom: 0;">
-                                <label class="tc-label" style="font-size: 0.75rem;">Department</label>
-                                <select x-model="bulkDeptId" @change="onBulkDeptChange()" class="tc-select" :disabled="isDeptScoped" required>
-                                    @if(!$scopedDeptId)
-                                        <option value="">-- Choose Department --</option>
-                                    @endif
-                                    <template x-for="d in filteredDepts(bulkDeptSearch)" :key="d.id">
-                                        <option :value="String(d.id)" x-text="d.label" :selected="String(d.id) === String(bulkDeptId)"></option>
-                                    </template>
-                                </select>
-                            </div>
+                        </div>
+
+                        <div x-show="openBulkDept" x-cloak class="tc-combo-menu">
+                            <template x-for="d in filteredDepts(bulkDeptQuery, bulkDeptId)" :key="d.id">
+                                <button type="button" @click="selectBulkDept(d)" class="tc-combo-item" :class="String(bulkDeptId) === String(d.id) ? 'is-selected' : ''">
+                                    <div class="tc-combo-item-top">
+                                        <span class="tc-combo-item-title" x-text="d.code"></span>
+                                        <span class="tc-badge tc-badge-info" style="font-size: 0.68rem;">Department</span>
+                                    </div>
+                                    <div class="tc-combo-item-meta" x-text="d.name"></div>
+                                </button>
+                            </template>
                         </div>
                     </div>
 
-                    <!-- Step 2: Department Courses Multi-Select (Searchbar + Checkboxes) -->
-                    <div style="border: 1px solid var(--border-subtle); border-left: 4px solid var(--primary); border-radius: 10px; padding: 1rem; background: var(--bg-body);">
-                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.65rem; margin-bottom: 0.75rem;">
+                    <!-- Step 2: Department Courses Multi-Select Unified Search & Checklist -->
+                    <div style="border: 1.5px solid var(--border-subtle); border-radius: 12px; background: var(--bg-card); overflow: hidden;">
+                        <div style="padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--border-subtle); background: var(--bg-body); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.65rem;">
                             <div>
                                 <strong style="font-size: 0.88rem; color: var(--text-main);">Step 2: Select Courses in <span x-text="deptById(bulkDeptId)?.code || 'Department'"></span> <span class="required">*</span></strong>
-                                <div style="font-size: 0.75rem; color: var(--text-muted);">
+                                <div style="font-size: 0.74rem; color: var(--text-muted);">
                                     Showing <span x-text="filteredBulkCourses().length"></span> course(s) &bull;
                                     <strong style="color: var(--primary);" x-text="bulkSelectedCourseIds.length"></strong> selected
                                 </div>
                             </div>
 
-                            <div style="display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center;">
-                                <input type="text" x-model="bulkCourseSearch" class="tc-input" placeholder="Search courses by code or title..." style="width: 240px; padding: 0.38rem 0.65rem; font-size: 0.8rem;" :disabled="!bulkDeptId">
+                            <div style="display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; flex: 1; justify-content: flex-end; min-width: 240px;">
+                                <div class="tc-combo-input-box" style="flex: 1; max-width: 280px;">
+                                    <i data-lucide="search" class="tc-combo-icon" style="left: 0.7rem;"></i>
+                                    <input type="text" x-model="bulkCourseSearch" class="tc-combo-input" style="padding: 0.42rem 0.75rem 0.42rem 2.1rem; font-size: 0.82rem;" placeholder="Search courses by code or title..." :disabled="!bulkDeptId">
+                                </div>
                                 <button type="button" @click="selectAllFilteredBulkCourses()" class="tc-btn tc-btn-outline tc-btn-sm" :disabled="!bulkDeptId || filteredBulkCourses().length === 0">Select All</button>
                                 <button type="button" @click="clearBulkCourses()" class="tc-btn tc-btn-outline tc-btn-sm" :disabled="bulkSelectedCourseIds.length === 0">Clear</button>
                             </div>
@@ -491,74 +936,153 @@
 
                         <template x-if="!bulkDeptId">
                             <div style="padding: 1.5rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
-                                Select a department in Step 1 above to view its courses.
+                                Choose a department in Step 1 above to browse its courses.
                             </div>
                         </template>
 
                         <template x-if="bulkDeptId && filteredBulkCourses().length === 0">
                             <div style="padding: 1.5rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
-                                No matching courses found for the selected department/search query.
+                                No matching courses found in this department.
                             </div>
                         </template>
 
                         <div x-show="bulkDeptId && filteredBulkCourses().length > 0"
-                             style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.5rem; max-height: 240px; overflow-y: auto; padding: 0.25rem;">
+                             style="display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 0.5rem; max-height: 240px; overflow-y: auto; padding: 0.75rem;">
                             <template x-for="c in filteredBulkCourses()" :key="c.id">
-                                <label style="display: flex; align-items: center; gap: 0.55rem; padding: 0.55rem 0.7rem; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-card); cursor: pointer; font-size: 0.8rem;">
-                                    <input type="checkbox" name="course_ids[]" :value="String(c.id)" x-model="bulkSelectedCourseIds">
-                                    <span>
-                                        <strong style="font-family: monospace; color: var(--primary);" x-text="c.code"></strong>
-                                        &bull; <span x-text="c.title"></span>
-                                        <span style="color: var(--text-muted);" x-text="'(' + c.credits + ' CH)'"></span>
+                                <label style="display: flex; align-items: flex-start; gap: 0.55rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border-subtle); border-radius: 9px; background: var(--bg-body); cursor: pointer;">
+                                    <input type="checkbox" name="course_ids[]" :value="String(c.id)" x-model="bulkSelectedCourseIds" style="margin-top: 0.2rem;">
+                                    <span style="display: flex; flex-direction: column; gap: 0.12rem;">
+                                        <span style="font-weight: 800; font-size: 0.86rem; color: var(--primary); font-family: monospace;" x-text="c.code + ' • ' + c.credits + ' CH'"></span>
+                                        <span style="font-size: 0.78rem; color: var(--text-main);" x-text="c.title"></span>
                                     </span>
                                 </label>
                             </template>
                         </div>
                     </div>
 
-                    <!-- Step 3 & Step 4: Eligible Faculty in Same Department (Searchbar + Dropdown) + Semester/Section/Role -->
-                    <div class="tc-grid tc-grid-2">
-                        <div style="border: 1px solid var(--border-subtle); border-left: 4px solid #0D9488; border-radius: 10px; padding: 1rem; background: var(--bg-body); display: flex; flex-direction: column; gap: 0.65rem;">
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <strong style="font-size: 0.88rem; color: var(--text-main);">Step 3: Select Department Faculty <span class="required">*</span></strong>
+                    <!-- Step 3: Select Department Faculty (Unified Search + Dropdown) & Step 4: Semester/Section/Role -->
+                    <div class="tc-grid tc-grid-2" style="gap: 1.15rem;">
+                        <!-- Step 3: Faculty Unified Combobox -->
+                        <div class="tc-combo-wrap" @click.outside="openBulkFaculty = false" @keydown.escape="openBulkFaculty = false">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                                <label class="tc-label" style="margin: 0;">Step 3: Select Department Faculty <span class="required">*</span></label>
                                 <span class="tc-badge tc-badge-success" style="font-size: 0.7rem;" x-text="bulkDeptId ? (filteredBulkFaculties().length + ' scholar(s) in ' + (deptById(bulkDeptId)?.code || '')) : 'Select dept'"></span>
                             </div>
-                            <input type="text" x-model="bulkFacultySearch" class="tc-input" placeholder="Search department faculty by name, ID, or designation..." :disabled="!bulkDeptId">
-                            <select name="faculty_user_id" x-model="bulkFacultyId" class="tc-select" required :disabled="!bulkDeptId">
-                                <option value="" x-text="bulkDeptId ? (filteredBulkFaculties().length ? '-- Select Department Faculty Scholar --' : '-- No faculty in this department --') : '-- Choose Department first --'"></option>
-                                <template x-for="f in filteredBulkFaculties()" :key="f.id">
-                                    <option :value="String(f.id)" x-text="f.label" :selected="String(f.id) === String(bulkFacultyId)"></option>
-                                </template>
-                            </select>
-                        </div>
 
-                        <div style="border: 1px solid var(--border-subtle); border-radius: 10px; padding: 1rem; background: var(--bg-body); display: flex; flex-direction: column; gap: 0.65rem;">
-                            <div class="tc-grid tc-grid-2">
-                                <div class="tc-form-group" style="margin-bottom: 0;">
-                                    <label class="tc-label">Semester <span class="required">*</span></label>
-                                    <input type="text" x-model="bulkSemSearch" class="tc-input" placeholder="Search semester..." style="margin-bottom: 0.3rem; font-size: 0.78rem; padding: 0.3rem 0.55rem;">
-                                    <select name="semester_id" x-model="bulkSemId" class="tc-select" required>
-                                        <template x-for="s in filteredSemesters(bulkSemSearch)" :key="s.id">
-                                            <option :value="String(s.id)" x-text="s.label" :selected="String(s.id) === String(bulkSemId)"></option>
-                                        </template>
-                                    </select>
-                                </div>
-                                <div class="tc-form-group" style="margin-bottom: 0;">
-                                    <label class="tc-label">Section &amp; Role</label>
-                                    <input type="text" name="section_label" list="section-presets" class="tc-input" placeholder="Section (e.g. A)" style="margin-bottom: 0.3rem;">
-                                    <select name="role_type" class="tc-select" required>
-                                        <option value="primary">Primary Instructor</option>
-                                        <option value="co-instructor">Co-Instructor</option>
-                                        <option value="lab-instructor">Lab Instructor</option>
-                                    </select>
+                            <div class="tc-combo-input-box">
+                                <i data-lucide="search" class="tc-combo-icon"></i>
+                                <input type="text"
+                                       x-model="bulkFacultyQuery"
+                                       @focus="if(bulkDeptId) openBulkFaculty = true"
+                                       @input="if(bulkDeptId){ openBulkFaculty = true; bulkFacultyId = ''; }"
+                                       class="tc-combo-input"
+                                       :disabled="!bulkDeptId"
+                                       :placeholder="bulkDeptId ? 'Search faculty by name, ID, or designation...' : 'Choose department first...'">
+                                <div class="tc-combo-actions">
+                                    <button type="button" x-show="bulkFacultyQuery && bulkDeptId" @click="clearBulkFaculty(); openBulkFaculty = true;" class="tc-combo-btn">
+                                        <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+                                    </button>
+                                    <button type="button" x-show="bulkDeptId" @click="openBulkFaculty = !openBulkFaculty" class="tc-combo-btn">
+                                        <i data-lucide="chevron-down" style="width: 15px; height: 15px;"></i>
+                                    </button>
                                 </div>
                             </div>
 
-                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.25rem;">
-                                <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--text-muted); cursor: pointer;">
-                                    <input type="checkbox" name="sync_section" value="1" checked> Sync offered sections for Gradebook &amp; Routine
+                            <div x-show="openBulkFaculty && bulkDeptId" x-cloak class="tc-combo-menu">
+                                <template x-if="filteredBulkFaculties().length === 0">
+                                    <div style="padding: 1rem; text-align: center; font-size: 0.82rem; color: var(--text-muted);">
+                                        No active faculty in this department.
+                                    </div>
+                                </template>
+                                <template x-for="f in filteredBulkFaculties()" :key="f.id">
+                                    <button type="button" @click="selectBulkFaculty(f)" class="tc-combo-item" :class="String(bulkFacultyId) === String(f.id) ? 'is-selected' : ''">
+                                        <div class="tc-combo-item-top">
+                                            <span class="tc-combo-item-title" x-text="f.name"></span>
+                                            <span class="tc-badge tc-badge-info" style="font-size: 0.7rem; font-family: monospace;" x-text="f.course_count + ' courses • ' + f.total_credits + ' CH'"></span>
+                                        </div>
+                                        <div class="tc-combo-item-meta">
+                                            <span x-text="f.designation"></span>
+                                            <span>&bull;</span>
+                                            <span style="font-family: monospace;" x-text="f.code_id"></span>
+                                            <span>&bull;</span>
+                                            <strong x-text="f.dept_code"></strong>
+                                        </div>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Step 4: Semester, Section, Role & Submit -->
+                        <div class="tc-grid tc-grid-2" style="gap: 0.85rem;">
+                            <div class="tc-combo-wrap" @click.outside="openBulkSem = false" @keydown.escape="openBulkSem = false">
+                                <label class="tc-label">Semester <span class="required">*</span></label>
+                                <div class="tc-combo-input-box">
+                                    <i data-lucide="calendar" class="tc-combo-icon"></i>
+                                    <input type="text" x-model="bulkSemQuery" @focus="openBulkSem = true" @input="openBulkSem = true" class="tc-combo-input" placeholder="Search semester...">
+                                    <div class="tc-combo-actions">
+                                        <button type="button" @click="openBulkSem = !openBulkSem" class="tc-combo-btn">
+                                            <i data-lucide="chevron-down" style="width: 15px; height: 15px;"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div x-show="openBulkSem" x-cloak class="tc-combo-menu">
+                                    <template x-for="s in filteredSemesters(bulkSemQuery, bulkSemId)" :key="s.id">
+                                        <button type="button" @click="bulkSemId = String(s.id); bulkSemQuery = s.label; openBulkSem = false;" class="tc-combo-item" :class="String(bulkSemId) === String(s.id) ? 'is-selected' : ''">
+                                            <div class="tc-combo-item-top">
+                                                <span class="tc-combo-item-title" x-text="s.name"></span>
+                                                <span x-show="s.is_current" class="tc-badge tc-badge-success" style="font-size: 0.68rem;">Active</span>
+                                            </div>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <div class="tc-combo-wrap" @click.outside="openBulkSection = false" @keydown.escape="openBulkSection = false">
+                                <label class="tc-label">Section Label</label>
+                                <div class="tc-combo-input-box">
+                                    <i data-lucide="grid" class="tc-combo-icon"></i>
+                                    <input type="text" name="section_label" x-model="bulkSectionLabel" @focus="openBulkSection = true" @input="openBulkSection = true" class="tc-combo-input" placeholder="Section (A, B...)">
+                                    <div class="tc-combo-actions">
+                                        <button type="button" @click="openBulkSection = !openBulkSection" class="tc-combo-btn">
+                                            <i data-lucide="chevron-down" style="width: 15px; height: 15px;"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div x-show="openBulkSection" x-cloak class="tc-combo-menu">
+                                    <template x-for="sec in sectionPresets" :key="sec.value">
+                                        <button type="button" @click="bulkSectionLabel = sec.value; openBulkSection = false;" class="tc-combo-item">
+                                            <div class="tc-combo-item-title" x-text="sec.label"></div>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <div class="tc-combo-wrap" @click.outside="openBulkRole = false" @keydown.escape="openBulkRole = false">
+                                <label class="tc-label">Instruction Role <span class="required">*</span></label>
+                                <div class="tc-combo-input-box">
+                                    <i data-lucide="user-check" class="tc-combo-icon"></i>
+                                    <input type="text" x-model="bulkRoleQuery" @focus="openBulkRole = true" @input="openBulkRole = true" class="tc-combo-input" placeholder="Search role...">
+                                    <div class="tc-combo-actions">
+                                        <button type="button" @click="openBulkRole = !openBulkRole" class="tc-combo-btn">
+                                            <i data-lucide="chevron-down" style="width: 15px; height: 15px;"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div x-show="openBulkRole" x-cloak class="tc-combo-menu">
+                                    <template x-for="r in filteredRoles(bulkRoleQuery, bulkRoleType)" :key="r.value">
+                                        <button type="button" @click="bulkRoleType = r.value; bulkRoleQuery = r.label; openBulkRole = false;" class="tc-combo-item" :class="bulkRoleType === r.value ? 'is-selected' : ''">
+                                            <div class="tc-combo-item-title" x-text="r.label"></div>
+                                            <div class="tc-combo-item-meta" x-text="r.desc"></div>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; flex-direction: column; justify-content: flex-end;">
+                                <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 0.45rem; cursor: pointer;">
+                                    <input type="checkbox" name="sync_section" value="1" checked> Sync offered sections
                                 </label>
-                                <button type="submit" class="tc-btn tc-btn-primary">
+                                <button type="submit" class="tc-btn tc-btn-primary" style="width: 100%; justify-content: center;">
                                     <i data-lucide="layers" style="width: 15px; height: 15px;"></i>
                                     <span>Bulk Allocate Courses</span>
                                 </button>
