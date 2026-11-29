@@ -18,6 +18,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicAdmissionController;
 use App\Http\Controllers\PublicPortfolioController;
 use App\Http\Controllers\RecycleBinController;
+use App\Http\Controllers\StudentInfoController;
 use App\Http\Controllers\StudentPortalController;
 use Illuminate\Support\Facades\Route;
 
@@ -126,6 +127,11 @@ Route::middleware(['auth', 'active.account'])->group(function () {
         Route::post('/results/save', [FacultyResultController::class, 'saveMarks'])->name('results.save');
         Route::post('/results/{section}/request-edit', [FacultyResultController::class, 'requestEdit'])->name('results.request-edit');
     });
+
+    // Institutional & Faculty Student Info Lookup
+    Route::get('/student-info', [StudentInfoController::class, 'index'])
+        ->middleware('role:super-admin,vice-chancellor,pro-vice-chancellor,registrar,dean,department-head,admission-officer,academic-officer,examination-controller,accounts-officer,teacher-faculty,faculty')
+        ->name('student-info.index');
 
     // Notices & Notifications
     Route::get('/notices', [CommunicationController::class, 'notices'])->name('notices.index');

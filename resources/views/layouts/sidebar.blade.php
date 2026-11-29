@@ -76,6 +76,11 @@
                 <span class="tc-sidebar-text">Exams &amp; Results Ledger</span>
             </a>
 
+            <a href="{{ route('student-info.index') }}" class="tc-nav-link {{ request()->routeIs('student-info.*') ? 'active' : '' }}">
+                <i data-lucide="user-search" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Student Info</span>
+            </a>
+
             @if($navUser->hasRole('examination-controller') && !($navUser->isAdmin() || $navUser->hasRole(['department-head', 'dean', 'registrar', 'admission-officer', 'accounts-officer'])))
                 <a href="{{ route('admin.exam-permissions.index') }}" class="tc-nav-link {{ request()->routeIs('admin.exam-permissions.*') ? 'active' : '' }}">
                     <i data-lucide="qr-code" class="tc-nav-icon"></i>
@@ -110,6 +115,11 @@
             <a href="{{ route('faculty.results.index') }}" class="tc-nav-link {{ request()->routeIs('faculty.results.*') ? 'active' : '' }}">
                 <i data-lucide="file-spreadsheet" class="tc-nav-icon"></i>
                 <span class="tc-sidebar-text">Result Publishing (100M)</span>
+            </a>
+
+            <a href="{{ route('student-info.index') }}" class="tc-nav-link {{ request()->routeIs('student-info.*') ? 'active' : '' }}">
+                <i data-lucide="user-search" class="tc-nav-icon"></i>
+                <span class="tc-sidebar-text">Student Info</span>
             </a>
         @elseif($navUser->isStudent())
             <!-- Student Academic & ERP Modules -->
@@ -206,6 +216,13 @@
                 <i data-lucide="users" class="tc-nav-icon"></i>
                 <span class="tc-sidebar-text">User Accounts</span>
             </a>
+
+            @if(!$isAdminNav && !$navUser->isFaculty())
+                <a href="{{ route('student-info.index') }}" class="tc-nav-link {{ request()->routeIs('student-info.*') ? 'active' : '' }}">
+                    <i data-lucide="user-search" class="tc-nav-icon"></i>
+                    <span class="tc-sidebar-text">Student Info</span>
+                </a>
+            @endif
 
             <a href="{{ route('admin.admissions.index') }}" class="tc-nav-link {{ request()->routeIs('admin.admissions.*') ? 'active' : '' }}">
                 <i data-lucide="user-plus" class="tc-nav-icon"></i>
