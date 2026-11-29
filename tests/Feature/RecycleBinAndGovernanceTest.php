@@ -30,7 +30,8 @@ class RecycleBinAndGovernanceTest extends TestCase
         $this->seed(\Database\Seeders\DatabaseSeeder::class);
 
         $this->superAdmin = User::whereHas('roles', fn ($q) => $q->where('slug', 'super-admin'))->first();
-        $this->uniAdmin = User::whereHas('roles', fn ($q) => $q->where('slug', 'university-administrator'))->first();
+        $this->uniAdmin = User::whereHas('roles', fn ($q) => $q->where('slug', 'registrar'))->first()
+            ?? User::whereHas('roles', fn ($q) => $q->where('slug', 'department-head'))->first();
         $this->student = User::where('account_type', 'student')->where('verification_status', 'verified')->first();
         $this->faculty = User::where('account_type', 'faculty')->where('verification_status', 'verified')->first();
     }

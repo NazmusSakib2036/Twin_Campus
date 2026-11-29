@@ -94,9 +94,9 @@ class UsersAndProfilesSeeder extends Seeder
                 'email_verified_at' => now(),
             ]
         );
-        $univAdminRole = Role::where('slug', 'university-administrator')->first();
-        if ($univAdminRole) {
-            $admin->roles()->syncWithoutDetaching([$univAdminRole->id]);
+        $registrarRole = Role::where('slug', 'registrar')->first();
+        if ($registrarRole) {
+            $admin->roles()->syncWithoutDetaching([$registrarRole->id]);
         }
         $identityService->generateOfficialId($admin, $superAdmin);
 

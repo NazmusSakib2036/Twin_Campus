@@ -26,7 +26,7 @@ class FinanceController extends Controller
 
     protected function isTreasuryAdmin(User $user): bool
     {
-        return !$user->isStudent() && ($user->isAdmin() || $user->hasRole(['accounts-officer', 'auditor']));
+        return !$user->isStudent() && ($user->isAdmin() || $user->hasRole(['accounts-officer']));
     }
 
     /**

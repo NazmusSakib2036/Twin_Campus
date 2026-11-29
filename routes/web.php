@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DigitalIdCardController;
 use App\Http\Controllers\ExamPermissionController;
 use App\Http\Controllers\FaceAuthController;
+use App\Http\Controllers\FacultyCourseAssignmentController;
 use App\Http\Controllers\FacultyResultController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\GlobalSearchController;
@@ -120,7 +121,7 @@ Route::middleware(['auth', 'active.account'])->group(function () {
     });
 
     // Faculty 100-Mark Assessment & Result Publishing Portal
-    Route::prefix('faculty')->name('faculty.')->middleware('role:super-admin,university-administrator,examination-controller,department-head,dean,teacher-faculty,faculty')->group(function () {
+    Route::prefix('faculty')->name('faculty.')->middleware('role:super-admin,examination-controller,department-head,dean,teacher-faculty,faculty')->group(function () {
         Route::get('/results', [FacultyResultController::class, 'index'])->name('results.index');
         Route::post('/results/save', [FacultyResultController::class, 'saveMarks'])->name('results.save');
         Route::post('/results/{section}/request-edit', [FacultyResultController::class, 'requestEdit'])->name('results.request-edit');
@@ -132,14 +133,23 @@ Route::middleware(['auth', 'active.account'])->group(function () {
     Route::post('/notifications/read-all', [CommunicationController::class, 'markAllNotificationsRead'])->name('notifications.read-all');
 
     // Exam Permission Review Queue (Accounts, Examination Controller, Dean, Dept Head, Super Admin)
-    Route::prefix('admin/exam-permissions')->name('admin.exam-permissions.')->middleware('role:super-admin,university-administrator,vice-chancellor,pro-vice-chancellor,registrar,dean,department-head,accounts-officer,examination-controller')->group(function () {
+    Route::prefix('admin/exam-permissions')->name('admin.exam-permissions.')->middleware('role:super-admin,vice-chancellor,pro-vice-chancellor,registrar,dean,department-head,accounts-officer,examination-controller')->group(function () {
         Route::get('/', [ExamPermissionController::class, 'adminIndex'])->name('index');
         Route::post('/{permission}/approve', [ExamPermissionController::class, 'approve'])->name('approve');
         Route::post('/{permission}/reject', [ExamPermissionController::class, 'reject'])->name('reject');
     });
 
+    // Faculty Course Allocation (Strictly Super Admin & Department Head)
+    Route::prefix('admin/faculty-courses')->name('admin.faculty-courses.')->middleware('role:super-admin,department-head')->group(function () {
+        Route::get('/', [FacultyCourseAssignmentController::class, 'index'])->name('index');
+        Route::post('/', [FacultyCourseAssignmentController::class, 'store'])->name('store');
+        Route::post('/bulk', [FacultyCourseAssignmentController::class, 'storeBulk'])->name('store-bulk');
+        Route::post('/{assignment}/toggle', [FacultyCourseAssignmentController::class, 'toggle'])->name('toggle');
+        Route::delete('/{assignment}', [FacultyCourseAssignmentController::class, 'destroy'])->name('destroy');
+    });
+
     // Administrative Governance Modules (Protected by Role/Permission)
-    Route::prefix('admin')->name('admin.')->middleware('role:super-admin,university-administrator,vice-chancellor,pro-vice-chancellor,registrar,dean,department-head,admission-officer,accounts-officer,hr-manager')->group(function () {
+    Route::prefix('admin')->name('admin.')->middleware('role:super-admin,vice-chancellor,pro-vice-chancellor,registrar,dean,department-head,admission-officer,accounts-officer')->group(function () {
         // Profile Approvals Center (Strict Review & One-Time Workflow)
         Route::get('/profile-approvals', [AdminProfileApprovalController::class, 'index'])->name('profile-approvals.index');
         Route::get('/profile-approvals/{submission}', [AdminProfileApprovalController::class, 'show'])->name('profile-approvals.show');
@@ -148,8 +158,9 @@ Route::middleware(['auth', 'active.account'])->group(function () {
         Route::post('/profile-approvals/{submission}/reject', [AdminProfileApprovalController::class, 'reject'])->name('profile-approvals.reject');
         Route::post('/users/{user}/unlock-profile', [AdminProfileApprovalController::class, 'unlock'])->name('users.unlock-profile');
 
-        // User Accounts & RBAC (Full 360 Inspector, Access & Soft-Delete to Recycle Bin)
+        // User Accounts & RBAC (Full 360 Inspector, Dedicated Create & Soft-Delete to Recycle Bin)
         Route::get('/users', [AdminManagementController::class, 'users'])->name('users.index');
+        Route::get('/users/create', [AdminManagementController::class, 'createUser'])->name('users.create');
         Route::post('/users', [AdminManagementController::class, 'storeUser'])->name('users.store');
         Route::get('/users/{user}', [AdminManagementController::class, 'showUser'])->name('users.show');
         Route::delete('/users/{user}', [AdminManagementController::class, 'destroyUser'])->name('users.destroy');

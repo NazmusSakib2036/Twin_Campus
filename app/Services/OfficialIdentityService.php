@@ -51,7 +51,6 @@ class OfficialIdentityService
             'admin' => '10',
             'faculty' => '20',
             'staff' => '30',
-            'alumni' => '50',
             default => '90',
         };
     }
@@ -78,7 +77,6 @@ class OfficialIdentityService
                 'faculty' => 'TCH',
                 'staff' => 'STF',
                 'admin' => 'ADM',
-                'alumni' => 'ALM',
                 default => 'EMP',
             };
 

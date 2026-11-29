@@ -123,14 +123,6 @@ class ProfileController extends Controller
                 'department_id' => ['nullable', 'exists:departments,id'],
                 'duties_description' => ['nullable', 'string'],
             ]);
-        } elseif ($user->account_type === 'alumni') {
-            $rules = array_merge($rules, [
-                'graduation_year' => ['nullable', 'integer', 'min:1950', 'max:2100'],
-                'degree_obtained' => ['nullable', 'string', 'max:100'],
-                'program_id' => ['nullable', 'exists:programs,id'],
-                'current_organization' => ['nullable', 'string', 'max:150'],
-                'current_designation' => ['nullable', 'string', 'max:100'],
-            ]);
         }
 
         $data = $request->validate($rules);
@@ -355,13 +347,6 @@ class ProfileController extends Controller
         } elseif ($user->account_type === 'staff' || $user->account_type === 'admin') {
             $rules = array_merge($rules, [
                 'duties_description' => ['nullable', 'string'],
-            ]);
-        } elseif ($user->account_type === 'alumni') {
-            $rules = array_merge($rules, [
-                'graduation_year' => ['nullable', 'integer', 'min:1950', 'max:2100'],
-                'degree_obtained' => ['nullable', 'string', 'max:100'],
-                'current_organization' => ['nullable', 'string', 'max:150'],
-                'current_designation' => ['nullable', 'string', 'max:100'],
             ]);
         }
 

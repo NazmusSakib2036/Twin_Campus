@@ -28,6 +28,20 @@ class FacultyProfile extends Model
         'employment_type',
         'joining_date',
         'academic_qualification',
+        'bsc_degree',
+        'bsc_university',
+        'bsc_passing_year',
+        'bsc_cgpa',
+        'msc_degree',
+        'msc_university',
+        'msc_passing_year',
+        'msc_cgpa',
+        'phd_degree',
+        'phd_university',
+        'phd_passing_year',
+        'phd_status',
+        'extra_qualifications',
+        'publications_count',
         'specialization',
         'experience_years',
         'room_number',
@@ -39,8 +53,46 @@ class FacultyProfile extends Model
         'date_of_birth' => 'date',
         'joining_date' => 'date',
         'experience_years' => 'integer',
+        'publications_count' => 'integer',
+        'extra_qualifications' => 'array',
         'is_locked' => 'boolean',
     ];
+
+    /**
+     * Build a readable academic qualification summary from structured degrees.
+     */
+    public static function composeQualificationSummary(array $input): ?string
+    {
+        $parts = [];
+        if (!empty($input['phd_university']) || !empty($input['phd_degree'])) {
+            $label = trim((string) ($input['phd_degree'] ?? 'Ph.D.'));
+            $meta = array_filter([
+                $input['phd_university'] ?? null,
+                $input['phd_passing_year'] ?? ($input['phd_status'] ?? null),
+            ]);
+            $parts[] = $label . (!empty($meta) ? ' (' . implode(', ', $meta) . ')' : '');
+        }
+        if (!empty($input['msc_university']) || !empty($input['msc_degree'])) {
+            $label = trim((string) ($input['msc_degree'] ?? 'M.Sc.'));
+            $meta = array_filter([
+                $input['msc_university'] ?? null,
+                $input['msc_passing_year'] ?? null,
+                !empty($input['msc_cgpa']) ? 'CGPA ' . $input['msc_cgpa'] : null,
+            ]);
+            $parts[] = $label . (!empty($meta) ? ' (' . implode(', ', $meta) . ')' : '');
+        }
+        if (!empty($input['bsc_university']) || !empty($input['bsc_degree'])) {
+            $label = trim((string) ($input['bsc_degree'] ?? 'B.Sc.'));
+            $meta = array_filter([
+                $input['bsc_university'] ?? null,
+                $input['bsc_passing_year'] ?? null,
+                !empty($input['bsc_cgpa']) ? 'CGPA ' . $input['bsc_cgpa'] : null,
+            ]);
+            $parts[] = $label . (!empty($meta) ? ' (' . implode(', ', $meta) . ')' : '');
+        }
+
+        return !empty($parts) ? implode(' | ', $parts) : ($input['academic_qualification'] ?? null);
+    }
 
     public function user(): BelongsTo
     {

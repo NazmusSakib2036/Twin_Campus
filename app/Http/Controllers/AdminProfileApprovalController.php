@@ -90,7 +90,6 @@ class AdminProfileApprovalController extends Controller
             'user.studentProfile.program',
             'user.facultyProfile.designation',
             'user.staffProfile',
-            'user.alumniProfile',
             'documents',
             'correctionRequests.reviewer',
         ]);

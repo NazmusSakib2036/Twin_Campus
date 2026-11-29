@@ -30,7 +30,7 @@ class ExamPermissionController extends Controller
     {
         $actor = Auth::user();
         $canInspect = $actor->hasAnyRole([
-            'super-admin', 'university-administrator', 'examination-controller',
+            'super-admin', 'examination-controller',
             'accounts-officer', 'registrar', 'department-head', 'dean',
         ]);
 
@@ -275,7 +275,7 @@ class ExamPermissionController extends Controller
     public function storeOnlinePermission(Request $request)
     {
         $actor = Auth::user();
-        if (!$actor->isStudent() && !$actor->hasAnyRole(['super-admin', 'university-administrator'])) {
+        if (!$actor->isStudent() && !$actor->hasAnyRole(['super-admin'])) {
             abort(403, 'Unauthorized.');
         }
 
@@ -376,7 +376,7 @@ class ExamPermissionController extends Controller
     public function storeManualPermission(Request $request)
     {
         $actor = Auth::user();
-        if (!$actor->isStudent() && !$actor->hasAnyRole(['super-admin', 'university-administrator'])) {
+        if (!$actor->isStudent() && !$actor->hasAnyRole(['super-admin'])) {
             abort(403, 'Unauthorized.');
         }
 

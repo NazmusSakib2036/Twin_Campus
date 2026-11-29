@@ -41,7 +41,7 @@ class DashboardController extends Controller
         $todayName = Carbon::now()->format('l'); // Sunday, Monday, etc.
 
         // 1. ADMIN DASHBOARD
-        if ($user->isAdmin() || $user->hasRole(['auditor'])) {
+        if ($user->isAdmin()) {
             $todayStr = Carbon::now()->toDateString();
             $todayPaymentQuery = Payment::where('status', 'completed')
                 ->where(function ($q) use ($todayStr) {

@@ -27,12 +27,16 @@ class StaffProfile extends Model
         'joining_date',
         'emergency_contact',
         'duties_description',
+        'education_qualifications',
+        'shift',
+        'office_desk',
         'is_locked',
     ];
 
     protected $casts = [
         'date_of_birth' => 'date',
         'joining_date' => 'date',
+        'education_qualifications' => 'array',
         'is_locked' => 'boolean',
     ];
 

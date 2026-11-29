@@ -34,10 +34,9 @@ class RolesAndPermissionsSeeder extends Seeder
             SystemSetting::updateOrCreate(['key' => $s['key']], $s);
         }
 
-        // 2. Roles (18 required roles)
+        // 2. Roles (13 active institutional roles)
         $roles = [
             ['name' => 'Super Administrator', 'slug' => 'super-admin', 'is_system' => true, 'description' => 'Complete institutional authority and full root system privileges'],
-            ['name' => 'University Administrator', 'slug' => 'university-administrator', 'is_system' => true, 'description' => 'Institutional administrative and operations management'],
             ['name' => 'Vice Chancellor', 'slug' => 'vice-chancellor', 'is_system' => true, 'description' => 'Executive academic leadership and institutional oversight'],
             ['name' => 'Pro Vice Chancellor', 'slug' => 'pro-vice-chancellor', 'is_system' => true, 'description' => 'Academic and student affairs executive leadership'],
             ['name' => 'Registrar', 'slug' => 'registrar', 'is_system' => true, 'description' => 'Official identity records, admissions, certifications and archive'],
@@ -47,19 +46,16 @@ class RolesAndPermissionsSeeder extends Seeder
             ['name' => 'Academic Officer', 'slug' => 'academic-officer', 'is_system' => true, 'description' => 'Course registrations, schedules, routines and degree audits'],
             ['name' => 'Examination Controller', 'slug' => 'examination-controller', 'is_system' => true, 'description' => 'Examination conduct, marks locking, results publication and transcripts'],
             ['name' => 'Accounts Officer', 'slug' => 'accounts-officer', 'is_system' => true, 'description' => 'Tuition billing, waivers, bank and gateway payments reconciliation'],
-            ['name' => 'HR Manager', 'slug' => 'hr-manager', 'is_system' => true, 'description' => 'Faculty/staff appointments, payrolls, leaves and staff attendance'],
-            ['name' => 'Librarian', 'slug' => 'librarian', 'is_system' => true, 'description' => 'Library catalog, circulation, book reservations and digital repositories'],
             ['name' => 'Teacher / Faculty', 'slug' => 'teacher-faculty', 'is_system' => true, 'description' => 'Course delivery, QR attendance, assessment grading and student mentoring'],
             ['name' => 'Student', 'slug' => 'student', 'is_system' => true, 'description' => 'Course registration, routines, class QR attendance, fee payments and results'],
             ['name' => 'Staff', 'slug' => 'staff', 'is_system' => true, 'description' => 'Campus operational tasks, facilities management and departmental support'],
-            ['name' => 'Alumni', 'slug' => 'alumni', 'is_system' => true, 'description' => 'Graduate network, alumni directory and career connections'],
-            ['name' => 'Auditor', 'slug' => 'auditor', 'is_system' => true, 'description' => 'Institutional compliance, financial and activity audit oversight'],
         ];
 
         $roleModels = [];
         foreach ($roles as $r) {
             $roleModels[$r['slug']] = Role::updateOrCreate(['slug' => $r['slug']], $r);
         }
+        Role::whereIn('slug', ['auditor', 'librarian', 'alumni', 'university-administrator', 'hr-manager'])->delete();
 
         // 3. Permissions by Module
         $modules = [
@@ -94,21 +90,6 @@ class RolesAndPermissionsSeeder extends Seeder
 
         // Super Admin gets ALL permissions
         $roleModels['super-admin']->permissions()->sync(array_values($allPermissionIds));
-
-        // University Admin gets operational permissions
-        $adminPermSlugs = [
-            'view-users', 'create-users', 'edit-users', 'review-profiles', 'approve-profiles', 'reject-profiles',
-            'request-profile-corrections', 'unlock-verified-profiles', 'generate-official-id', 'reissue-id-card',
-            'view-digital-id', 'verify-identity', 'manage-faculties', 'manage-departments', 'manage-programs',
-            'manage-courses', 'manage-curricula', 'approve-course-registration', 'manage-class-routine', 'publish-routine',
-            'view-routine', 'view-attendance-reports', 'create-exams', 'publish-results', 'issue-transcripts',
-            'manage-fee-structures', 'generate-invoices', 'collect-payments', 'grant-waivers', 'view-financial-reports',
-            'manage-buildings', 'manage-rooms', 'view-2d-campus-map', 'approve-room-bookings', 'resolve-maintenance',
-            'publish-notices', 'manage-tickets', 'resolve-grievances', 'manage-system-settings', 'view-audit-logs',
-        ];
-        $roleModels['university-administrator']->permissions()->sync(
-            collect($adminPermSlugs)->map(fn($s) => $allPermissionIds[$s] ?? null)->filter()->all()
-        );
 
         // Teacher / Faculty permissions
         $facultyPermSlugs = [

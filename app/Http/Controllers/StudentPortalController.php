@@ -36,7 +36,7 @@ class StudentPortalController extends Controller
     {
         $actor = Auth::user();
         $canInspectAll = $actor->hasAnyRole([
-            'super-admin', 'university-administrator', 'accounts-finance-officer',
+            'super-admin', 'accounts-officer',
             'admission-officer', 'examination-controller', 'department-head', 'dean',
         ]);
 

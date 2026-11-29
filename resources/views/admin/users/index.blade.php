@@ -4,17 +4,8 @@
 
 @section('content')
 <div style="display: flex; flex-direction: column; gap: 1.5rem;" x-data="{ 
-    openCreateModal: false,
     activeUserAccess: null,
     newUserAccess: @json(session('new_user_access')),
-    dobInput: '',
-    passwordInput: '',
-    onDobChange() {
-        if (this.dobInput && /^\d{4}-\d{2}-\d{2}$/.test(this.dobInput)) {
-            const parts = this.dobInput.split('-');
-            this.passwordInput = parts[2] + parts[1] + parts[0];
-        }
-    },
     copied: false,
     copyLoginInfo(name, loginId, phone, password, role) {
         const passLine = password ? `\nInitial Password: ${password}` : '';
@@ -50,10 +41,10 @@
                     <span class="tc-badge tc-badge-danger">{{ $recycleCount }}</span>
                 @endif
             </a>
-            <button type="button" @click="openCreateModal = true" class="tc-btn tc-btn-primary" style="display: flex; align-items: center; gap: 0.5rem;">
+            <a href="{{ route('admin.users.create') }}" class="tc-btn tc-btn-primary" style="display: flex; align-items: center; gap: 0.5rem;">
                 <i data-lucide="user-plus" style="width: 16px; height: 16px;"></i>
                 <span>Provision New Account</span>
-            </button>
+            </a>
         </div>
     </div>
 
@@ -84,25 +75,25 @@
                 </div>
             </a>
 
-            <a href="{{ route('admin.users.index', ['type' => 'admin']) }}" class="tc-card tc-stat-card" style="text-decoration: none;">
+            <a href="{{ route('admin.users.index', ['type' => 'staff']) }}" class="tc-card tc-stat-card" style="text-decoration: none;">
                 <div class="tc-stat-icon-wrapper" style="background: rgba(124, 58, 237, 0.12); color: #7C3AED;">
-                    <i data-lucide="shield" style="width: 24px; height: 24px;"></i>
+                    <i data-lucide="briefcase" style="width: 24px; height: 24px;"></i>
                 </div>
                 <div>
-                    <div class="tc-stat-label">Staff &amp; Administration</div>
-                    <div class="tc-stat-value">{{ $roleStats['staff_admin'] }}</div>
-                    <div class="tc-stat-sub">Governance &amp; Support Staff</div>
+                    <div class="tc-stat-label">Operational Staff</div>
+                    <div class="tc-stat-value">{{ $roleStats['staff'] }}</div>
+                    <div class="tc-stat-sub">Accounts, Labs &amp; Support</div>
                 </div>
             </a>
 
-            <a href="{{ route('admin.users.index', ['type' => 'alumni']) }}" class="tc-card tc-stat-card" style="text-decoration: none;">
+            <a href="{{ route('admin.users.index', ['type' => 'admin']) }}" class="tc-card tc-stat-card" style="text-decoration: none;">
                 <div class="tc-stat-icon-wrapper" style="background: rgba(245, 158, 11, 0.12); color: #F59E0B;">
-                    <i data-lucide="award" style="width: 24px; height: 24px;"></i>
+                    <i data-lucide="shield" style="width: 24px; height: 24px;"></i>
                 </div>
                 <div>
-                    <div class="tc-stat-label">Alumni Network</div>
-                    <div class="tc-stat-value">{{ $roleStats['alumni'] }}</div>
-                    <div class="tc-stat-sub">Verified graduate directory</div>
+                    <div class="tc-stat-label">Administration</div>
+                    <div class="tc-stat-value">{{ $roleStats['admin'] }}</div>
+                    <div class="tc-stat-sub">Governance &amp; Officers</div>
                 </div>
             </a>
         </div>
@@ -119,8 +110,7 @@
                         'student' => 'Students',
                         'faculty' => 'Faculty',
                         'staff' => 'Staff',
-                        'admin' => 'Administrators',
-                        'alumni' => 'Alumni'
+                        'admin' => 'Administrators'
                     ];
                 @endphp
                 @foreach($types as $key => $label)
@@ -497,91 +487,6 @@
                 </a>
                 <button type="button" @click="newUserAccess = null" class="tc-btn tc-btn-outline tc-btn-sm">Close</button>
             </div>
-        </div>
-    </div>
-
-    <!-- Provision Account Modal (Clean Custom CSS) -->
-    <div x-show="openCreateModal" class="tc-modal-backdrop" style="display: none;" x-cloak>
-        <div class="tc-modal" @click.outside="openCreateModal = false" style="max-width: 580px;">
-            <div class="tc-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
-                <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
-                    <i data-lucide="user-plus" style="width: 18px; height: 18px; color: var(--primary);"></i>
-                    Provision University Account
-                </h3>
-                <button type="button" @click="openCreateModal = false" style="background: none; border: none; color: var(--text-muted); cursor: pointer;">
-                    <i data-lucide="x" style="width: 18px; height: 18px;"></i>
-                </button>
-            </div>
-
-            <form action="{{ route('admin.users.store') }}" method="POST">
-                @csrf
-                <div class="tc-modal-body" style="padding: 1.5rem;">
-                    <div class="tc-form-group">
-                        <label class="tc-label">Full Legal Name <span class="required">*</span></label>
-                        <input type="text" name="name" class="tc-input" placeholder="e.g. Dr. Ayesha Siddiqua" required>
-                    </div>
-
-                    <div class="tc-grid tc-grid-2">
-                        <div class="tc-form-group">
-                            <label class="tc-label">Institutional / Primary Email <span class="required">*</span></label>
-                            <input type="email" name="email" class="tc-input" placeholder="user@twincampus.edu" required>
-                        </div>
-                        <div class="tc-form-group">
-                            <label class="tc-label">Mobile Number <span class="required">*</span></label>
-                            <input type="text" name="phone" class="tc-input" placeholder="+880 1700 000000" required>
-                        </div>
-                    </div>
-
-                    <div class="tc-grid tc-grid-2">
-                        <div class="tc-form-group">
-                            <label class="tc-label">Date of Birth <span class="required">*</span></label>
-                            <input type="date" name="date_of_birth" x-model="dobInput" @change="onDobChange()" @input="onDobChange()" class="tc-input" required>
-                            <span class="tc-help-text">Auto-sets initial password (DDMMYYYY, e.g. 02122005).</span>
-                        </div>
-                        <div class="tc-form-group">
-                            <label class="tc-label">Initial Login Password (DOB) <span class="required">*</span></label>
-                            <input type="text" name="password" x-model="passwordInput" class="tc-input" required minlength="6" placeholder="DDMMYYYY (e.g. 02122005)" style="font-family: monospace; font-weight: 800; color: var(--primary);">
-                        </div>
-                    </div>
-
-                    <div class="tc-grid tc-grid-2">
-                        <div class="tc-form-group">
-                            <label class="tc-label">Account Type <span class="required">*</span></label>
-                            <select name="account_type" class="tc-select" required>
-                                <option value="student">Student</option>
-                                <option value="faculty">Faculty Member</option>
-                                <option value="staff">Staff Personnel</option>
-                                <option value="admin">Administrator</option>
-                                <option value="alumni">Alumni</option>
-                            </select>
-                        </div>
-
-                        <div class="tc-form-group">
-                            <label class="tc-label">Primary RBAC Role <span class="required">*</span></label>
-                            <select name="role_id" class="tc-select" required>
-                                @foreach($roles as $role)
-                                    <option value="{{ $role->id }}">{{ $role->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="tc-form-group">
-                        <label class="tc-label">Department / Academic Unit</label>
-                        <select name="department_id" class="tc-select">
-                            <option value="">Central University / Institutional Wide</option>
-                            @foreach($departments as $dept)
-                                <option value="{{ $dept->id }}">{{ $dept->name }} ({{ $dept->code }})</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="tc-modal-footer" style="display: flex; justify-content: flex-end; gap: 0.75rem; padding: 1rem 1.5rem;">
-                    <button type="button" @click="openCreateModal = false" class="tc-btn tc-btn-outline">Cancel</button>
-                    <button type="submit" class="tc-btn tc-btn-primary">Provision Account</button>
-                </div>
-            </form>
         </div>
     </div>
 </div>

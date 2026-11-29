@@ -57,7 +57,7 @@ class FacultyResultController extends Controller
     {
         $user = Auth::user();
         $isOversight = $user->hasAnyRole([
-            'super-admin', 'university-administrator', 'examination-controller', 'department-head', 'dean',
+            'super-admin', 'examination-controller', 'department-head', 'dean',
         ]);
 
         if (!$isOversight && !$user->isFaculty()) {
@@ -126,7 +126,7 @@ class FacultyResultController extends Controller
     {
         $user = Auth::user();
         $isOversight = $user->hasAnyRole([
-            'super-admin', 'university-administrator', 'examination-controller', 'department-head', 'dean',
+            'super-admin', 'examination-controller', 'department-head', 'dean',
         ]);
 
         if (!$isOversight && !$user->isFaculty()) {

@@ -120,7 +120,6 @@ class PublicPortfolioController extends Controller
                         'registrar',
                         'dean',
                         'department-head',
-                        'university-administrator',
                     ]))
                     ->with([
                         'roles',

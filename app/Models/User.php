@@ -170,9 +170,9 @@ class User extends Authenticatable
         return $this->hasOne(StaffProfile::class);
     }
 
-    public function alumniProfile(): HasOne
+    public function facultyCourseAssignments(): HasMany
     {
-        return $this->hasOne(AlumniProfile::class);
+        return $this->hasMany(FacultyCourseAssignment::class, 'faculty_user_id');
     }
 
     public function profileSubmissions(): HasMany
@@ -324,7 +324,7 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->account_type === 'admin' || $this->hasRole(['super-admin', 'university-administrator', 'vice-chancellor', 'pro-vice-chancellor', 'registrar']);
+        return $this->account_type === 'admin' || $this->hasRole(['super-admin', 'vice-chancellor', 'pro-vice-chancellor', 'registrar']);
     }
 
     public function isFaculty(): bool
@@ -339,7 +339,7 @@ class User extends Authenticatable
 
     public function isStaff(): bool
     {
-        return $this->account_type === 'staff' || $this->hasRole(['staff', 'hr-manager', 'accounts-officer', 'admission-officer', 'librarian']);
+        return $this->account_type === 'staff' || $this->hasRole(['staff', 'accounts-officer', 'admission-officer']);
     }
 
     public function isProfileApproved(): bool
@@ -358,7 +358,6 @@ class User extends Authenticatable
             'student' => $this->studentProfile,
             'faculty' => $this->facultyProfile,
             'staff', 'admin' => $this->staffProfile,
-            'alumni' => $this->alumniProfile,
             default => $this->staffProfile ?? $this->studentProfile ?? $this->facultyProfile,
         };
     }

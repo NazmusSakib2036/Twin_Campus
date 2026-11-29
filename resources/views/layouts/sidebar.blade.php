@@ -53,7 +53,7 @@
 
         @php
             $navUser = auth()->user();
-            $isAdminNav = !$navUser->isStudent() && ($navUser->isAdmin() || $navUser->hasRole(['academic-officer', 'examination-controller', 'accounts-officer', 'auditor']));
+            $isAdminNav = !$navUser->isStudent() && ($navUser->isAdmin() || $navUser->hasRole(['academic-officer', 'examination-controller', 'accounts-officer']));
         @endphp
 
         @if($isAdminNav)
@@ -74,7 +74,7 @@
                 <span class="tc-sidebar-text">Exams &amp; Results Ledger</span>
             </a>
 
-            @if($navUser->hasRole('examination-controller') && !($navUser->isAdmin() || $navUser->hasRole(['department-head', 'dean', 'registrar', 'admission-officer', 'accounts-officer', 'hr-manager'])))
+            @if($navUser->hasRole('examination-controller') && !($navUser->isAdmin() || $navUser->hasRole(['department-head', 'dean', 'registrar', 'admission-officer', 'accounts-officer'])))
                 <a href="{{ route('admin.exam-permissions.index') }}" class="tc-nav-link {{ request()->routeIs('admin.exam-permissions.*') ? 'active' : '' }}">
                     <i data-lucide="qr-code" class="tc-nav-icon"></i>
                     <span class="tc-sidebar-text">Exam Permissions</span>
@@ -186,7 +186,7 @@
         @endif
 
         <!-- Administrative & Management Modules (Only for Authorized Personnel) -->
-        @if(auth()->user()->isAdmin() || auth()->user()->hasRole(['department-head', 'dean', 'registrar', 'admission-officer', 'accounts-officer', 'hr-manager']))
+        @if(auth()->user()->isAdmin() || auth()->user()->hasRole(['department-head', 'dean', 'registrar', 'admission-officer', 'accounts-officer']))
             <div class="tc-nav-section-title">Institutional Governance</div>
             
             <a href="{{ route('admin.profile-approvals.index') }}" class="tc-nav-link {{ request()->routeIs('admin.profile-approvals.*') ? 'active' : '' }}">
@@ -221,6 +221,11 @@
             </a>
 
             @if(auth()->user()->hasAnyRole(['super-admin', 'department-head']))
+                <a href="{{ route('admin.faculty-courses.index') }}" class="tc-nav-link {{ request()->routeIs('admin.faculty-courses.*') ? 'active' : '' }}">
+                    <i data-lucide="book-plus" class="tc-nav-icon"></i>
+                    <span class="tc-sidebar-text">Faculty Course Allocation</span>
+                </a>
+
                 <a href="{{ route('student.semester-registration') }}" class="tc-nav-link {{ request()->routeIs('student.semester-registration*') ? 'active' : '' }}">
                     <i data-lucide="clipboard-check" class="tc-nav-icon"></i>
                     <span class="tc-sidebar-text">Semester Registration</span>

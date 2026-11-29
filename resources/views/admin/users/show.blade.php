@@ -167,10 +167,6 @@
                                 <div style="font-weight: 600;">{{ $p->designation?->title ?? 'Faculty' }}</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">QUALIFICATION</div>
-                                <div style="font-weight: 600;">{{ $p->academic_qualification ?? 'N/A' }}</div>
-                            </div>
-                            <div>
                                 <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">SPECIALIZATION</div>
                                 <div style="font-weight: 600;">{{ $p->specialization ?? 'N/A' }}</div>
                             </div>
@@ -178,6 +174,48 @@
                                 <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">OFFICE &amp; HOURS</div>
                                 <div style="font-weight: 600;">{{ $p->room_number ?? 'TBA' }} &bull; {{ $p->office_hours ?? 'By appointment' }}</div>
                             </div>
+                            <div>
+                                <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">EXPERIENCE &amp; RESEARCH</div>
+                                <div style="font-weight: 600;">{{ $p->experience_years ?? 0 }} yrs @if(!is_null($p->publications_count)) &bull; {{ $p->publications_count }} Publications @endif</div>
+                            </div>
+                            <div style="grid-column: 1 / -1; background: var(--bg-body); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0.85rem;">
+                                <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 800; margin-bottom: 0.5rem;">STRUCTURED ACADEMIC QUALIFICATIONS</div>
+                                <div style="display: grid; gap: 0.45rem; font-size: 0.83rem;">
+                                    @if($p->bsc_university)
+                                        <div><strong>B.Sc. / Honours (Required):</strong> {{ $p->bsc_degree ?? 'B.Sc.' }} &mdash; {{ $p->bsc_university }} ({{ $p->bsc_passing_year ?? 'N/A' }} &bull; CGPA: {{ $p->bsc_cgpa ?? 'N/A' }})</div>
+                                    @endif
+                                    @if($p->msc_university || $p->msc_degree)
+                                        <div><strong>M.Sc. / Masters:</strong> {{ $p->msc_degree ?? 'M.Sc.' }} &mdash; {{ $p->msc_university ?? 'N/A' }} ({{ $p->msc_passing_year ?? 'N/A' }} @if($p->msc_cgpa) &bull; CGPA: {{ $p->msc_cgpa }} @endif)</div>
+                                    @endif
+                                    @if($p->phd_university || $p->phd_degree)
+                                        <div><strong>Ph.D. / Doctorate:</strong> {{ $p->phd_degree ?? 'Ph.D.' }} &mdash; {{ $p->phd_university ?? 'N/A' }} ({{ $p->phd_passing_year ?? $p->phd_status ?? 'Awarded' }})</div>
+                                    @endif
+                                    @if(!$p->bsc_university && $p->academic_qualification)
+                                        <div>{{ $p->academic_qualification }}</div>
+                                    @endif
+                                </div>
+                            </div>
+                        @elseif(($user->account_type === 'staff' || $user->account_type === 'admin') && $p)
+                            <div>
+                                <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">DESIGNATION</div>
+                                <div style="font-weight: 600;">{{ $p->designation?->title ?? ucfirst($user->account_type) }}</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">SHIFT &amp; DESK / OFFICE</div>
+                                <div style="font-weight: 600;">{{ $p->shift ?? 'Standard' }} @if($p->office_desk) &bull; {{ $p->office_desk }} @endif</div>
+                            </div>
+                            @if(!empty($p->education_qualifications) && is_array($p->education_qualifications))
+                                <div style="grid-column: 1 / -1; background: var(--bg-body); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0.85rem;">
+                                    <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 800; margin-bottom: 0.45rem;">ACADEMIC &amp; PROFESSIONAL CREDENTIALS</div>
+                                    <div style="display: grid; gap: 0.35rem; font-size: 0.82rem;">
+                                        @foreach($p->education_qualifications as $qKey => $qVal)
+                                            @if(!empty($qVal))
+                                                <div><strong>{{ ucfirst(str_replace('_', ' ', $qKey)) }}:</strong> {{ is_array($qVal) ? implode(' • ', array_filter($qVal)) : $qVal }}</div>
+                                            @endif
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
                         @endif
 
                         <div style="grid-column: 1 / -1;">
@@ -560,7 +598,7 @@
                         <div class="tc-form-group">
                             <label class="tc-label">Account Category</label>
                             <select name="account_type" class="tc-select" required>
-                                @foreach(['student', 'faculty', 'staff', 'admin', 'alumni'] as $type)
+                                @foreach(['student', 'faculty', 'staff', 'admin'] as $type)
                                     <option value="{{ $type }}" {{ $user->account_type === $type ? 'selected' : '' }}>{{ ucfirst($type) }}</option>
                                 @endforeach
                             </select>

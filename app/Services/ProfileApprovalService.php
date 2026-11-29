@@ -418,12 +418,6 @@ class ProfileApprovalService
                     'department_id' => $data['department_id'] ?? $user->department_id,
                 ])
             ),
-            'alumni' => $user->alumniProfile()->updateOrCreate(
-                ['user_id' => $user->id],
-                array_merge($data, [
-                    'contact_email' => $data['contact_email'] ?? $user->email,
-                ])
-            ),
             default => $user->staffProfile()->updateOrCreate(
                 ['user_id' => $user->id],
                 array_merge($data, ['full_legal_name' => $data['full_legal_name'] ?? $user->name])
@@ -433,7 +427,7 @@ class ProfileApprovalService
 
     /**
      * Backfill missing submission records for verified accounts across all roles
-     * so all accounts (Admin, Faculty, Staff, Student, Alumni) appear in Approval Center.
+     * so all accounts (Admin, Faculty, Staff, Student) appear in Approval Center.
      */
     public function syncMissingSubmissionsForAllRoles(): void
     {

@@ -44,6 +44,7 @@ class StudentProfile extends Model
         'completed_credits',
         'remaining_credits',
         'academic_status',
+        'education_qualifications',
         'is_locked',
     ];
 
@@ -53,6 +54,7 @@ class StudentProfile extends Model
         'current_cgpa' => 'decimal:2',
         'completed_credits' => 'decimal:1',
         'remaining_credits' => 'decimal:1',
+        'education_qualifications' => 'array',
         'is_locked' => 'boolean',
     ];
 

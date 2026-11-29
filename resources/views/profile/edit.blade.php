@@ -227,28 +227,6 @@
                             <textarea name="duties_description" class="tc-textarea" rows="2" placeholder="Primary executive, operational, or departmental administrative duties">{{ old('duties_description', $profile?->duties_description) }}</textarea>
                         </div>
                     </div>
-                @elseif($user->account_type === 'alumni')
-                    <div class="tc-grid tc-grid-2">
-                        <div class="tc-form-group">
-                            <label class="tc-label">Graduation Year</label>
-                            <input type="number" name="graduation_year" value="{{ old('graduation_year', $profile?->graduation_year) }}" class="tc-input" min="1970" max="2050">
-                        </div>
-
-                        <div class="tc-form-group">
-                            <label class="tc-label">Degree Obtained</label>
-                            <input type="text" name="degree_obtained" value="{{ old('degree_obtained', $profile?->degree_obtained) }}" class="tc-input" placeholder="e.g. B.Sc in CSE">
-                        </div>
-
-                        <div class="tc-form-group">
-                            <label class="tc-label">Current Organization</label>
-                            <input type="text" name="current_organization" value="{{ old('current_organization', $profile?->current_organization) }}" class="tc-input">
-                        </div>
-
-                        <div class="tc-form-group">
-                            <label class="tc-label">Current Designation</label>
-                            <input type="text" name="current_designation" value="{{ old('current_designation', $profile?->current_designation) }}" class="tc-input">
-                        </div>
-                    </div>
                 @endif
 
                 <!-- 3. Document Verification Uploads -->
