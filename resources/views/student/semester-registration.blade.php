@@ -308,15 +308,19 @@
                         <div style="color: #166579; font-size: 0.92rem;">
                             Selected Courses: <strong id="selectedCoursesCount">0</strong> &bull;
                             Selected Credits: <strong id="selectedCreditsTotal">0.0</strong>
-                            @if(!$isAdminPreview)
+                            @if($isAdminPreview)
+                                <div style="font-size: 0.78rem; margin-top: 0.15rem;">
+                                    Assisted Mode: Registering courses directly on behalf of <strong>{{ $student?->name }}</strong>.
+                                </div>
+                            @else
                                 <div style="font-size: 0.78rem; margin-top: 0.15rem;">
                                     Note: Submitting completes your <strong>one-time</strong> registration for {{ $semester?->name }} and locks changes afterward.
                                 </div>
                             @endif
                         </div>
-                        <button type="submit" id="btnSubmitRegistration" class="tc-btn tc-btn-primary" onclick="if(document.querySelectorAll('.reg-course-check:checked').length === 0){ alert('Please select at least one course to register.'); return false; } return confirm('Submit and lock your semester registration for {{ $semester?->name }}? You will only be able to view courses afterward.');">
+                        <button type="submit" id="btnSubmitRegistration" class="tc-btn tc-btn-primary" onclick="if(document.querySelectorAll('.reg-course-check:checked').length === 0){ alert('Please select at least one course to register.'); return false; } return confirm('{{ $isAdminPreview ? 'Register selected courses for ' . addslashes((string) ($student?->name ?? 'this student')) . '?' : 'Submit and lock your semester registration for ' . addslashes((string) ($semester?->name ?? '')) . '? You will only be able to view courses afterward.' }}');">
                             <i data-lucide="check-circle" style="width: 16px; height: 16px;"></i>
-                            <span>Submit &amp; Complete Semester Registration</span>
+                            <span>{{ $isAdminPreview ? 'Register Selected Courses for Student' : 'Submit & Complete Semester Registration' }}</span>
                         </button>
                     </div>
                 @endif

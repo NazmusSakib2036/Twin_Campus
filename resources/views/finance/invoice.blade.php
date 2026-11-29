@@ -127,9 +127,10 @@
 
                     <form action="{{ route('finance.pay', $invoice) }}" method="POST" style="display: flex; flex-direction: column; gap: 1rem;">
                         @csrf
+                        <input type="hidden" name="require_account_info" value="1">
                         <div>
                             <label class="tc-label">Payment Amount (BDT)</label>
-                            <input type="number" name="amount" class="tc-input" style="font-family: monospace; font-weight: 700;" min="100" max="{{ $invoice->due_amount }}" value="{{ $invoice->due_amount }}" required>
+                            <input type="number" step="0.01" name="amount" class="tc-input" style="font-family: monospace; font-weight: 700;" min="1" max="{{ $invoice->due_amount }}" value="{{ old('amount', $invoice->due_amount) }}" required>
                             <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; display: block;">Full or partial payment accepted.</span>
                         </div>
 
@@ -162,8 +163,18 @@
                         </div>
 
                         <div>
+                            <label class="tc-label">Mobile / Account / Card Number <span class="required">*</span></label>
+                            <input type="text" name="payer_number" class="tc-input" value="{{ old('payer_number') }}" placeholder="e.g. 017XXXXXXXX or Account No." required>
+                        </div>
+
+                        <div>
                             <label class="tc-label">Transaction Reference / Bank Slip</label>
-                            <input type="text" name="transaction_reference" class="tc-input" style="font-family: monospace;" placeholder="e.g. TXN98721634" value="{{ 'TXN' . rand(10000000, 99999999) }}">
+                            <input type="text" name="transaction_reference" class="tc-input" style="font-family: monospace;" placeholder="e.g. TXN98721634" value="{{ old('transaction_reference', 'TXN' . rand(10000000, 99999999)) }}">
+                        </div>
+
+                        <div>
+                            <label class="tc-label">Payer Name / Note (Optional)</label>
+                            <input type="text" name="payment_note" class="tc-input" value="{{ old('payment_note') }}" placeholder="Optional payment details">
                         </div>
 
                         <div style="padding-top: 0.5rem;">

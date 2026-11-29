@@ -172,9 +172,11 @@ class FinanceService
         float $amount,
         string $paymentMethod,
         ?string $transactionReference = null,
-        ?User $verifier = null
+        ?User $verifier = null,
+        ?string $payerNumber = null,
+        ?string $paymentNotes = null
     ): Payment {
-        return DB::transaction(function () use ($invoice, $amount, $paymentMethod, $transactionReference, $verifier) {
+        return DB::transaction(function () use ($invoice, $amount, $paymentMethod, $transactionReference, $verifier, $payerNumber, $paymentNotes) {
             if ($amount <= 0) {
                 throw new Exception('Payment amount must be greater than zero.');
             }
@@ -185,7 +187,12 @@ class FinanceService
 
             $paymentNumber = Payment::generateUniquePaymentNumber();
 
-            $trxRef = $transactionReference ?: strtoupper($paymentMethod) . '-' . strtoupper(Str::random(10));
+            $trxRef = trim((string) $transactionReference) !== ''
+                ? trim((string) $transactionReference)
+                : strtoupper($paymentMethod) . '-' . strtoupper(Str::random(10));
+
+            $cleanPayerNo = trim((string) $payerNumber);
+            $cleanNotes = trim((string) $paymentNotes);
 
             $payment = Payment::create([
                 'payment_number' => $paymentNumber,
@@ -195,18 +202,19 @@ class FinanceService
                 'payment_method' => $paymentMethod,
                 'transaction_reference' => $trxRef,
                 'payment_gateway' => $paymentMethod,
-                'gateway_response' => [
+                'gateway_response' => array_filter([
                     'gateway' => $paymentMethod,
                     'status' => 'SUCCESS',
                     'auth_code' => Str::random(12),
                     'trx_id' => $trxRef,
+                    'payer_number' => $cleanPayerNo !== '' ? $cleanPayerNo : null,
                     'timestamp' => now()->toIso8601String(),
-                ],
+                ], fn ($v) => $v !== null),
                 'payment_date' => now(),
                 'status' => 'completed',
                 'verified_by' => $verifier?->id,
                 'verified_at' => now(),
-                'notes' => 'Online payment successfully processed.',
+                'notes' => $cleanNotes !== '' ? $cleanNotes : 'Online payment successfully processed.',
             ]);
 
             // Update Invoice balance

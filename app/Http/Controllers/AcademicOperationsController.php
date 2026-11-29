@@ -483,10 +483,10 @@ class AcademicOperationsController extends Controller
     public function registerCourse(Request $request)
     {
         $actor = Auth::user();
-        $isAdmin = $this->isAcademicOversightAdmin($actor);
+        $isAdmin = $actor->hasAnyRole(['super-admin', 'department-head']);
 
         if (!$actor->isStudent() && !$isAdmin) {
-            abort(403, 'Only students or authorized administrators can register student courses.');
+            abort(403, 'Only students, Super Admin, and Department Heads can register student courses.');
         }
 
         if ($isAdmin && !$request->filled('student_user_id')) {

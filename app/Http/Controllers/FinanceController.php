@@ -283,8 +283,10 @@ class FinanceController extends Controller
 
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:1'],
-            'payment_method' => ['required', 'string', 'in:bkash,nagad,bank,card,cash'],
+            'payment_method' => ['required', 'string', 'in:bkash,nagad,rocket,upay,bank,card,cash'],
+            'payer_number' => [$request->boolean('require_account_info') ? 'required' : 'nullable', 'string', 'min:4', 'max:40'],
             'transaction_reference' => ['nullable', 'string', 'max:100'],
+            'payment_note' => ['nullable', 'string', 'max:500'],
         ]);
 
         try {
@@ -293,7 +295,9 @@ class FinanceController extends Controller
                 (float) $data['amount'],
                 $data['payment_method'],
                 $data['transaction_reference'] ?? null,
-                $isAdmin ? $user : null
+                $isAdmin ? $user : null,
+                $data['payer_number'] ?? null,
+                $data['payment_note'] ?? null
             );
 
             return redirect()->route('finance.receipt', $payment)
@@ -320,6 +324,30 @@ class FinanceController extends Controller
             'invoice.items'
         ]);
         return view('finance.receipt', compact('payment'));
+    }
+
+    /**
+     * Download Official Payment Receipt PDF (/finance/payment/{payment}/receipt/download)
+     */
+    public function downloadReceiptPdf(Payment $payment)
+    {
+        $user = Auth::user();
+        if (!$this->isTreasuryAdmin($user) && $payment->student_user_id !== $user->id) {
+            abort(403);
+        }
+
+        $payment->load([
+            'student.studentProfile.program',
+            'student.department',
+            'invoice.semester',
+            'invoice.items'
+        ]);
+
+        $data = $this->buildPublicReceiptData($payment);
+        $pdf = Pdf::loadView('finance.receipt-pdf', $data)->setPaper('a4', 'portrait');
+        $safeReceipt = preg_replace('/[^A-Za-z0-9_-]/', '', $payment->receipt_number);
+
+        return $pdf->download("Official_Receipt_{$safeReceipt}.pdf");
     }
 
     /**

@@ -896,4 +896,114 @@ class StudentErpModulesTest extends TestCase
             ->delete("/student/semester-registration/{$reg2->id}/drop")
             ->assertSessionHas('success');
     }
+
+    public function test_semester_registration_restricted_to_super_admin_and_dept_head_with_sidebar_link(): void
+    {
+        $deptHeadRole = Role::firstOrCreate(['slug' => 'department-head'], ['name' => 'Department Head']);
+        $deanRole = Role::firstOrCreate(['slug' => 'dean'], ['name' => 'Dean']);
+        $accountsRole = Role::firstOrCreate(['slug' => 'accounts-officer'], ['name' => 'Accounts Officer']);
+
+        $deptHead = User::create([
+            'name' => 'Dr. Dept Head',
+            'email' => 'depthead@erp.test',
+            'official_id' => 'DHD-9001',
+            'password' => Hash::make('password'),
+            'account_type' => 'faculty',
+            'status' => 'active',
+            'profile_completion_status' => 'approved',
+            'verification_status' => 'verified',
+        ]);
+        $deptHead->roles()->attach($deptHeadRole->id);
+
+        $dean = User::create([
+            'name' => 'Dr. Dean User',
+            'email' => 'dean@erp.test',
+            'official_id' => 'DEN-9002',
+            'password' => Hash::make('password'),
+            'account_type' => 'faculty',
+            'status' => 'active',
+            'profile_completion_status' => 'approved',
+            'verification_status' => 'verified',
+        ]);
+        $dean->roles()->attach($deanRole->id);
+
+        $accountsUser = User::create([
+            'name' => 'Accounts Officer',
+            'email' => 'accounts@erp.test',
+            'official_id' => 'ACC-9003',
+            'password' => Hash::make('password'),
+            'account_type' => 'staff',
+            'status' => 'active',
+            'profile_completion_status' => 'approved',
+            'verification_status' => 'verified',
+        ]);
+        $accountsUser->roles()->attach($accountsRole->id);
+
+        // Close self-registration & lock student to prove Super Admin / Dept Head can still register any student
+        $this->semester->update(['registration_open' => false]);
+        \App\Models\StudentSemesterRegistration::create([
+            'student_user_id' => $this->student->id,
+            'semester_id' => $this->semester->id,
+            'is_locked' => true,
+            'submitted_at' => now(),
+        ]);
+
+        // Super Admin sees "Semester Registration" link in sidebar and can register any student
+        $this->actingAs($this->superAdmin)
+            ->get('/student/semester-registration?student_id=' . $this->student->id . '&tab=new')
+            ->assertOk()
+            ->assertSee('Semester Registration')
+            ->assertSee('Register Selected Courses for Student');
+
+        $this->actingAs($this->superAdmin)
+            ->post('/student/semester-registration/register', [
+                'student_user_id' => $this->student->id,
+                'section_ids' => [$this->section->id],
+            ])
+            ->assertSessionHas('success');
+
+        $reg = CourseRegistration::where('student_user_id', $this->student->id)
+            ->where('course_id', $this->course->id)
+            ->firstOrFail();
+
+        // Department Head sees sidebar link, can view page, drop, and re-register for any student
+        $this->actingAs($deptHead)
+            ->get('/student/semester-registration?student_id=' . $this->student->id . '&tab=last')
+            ->assertOk()
+            ->assertSee('Semester Registration')
+            ->assertSee('CSE2319');
+
+        $this->actingAs($deptHead)
+            ->delete("/student/semester-registration/{$reg->id}/drop")
+            ->assertSessionHas('success');
+
+        $this->actingAs($deptHead)
+            ->post('/student/semester-registration/register', [
+                'student_user_id' => $this->student->id,
+                'section_ids' => [$this->section->id],
+            ])
+            ->assertSessionHas('success');
+
+        // Other non-student roles (Dean, Accounts Officer, Regular Faculty) are strictly blocked (403) & do not see sidebar link
+        foreach ([$dean, $accountsUser, $this->faculty] as $blockedActor) {
+            $this->actingAs($blockedActor)->get('/dashboard')
+                ->assertOk()
+                ->assertDontSee('/student/semester-registration');
+
+            $this->actingAs($blockedActor)
+                ->get('/student/semester-registration')
+                ->assertStatus(403);
+
+            $this->actingAs($blockedActor)
+                ->post('/student/semester-registration/register', [
+                    'student_user_id' => $this->student->id,
+                    'section_ids' => [$this->section->id],
+                ])
+                ->assertStatus(403);
+
+            $this->actingAs($blockedActor)
+                ->delete("/student/semester-registration/{$reg->id}/drop")
+                ->assertStatus(403);
+        }
+    }
 }

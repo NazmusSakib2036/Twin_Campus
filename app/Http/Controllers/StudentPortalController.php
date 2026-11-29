@@ -144,12 +144,44 @@ class StudentPortalController extends Controller
     }
 
     /**
+     * Resolve student context strictly for Semester Registration (Students, Super Admin, and Department Head ONLY).
+     */
+    protected function resolveRegistrationContext(Request $request): array
+    {
+        $actor = Auth::user();
+
+        if ($actor->isStudent()) {
+            $actor->loadMissing(['studentProfile.program', 'studentProfile.department', 'studentProfile.costPackage.rates', 'studentProfile.admissionSemester']);
+            return [$actor, $actor, false, collect()];
+        }
+
+        if (!$actor->hasAnyRole(['super-admin', 'department-head'])) {
+            abort(403, 'Access to Semester Registration management is restricted strictly to Super Admin and Department Heads.');
+        }
+
+        $studentsList = User::where('account_type', 'student')
+            ->with(['studentProfile.program', 'studentProfile.costPackage'])
+            ->orderBy('name')
+            ->limit(1000)
+            ->get();
+
+        $selectedId = $request->integer('student_id') ?: $studentsList->first()?->id;
+        $student = $selectedId
+            ? User::where('account_type', 'student')
+                ->with(['studentProfile.program', 'studentProfile.department', 'studentProfile.costPackage.rates', 'studentProfile.admissionSemester'])
+                ->find($selectedId)
+            : null;
+
+        return [$actor, $student, true, $studentsList];
+    }
+
+    /**
      * 4. Student Semester Registration (/student/semester-registration)
      * 3-Tab Experience: Last Registration | New Registration | All Registration (with TER & Accounts Clearance)
      */
     public function semesterRegistration(Request $request)
     {
-        [$actor, $student, $isAdminPreview, $studentsList] = $this->resolveStudent($request);
+        [$actor, $student, $isAdminPreview, $studentsList] = $this->resolveRegistrationContext($request);
 
         $activeTab = in_array($request->query('tab'), ['last', 'new', 'all'], true)
             ? $request->query('tab')
@@ -315,7 +347,7 @@ class StudentPortalController extends Controller
     public function submitTer(Request $request, CourseRegistration $registration)
     {
         $actor = Auth::user();
-        $isAdmin = $actor->hasAnyRole(['super-admin', 'university-administrator']);
+        $isAdmin = $actor->hasAnyRole(['super-admin', 'department-head']);
 
         if (!$isAdmin && (int) $registration->student_user_id !== (int) $actor->id) {
             abort(403, 'Unauthorized TER submission.');
@@ -341,10 +373,10 @@ class StudentPortalController extends Controller
     public function registerCourse(Request $request)
     {
         $actor = Auth::user();
-        $isAdmin = $actor->hasAnyRole(['super-admin', 'university-administrator', 'department-head', 'dean']);
+        $isAdmin = $actor->hasAnyRole(['super-admin', 'department-head']);
 
         if (!$actor->isStudent() && !$isAdmin) {
-            abort(403, 'Unauthorized.');
+            abort(403, 'Only students, Super Admin, and Department Heads can manage semester registration.');
         }
 
         $semester = Semester::where('is_current', true)->first();
@@ -470,7 +502,10 @@ class StudentPortalController extends Controller
             ? ' Semester registration is now finalized and locked for this semester.'
             : '';
 
-        return back()->with('success', "Successfully registered: {$codes}. Payable list updated automatically.{$lockNotice}");
+        return redirect()->route('student.semester-registration', array_filter([
+            'student_id' => $isAdmin ? $student->id : null,
+            'tab' => $isAdmin ? 'last' : 'new',
+        ]))->with('success', "Successfully registered: {$codes}. Payable list updated automatically.{$lockNotice}");
     }
 
     /**
@@ -479,7 +514,7 @@ class StudentPortalController extends Controller
     public function dropCourse(Request $request, CourseRegistration $registration)
     {
         $actor = Auth::user();
-        $isAdmin = $actor->hasAnyRole(['super-admin', 'university-administrator', 'department-head', 'dean']);
+        $isAdmin = $actor->hasAnyRole(['super-admin', 'department-head']);
 
         if (!$isAdmin && (int) $registration->student_user_id !== (int) $actor->id) {
             abort(403, 'You cannot drop another student\'s course.');

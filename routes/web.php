@@ -96,6 +96,7 @@ Route::middleware(['auth', 'active.account'])->group(function () {
     Route::post('/finance/invoice/{invoice}/pay', [FinanceController::class, 'processPayment'])->name('finance.pay');
     Route::post('/finance/student/{student}/generate-invoice', [FinanceController::class, 'generateStudentInvoice'])->name('finance.generate-invoice');
     Route::get('/finance/payment/{payment}/receipt', [FinanceController::class, 'receipt'])->name('finance.receipt');
+    Route::get('/finance/payment/{payment}/receipt/download', [FinanceController::class, 'downloadReceiptPdf'])->name('finance.receipt.pdf');
 
     // Student ERP 9 Core Modules (with Admin Inspection support)
     Route::prefix('student')->name('student.')->group(function () {

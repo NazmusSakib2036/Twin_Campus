@@ -194,7 +194,7 @@ class StudentAccessAndIdCardTest extends TestCase
             'status' => 'completed',
         ]);
 
-        // Student can view receipt
+        // Student can view redesigned receipt + Download PDF
         $response = $this->actingAs($student)->get(route('finance.receipt', $payment));
         $response->assertOk();
         $response->assertSee('RCP-2026-99999');
@@ -202,9 +202,14 @@ class StudentAccessAndIdCardTest extends TestCase
         $response->assertSee('CSE');
         $response->assertSee('tc-barcode-svg');
         $response->assertSee('tc-treasury-stamp');
+        $response->assertSee('Download PDF');
         $response->assertSee('BDT 37,000.00');
         $response->assertSee('Thirty Seven Thousand Taka Only');
         $response->assertSee('bKash Online Payment');
+
+        $receiptPdf = $this->actingAs($student)->get(route('finance.receipt.pdf', $payment));
+        $receiptPdf->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $receiptPdf->headers->get('content-type'));
 
         // Public verification URL (always white theme + Print & Download PDF)
         $verifyResponse = $this->get(route('finance.verify-public', 'RCP-2026-99999'));
@@ -222,5 +227,78 @@ class StudentAccessAndIdCardTest extends TestCase
         $rcpPdf = $this->get(route('finance.verify-public.pdf', 'RCP-2026-99999'));
         $rcpPdf->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $rcpPdf->headers->get('content-type'));
+    }
+
+    public function test_student_payment_information_page_collects_account_number_and_payer_info_for_direct_payment(): void
+    {
+        $student = User::create([
+            'system_id' => 'USR-2027-PAY1',
+            'name' => 'Sakib Ali',
+            'email' => 'sakibali@twincampus.edu',
+            'password' => Hash::make('password'),
+            'account_type' => 'student',
+            'official_id' => '412601010099',
+            'department_id' => $this->program->department_id,
+            'status' => 'active',
+            'profile_completion_status' => 'approved',
+            'verification_status' => 'verified',
+        ]);
+        $studentRole = Role::firstOrCreate(['slug' => 'student'], ['name' => 'Student']);
+        $student->roles()->attach($studentRole->id);
+
+        $invoice = \App\Models\StudentInvoice::create([
+            'invoice_number' => 'INV-2026-88888',
+            'student_user_id' => $student->id,
+            'semester_id' => $this->semester->id,
+            'total_amount' => 17000.00,
+            'payable_amount' => 17000.00,
+            'paid_amount' => 0.00,
+            'due_amount' => 17000.00,
+            'issue_date' => now(),
+            'due_date' => now()->addDays(20),
+            'status' => 'unpaid',
+        ]);
+
+        // Payment Information page renders mobile/account number & payer note inputs
+        $this->actingAs($student)
+            ->get('/student/payment-information')
+            ->assertOk()
+            ->assertSee('name="payer_number"', false)
+            ->assertSee('name="payment_note"', false)
+            ->assertSee('name="transaction_reference"', false);
+
+        // Missing payer_number when submitted from online form is rejected cleanly
+        $this->actingAs($student)
+            ->post(route('finance.pay', $invoice), [
+                'require_account_info' => '1',
+                'amount' => 5000.00,
+                'payment_method' => 'bkash',
+            ])
+            ->assertSessionHasErrors('payer_number');
+
+        // Submitting valid bKash number & info processes immediate payment and displays on receipt & ledger
+        $payRes = $this->actingAs($student)
+            ->post(route('finance.pay', $invoice), [
+                'require_account_info' => '1',
+                'amount' => 5000.00,
+                'payment_method' => 'bkash',
+                'payer_number' => '01722334455',
+                'transaction_reference' => 'BKS-77889900',
+                'payment_note' => '1st Installment by Guardian Sakib',
+            ]);
+        $payRes->assertRedirect();
+        $payRes->assertSessionHas('success');
+
+        $payment = \App\Models\Payment::where('transaction_reference', 'BKS-77889900')->firstOrFail();
+        $this->assertEquals('01722334455', $payment->gateway_response['payer_number'] ?? null);
+        $this->assertEquals('1st Installment by Guardian Sakib', $payment->notes);
+        $this->assertEquals(12000.00, (float) $invoice->fresh()->due_amount);
+
+        $this->actingAs($student)
+            ->get(route('finance.receipt', $payment))
+            ->assertOk()
+            ->assertSee('01722334455')
+            ->assertSee('1st Installment by Guardian Sakib')
+            ->assertSee('BDT 12,000.00');
     }
 }

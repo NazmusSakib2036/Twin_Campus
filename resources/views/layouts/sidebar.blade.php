@@ -220,6 +220,13 @@
                 <span class="tc-sidebar-text">ERP &amp; Reg. Controls</span>
             </a>
 
+            @if(auth()->user()->hasAnyRole(['super-admin', 'department-head']))
+                <a href="{{ route('student.semester-registration') }}" class="tc-nav-link {{ request()->routeIs('student.semester-registration*') ? 'active' : '' }}">
+                    <i data-lucide="clipboard-check" class="tc-nav-icon"></i>
+                    <span class="tc-sidebar-text">Semester Registration</span>
+                </a>
+            @endif
+
             <a href="{{ route('admin.exam-permissions.index') }}" class="tc-nav-link {{ request()->routeIs('admin.exam-permissions.*') ? 'active' : '' }}">
                 <i data-lucide="qr-code" class="tc-nav-icon"></i>
                 <span class="tc-sidebar-text">Exam Permissions</span>
