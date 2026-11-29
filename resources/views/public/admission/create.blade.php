@@ -4,6 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Online Student Admission Registration — {{ $officeContact['university_name'] }}</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('favicon.png') }}?v={{ file_exists(public_path('favicon.png')) ? filemtime(public_path('favicon.png')) : '2' }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v={{ file_exists(public_path('favicon.ico')) ? filemtime(public_path('favicon.ico')) : '2' }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/tc-logo-sm.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -46,9 +49,10 @@
         }
         .brand { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: inherit; }
         .crest {
-            width: 40px; height: 40px; border-radius: 10px;
-            background: linear-gradient(135deg, #1D4ED8, #0F766E);
-            color: #FFF; font-weight: 800; display: flex; align-items: center; justify-content: center;
+            width: 42px; height: 42px; border-radius: 50%;
+            background: transparent;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; flex-shrink: 0;
         }
         .btn {
             display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
@@ -118,7 +122,9 @@
     <header class="top-nav">
         <div class="container top-nav-inner">
             <a href="{{ route('home') }}" class="brand">
-                <div class="crest">TC</div>
+                <div class="crest">
+                    <img src="{{ asset('images/tc-logo-sm.png') }}" alt="Twin Campus University Logo" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;">
+                </div>
                 <div>
                     <div style="font-weight: 800; font-size: 1rem;">{{ $officeContact['university_name'] }}</div>
                     <div style="font-size: 0.74rem; color: var(--muted);">Online Admission &amp; Student Intake Portal</div>

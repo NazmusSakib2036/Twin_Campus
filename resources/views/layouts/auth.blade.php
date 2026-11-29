@@ -7,6 +7,9 @@
     <meta name="base-url" content="{{ url('/') }}">
 
     <title>{{ config('app.name', 'Twin Campus') }} - @yield('title', 'Authentication')</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('favicon.png') }}?v={{ file_exists(public_path('favicon.png')) ? filemtime(public_path('favicon.png')) : '2' }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v={{ file_exists(public_path('favicon.ico')) ? filemtime(public_path('favicon.ico')) : '2' }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/tc-logo-sm.png') }}">
 
     <script>
         (function() {
@@ -36,7 +39,9 @@
     <!-- Header with logo, home link and theme toggle -->
     <header style="padding: 1.25rem 2rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); background: var(--bg-card);">
         <a href="{{ route('home') }}" style="display: flex; align-items: center; gap: 0.75rem; text-decoration: none;">
-            <div class="tc-brand-logo">TC</div>
+            <div class="tc-brand-logo" style="width: 42px; height: 42px;">
+                <img src="{{ asset('images/tc-logo-sm.png') }}" alt="Twin Campus Crest" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;">
+            </div>
             <div>
                 <div style="font-size: 1.15rem; font-weight: 800; color: var(--text-main);">TWIN CAMPUS</div>
                 <div style="font-size: 0.65rem; color: var(--primary); font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">University Operating Platform</div>

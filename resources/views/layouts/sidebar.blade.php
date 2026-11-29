@@ -1,7 +1,9 @@
 <aside class="tc-sidebar">
     <!-- Brand Header -->
     <div class="tc-brand">
-        <div class="tc-brand-logo">TC</div>
+        <div class="tc-brand-logo">
+            <img src="{{ asset('images/tc-logo-sm.png') }}" alt="Twin Campus Logo" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;">
+        </div>
         <div class="tc-brand-title tc-sidebar-text">
             <span>TWIN CAMPUS</span>
             <span class="tc-brand-sub">University OS</span>

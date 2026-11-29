@@ -4,6 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Public ID Card Checker - Twin Campus University</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('favicon.png') }}?v={{ file_exists(public_path('favicon.png')) ? filemtime(public_path('favicon.png')) : '2' }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v={{ file_exists(public_path('favicon.ico')) ? filemtime(public_path('favicon.ico')) : '2' }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/tc-logo-sm.png') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,9 +24,7 @@
     <div style="max-width: 650px; width: 100%;">
         <!-- Header Branding -->
         <div style="text-align: center; margin-bottom: 2rem;">
-            <div style="display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 14px; background: linear-gradient(135deg, #101C3A 0%, #2563EB 100%); color: #FFFFFF; font-weight: 900; font-size: 1.35rem; box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.4); border: 2px solid rgba(255, 255, 255, 0.2); margin-bottom: 0.75rem;">
-                TC
-            </div>
+            <img src="{{ asset('images/tc-logo-sm.png') }}" alt="Twin Campus University Crest" style="width: 66px; height: 66px; border-radius: 50%; object-fit: cover; display: inline-block; margin-bottom: 0.75rem; box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.4);">
             <h1 style="font-size: 1.4rem; font-weight: 900; letter-spacing: -0.3px; color: #FFFFFF; text-transform: uppercase;">
                 TWIN CAMPUS UNIVERSITY
             </h1>

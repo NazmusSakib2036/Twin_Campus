@@ -7,6 +7,9 @@
     <meta name="base-url" content="{{ url('/') }}">
 
     <title>{{ config('app.name', 'Twin Campus') }} - @yield('title', 'Operating Platform')</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('favicon.png') }}?v={{ file_exists(public_path('favicon.png')) ? filemtime(public_path('favicon.png')) : '2' }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v={{ file_exists(public_path('favicon.ico')) ? filemtime(public_path('favicon.ico')) : '2' }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/tc-logo-sm.png') }}">
 
     <!-- Immediate Theme Restoration to prevent FOUC -->
     <script>

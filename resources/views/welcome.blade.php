@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="{{ $university['name'] }} — Chartered Higher Education Institution featuring multidisciplinary faculties, academic scholars, degree programs, and modern campus facilities.">
     <title>{{ $university['name'] }} ({{ $university['code'] }}) — Official University Portfolio</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('favicon.png') }}?v={{ file_exists(public_path('favicon.png')) ? filemtime(public_path('favicon.png')) : '2' }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v={{ file_exists(public_path('favicon.ico')) ? filemtime(public_path('favicon.ico')) : '2' }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/tc-logo-sm.png') }}">
 
     <!-- Typography: Inter, Plus Jakarta Sans, Playfair Display, JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -134,19 +137,16 @@
         }
 
         .uni-crest {
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
-            background: linear-gradient(135deg, #1D4ED8 0%, #0F172A 100%);
-            color: #FFFFFF;
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: transparent;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-family: var(--font-display);
-            font-weight: 800;
-            font-size: 1.05rem;
-            letter-spacing: -0.5px;
-            box-shadow: 0 4px 12px rgba(29, 78, 216, 0.22);
+            overflow: hidden;
+            flex-shrink: 0;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.16);
         }
 
         .uni-brand-name {
@@ -645,7 +645,9 @@
     <header class="uni-header">
         <div class="container uni-header-inner">
             <a href="{{ route('home') }}" class="uni-brand">
-                <div class="uni-crest">TC</div>
+                <div class="uni-crest">
+                    <img src="{{ asset('images/tc-logo-sm.png') }}" alt="Twin Campus University Logo" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;">
+                </div>
                 <div>
                     <div class="uni-brand-name">{{ $university['name'] }}</div>
                     <div class="uni-brand-sub">{{ $university['code'] }} &bull; Knowledge &bull; Innovation &bull; Integrity</div>
@@ -1314,7 +1316,9 @@
                 <!-- Column 1: University Brand -->
                 <div>
                     <div class="uni-brand" style="margin-bottom: 1rem;">
-                        <div class="uni-crest">TC</div>
+                        <div class="uni-crest">
+                            <img src="{{ asset('images/tc-logo-sm.png') }}" alt="Twin Campus University Logo" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;">
+                        </div>
                         <div>
                             <div class="uni-brand-name">{{ $university['name'] }}</div>
                             <div class="uni-brand-sub">{{ $university['code'] }} &bull; Charter Registry</div>

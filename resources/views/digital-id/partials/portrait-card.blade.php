@@ -492,12 +492,8 @@
             <!-- Front Header: Centered Brand Group with prominent top gap -->
             <div class="tc-id-front-header">
                 <div class="tc-id-brand-group">
-                    <div class="tc-id-logo-emblem">
-                        <svg viewBox="0 0 36 36" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M18 3L4 9L18 15L32 9L18 3Z" fill="#2563EB"/>
-                            <path d="M8 14V22C8 27.5 12.3 32 18 33C23.7 32 28 27.5 28 22V14L18 18.5L8 14Z" fill="#101C3A"/>
-                            <circle cx="18" cy="21" r="3" fill="#10B981"/>
-                        </svg>
+                    <div class="tc-id-logo-emblem" style="background: transparent; border-radius: 50%; overflow: hidden; padding: 0;">
+                        <img src="{{ asset('images/tc-logo-sm.png') }}" alt="Twin Campus Crest" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">
                     </div>
                     <div class="tc-id-titles">
                         <div class="tc-id-title-main">TWIN CAMPUS</div>
@@ -626,12 +622,8 @@
             <!-- Back Header: University Identity & Official Credential Badge with prominent top gap -->
             <div class="tc-id-back-header">
                 <div class="tc-id-brand-group">
-                    <div class="tc-id-logo-emblem" style="width: 38px; height: 38px;">
-                        <svg viewBox="0 0 36 36" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M18 3L4 9L18 15L32 9L18 3Z" fill="#2563EB"/>
-                            <path d="M8 14V22C8 27.5 12.3 32 18 33C23.7 32 28 27.5 28 22V14L18 18.5L8 14Z" fill="#101C3A"/>
-                            <circle cx="18" cy="21" r="3" fill="#10B981"/>
-                        </svg>
+                    <div class="tc-id-logo-emblem" style="width: 40px; height: 40px; background: transparent; border-radius: 50%; overflow: hidden; padding: 0;">
+                        <img src="{{ asset('images/tc-logo-sm.png') }}" alt="Twin Campus Crest" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">
                     </div>
                     <div class="tc-id-titles">
                         <div class="tc-id-title-main" style="font-size: 1rem;">TWIN CAMPUS</div>

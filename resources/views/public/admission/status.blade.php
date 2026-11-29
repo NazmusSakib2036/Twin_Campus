@@ -4,6 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Application {{ $admission->application_number }} Status — {{ $officeContact['university_name'] }}</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('favicon.png') }}?v={{ file_exists(public_path('favicon.png')) ? filemtime(public_path('favicon.png')) : '2' }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v={{ file_exists(public_path('favicon.ico')) ? filemtime(public_path('favicon.ico')) : '2' }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/tc-logo-sm.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -31,7 +34,7 @@
     <header style="background: #FFF; border-bottom: 1px solid var(--border);">
         <div class="container" style="display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
             <a href="{{ route('home') }}" style="display: flex; align-items: center; gap: 0.7rem; text-decoration: none; color: inherit;">
-                <div style="width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, #1D4ED8, #0F766E); color: #FFF; font-weight: 800; display: flex; align-items: center; justify-content: center;">TC</div>
+                <img src="{{ asset('images/tc-logo-sm.png') }}" alt="Twin Campus University Logo" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; display: block; flex-shrink: 0;">
                 <div>
                     <div style="font-weight: 800; font-size: 0.96rem;">{{ $officeContact['university_name'] }}</div>
                     <div style="font-size: 0.74rem; color: var(--muted);">Admission Application Tracking</div>

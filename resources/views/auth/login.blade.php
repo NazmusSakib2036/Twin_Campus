@@ -33,7 +33,9 @@
         <div class="tc-card-body" style="padding: 2.25rem;">
             <!-- Header -->
             <div style="text-align: center; margin-bottom: 2rem;">
-                <div class="tc-brand-logo" style="width: 50px; height: 50px; font-size: 1.4rem; margin: 0 auto 1rem;">TC</div>
+                <div class="tc-brand-logo" style="width: 64px; height: 64px; margin: 0 auto 1rem;">
+                    <img src="{{ asset('images/tc-logo-sm.png') }}" alt="Twin Campus University Logo" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;">
+                </div>
                 <h1 style="font-size: 1.45rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px;">Institutional Sign In</h1>
                 <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.35rem;">
                     Sign in strictly with your Official University ID and password
