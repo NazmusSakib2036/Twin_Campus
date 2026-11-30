@@ -39,6 +39,8 @@ class ExampleTest extends TestCase
         $response->assertSee('Twin Campus - Central Academic Valley');
         $response->assertSee('campus-hero.jpg');
         $response->assertDontSee('Track Admission');
+        $response->assertDontSee('Explore Faculties');
+        $response->assertDontSee('Flagship University Campus');
 
         // Online Admission page provides the Track Application action cleanly
         $this->get('/apply')

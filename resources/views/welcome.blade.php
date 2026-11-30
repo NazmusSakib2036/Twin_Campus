@@ -779,10 +779,6 @@
                         <i data-lucide="shield-check" style="width: 18px; height: 18px;"></i>
                         <span>Enter University Portal</span>
                     </a>
-                    <a href="#faculties" class="uni-btn-lg uni-btn-outline">
-                        <i data-lucide="book-open" style="width: 18px; height: 18px;"></i>
-                        <span>Explore Faculties</span>
-                    </a>
                 </div>
 
                 <div class="uni-trust-row">
@@ -816,16 +812,12 @@
                         </span>
                     </div>
 
-                    <div style="position: absolute; bottom: 0.8rem; left: 0.9rem; right: 0.9rem; color: #ffffff;">
-                        <div style="font-size: 0.68rem; font-weight: 700; letter-spacing: 0.75px; text-transform: uppercase; color: #93c5fd;">
-                            {{ $mainCampus ? 'Flagship University Campus' : 'Twin Campus Showcase' }}
+                    <div style="position: absolute; bottom: 0.85rem; left: 0.95rem; right: 0.95rem; color: #ffffff;">
+                        <div style="font-family: var(--font-display); font-weight: 800; font-size: 1.02rem; line-height: 1.25;">
+                            {{ $university['name'] }}
                         </div>
-                        <div style="font-family: var(--font-display); font-weight: 800; font-size: 1rem; line-height: 1.25; margin-top: 2px;">
-                            {{ $mainCampus?->name ?? $university['name'] }}
-                        </div>
-                        <div style="font-size: 0.75rem; color: #e2e8f0; margin-top: 2px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.35rem;">
-                            <span>{{ $mainCampus?->address ?? 'Knowledge City Avenue, Dhaka' }}</span>
-                            <span style="font-weight: 700; color: #6ee7b7;">{{ $stats['buildings_count'] }} Buildings &bull; {{ $stats['rooms_count'] }} Rooms</span>
+                        <div style="font-size: 0.76rem; color: #e2e8f0; margin-top: 3px;">
+                            {{ $mainCampus?->address ?? 'Plot 14, Knowledge City Avenue, Dhaka 1229' }}
                         </div>
                     </div>
                 </div>
