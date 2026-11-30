@@ -366,16 +366,16 @@
         .uni-hero {
             background: var(--uni-hero-bg);
             border-bottom: 1px solid var(--uni-border);
-            padding: 2.5rem 0 3.25rem;
+            padding: 2.5rem 0 2.75rem;
         }
         .uni-hero-grid {
             display: grid;
             grid-template-columns: 1.08fr 0.92fr;
             gap: 2.5rem;
-            align-items: start;
+            align-items: center;
         }
         .uni-hero-left {
-            padding-top: 0.25rem;
+            padding-top: 0;
         }
         .uni-eyebrow {
             display: inline-flex;
