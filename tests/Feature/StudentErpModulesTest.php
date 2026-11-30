@@ -568,11 +568,49 @@ class StudentErpModulesTest extends TestCase
             'status' => 'available',
         ]);
 
-        // Faculty assigns themselves to teach a course in Smart Hall 401 on Sunday & Tuesday
+        $deptHeadRole = Role::firstOrCreate(['slug' => 'department-head'], ['name' => 'Department Head']);
+        $deptHead = User::create([
+            'system_id' => '202600000088',
+            'name' => 'Dr. CSE Dept Head',
+            'email' => 'dh.routine@twincampus.edu',
+            'password' => Hash::make('password'),
+            'account_type' => 'faculty',
+            'status' => 'active',
+            'profile_completion_status' => 'approved',
+            'verification_status' => 'verified',
+            'department_id' => $this->program->department_id,
+            'campus_id' => $this->student->campus_id,
+        ]);
+        $deptHead->roles()->sync([$deptHeadRole->id]);
+
+        // Ensure faculty has matching department_id for strict department policy
+        $this->faculty->update(['department_id' => $this->program->department_id]);
+
+        // Regular Faculty CANNOT see instructor/course assignment form or self-assign via POST /routine/assign
+        $this->actingAs($this->faculty)
+            ->get('/routine?day=all')
+            ->assertStatus(200)
+            ->assertDontSee('Course, Instructor &amp; Room Assignment', false);
+
         $this->actingAs($this->faculty)
             ->post('/routine/assign', [
                 'course_id' => $this->course->id,
                 'section_name' => 'B',
+                'faculty_user_id' => $this->faculty->id,
+                'room_id' => $room->id,
+                'capacity' => 50,
+                'days' => ['Sunday', 'Tuesday'],
+                'start_time' => '10:00',
+                'end_time' => '11:30',
+            ])
+            ->assertForbidden();
+
+        // Department Head assigns Faculty instructor to teach Course Sec B in Smart Hall 401 on Sunday & Tuesday
+        $this->actingAs($deptHead)
+            ->post('/routine/assign', [
+                'course_id' => $this->course->id,
+                'section_name' => 'B',
+                'faculty_user_id' => $this->faculty->id,
                 'room_id' => $room->id,
                 'capacity' => 50,
                 'days' => ['Sunday', 'Tuesday'],
@@ -604,6 +642,12 @@ class StudentErpModulesTest extends TestCase
             'section_id' => $newSection->id,
             'day_of_week' => 'Tuesday',
         ]);
+
+        // Regular Faculty CANNOT delete routine slots assigned by Dept Head / Super Admin
+        $scheduleSlot = \App\Models\ClassSchedule::where('section_id', $newSection->id)->firstOrFail();
+        $this->actingAs($this->faculty)
+            ->delete(route('routine.schedule.destroy', $scheduleSlot))
+            ->assertForbidden();
 
         // Super Admin assigning a conflicting section to the exact same room/time slot is blocked
         $otherCourse = Course::create([

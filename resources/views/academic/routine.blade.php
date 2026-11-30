@@ -80,22 +80,15 @@
                         </select>
                     </div>
 
-                    @if(!empty($isAdminOversight))
-                        <div>
-                            <label class="tc-label" style="font-size: 0.78rem;">Course Instructor (Faculty) <span class="required">*</span></label>
-                            <select name="faculty_user_id" class="tc-select" required>
-                                <option value="">Select Faculty...</option>
-                                @foreach($facultyUsers as $fac)
-                                    <option value="{{ $fac->id }}">{{ $fac->name }} ({{ $fac->official_id ?? $fac->system_id }})</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    @else
-                        <div>
-                            <label class="tc-label" style="font-size: 0.78rem;">Assigned Instructor</label>
-                            <input type="text" class="tc-input" value="{{ auth()->user()->name }}" readonly style="background: var(--bg-hover); color: var(--text-muted);">
-                        </div>
-                    @endif
+                    <div>
+                        <label class="tc-label" style="font-size: 0.78rem;">Course Instructor (Faculty) <span class="required">*</span></label>
+                        <select name="faculty_user_id" class="tc-select" required>
+                            <option value="">Select Faculty...</option>
+                            @foreach($facultyUsers as $fac)
+                                <option value="{{ $fac->id }}">{{ $fac->name }} ({{ $fac->department?->code ?? 'Faculty' }} &bull; {{ $fac->official_id ?? $fac->system_id }})</option>
+                            @endforeach
+                        </select>
+                    </div>
 
                     <div>
                         <label class="tc-label" style="font-size: 0.78rem;">Start Time <span class="required">*</span></label>
@@ -192,15 +185,13 @@
                                 </td>
                                 @if(!empty($canManageRoutine))
                                     <td style="text-align: right;">
-                                        @if(!empty($isAdminOversight) || (int) $sch->faculty_user_id === (int) auth()->id())
-                                            <form method="POST" action="{{ route('routine.schedule.destroy', $sch) }}" style="display: inline;" onsubmit="return confirm('Remove this routine slot?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="tc-btn tc-btn-outline tc-btn-sm" style="color: var(--accent-danger); padding: 0.25rem 0.55rem;" title="Remove Slot">
-                                                    <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
-                                                </button>
-                                            </form>
-                                        @endif
+                                        <form method="POST" action="{{ route('routine.schedule.destroy', $sch) }}" style="display: inline;" onsubmit="return confirm('Remove this routine slot?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="tc-btn tc-btn-outline tc-btn-sm" style="color: var(--accent-danger); padding: 0.25rem 0.55rem;" title="Remove Slot">
+                                                <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
+                                            </button>
+                                        </form>
                                     </td>
                                 @endif
                             </tr>

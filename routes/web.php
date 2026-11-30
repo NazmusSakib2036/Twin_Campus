@@ -84,8 +84,12 @@ Route::middleware(['auth', 'active.account'])->group(function () {
 
     // Academic Operations (Routine & Auto-Generated Room Assignments, Courses, Exams, Transcript)
     Route::get('/routine', [AcademicOperationsController::class, 'routine'])->name('routine.index');
-    Route::post('/routine/assign', [AcademicOperationsController::class, 'assignSectionRoutine'])->name('routine.assign');
-    Route::delete('/routine/schedule/{schedule}', [AcademicOperationsController::class, 'deleteSchedule'])->name('routine.schedule.destroy');
+    Route::post('/routine/assign', [AcademicOperationsController::class, 'assignSectionRoutine'])
+        ->middleware('role:super-admin,department-head')
+        ->name('routine.assign');
+    Route::delete('/routine/schedule/{schedule}', [AcademicOperationsController::class, 'deleteSchedule'])
+        ->middleware('role:super-admin,department-head')
+        ->name('routine.schedule.destroy');
     Route::get('/courses', [AcademicOperationsController::class, 'courses'])->name('courses.index');
     Route::post('/courses/register', [AcademicOperationsController::class, 'registerCourse'])->name('courses.register');
     Route::post('/academic/register-course', [AcademicOperationsController::class, 'registerCourse'])->name('academic.register-course');

@@ -46,9 +46,13 @@ class AcademicOperationsController extends Controller
     {
         $user = Auth::user();
         $isAdminOversight = $this->isAcademicOversightAdmin($user) || $user->hasAnyRole(['department-head', 'dean']);
-        $canManageRoutine = $isAdminOversight || $user->isFaculty();
+        $canManageRoutine = $user->hasAnyRole(['super-admin', 'department-head']);
+        $isDeptHeadOnly = $user->hasRole('department-head') && !$user->hasRole('super-admin');
+        $scopedDeptId = $isDeptHeadOnly
+            ? ($user->department_id ?: Department::where('head_user_id', $user->id)->value('id'))
+            : null;
         $selectedDay = $request->query('day', ($isAdminOversight || $user->isFaculty()) ? 'all' : Carbon::now()->format('l'));
-        $departmentId = $request->query('department_id');
+        $departmentId = $scopedDeptId ?? $request->query('department_id');
         $semester = Semester::where('is_current', true)->first();
 
         $query = ClassSchedule::with(['section.course.department', 'room.building', 'faculty'])
@@ -75,13 +79,22 @@ class AcademicOperationsController extends Controller
 
         $schedules = $query->orderBy('day_of_week')->orderBy('start_time')->get();
         $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-        $departments = $isAdminOversight ? Department::orderBy('name')->get() : collect();
+        $departments = $isAdminOversight && !$isDeptHeadOnly ? Department::orderBy('name')->get() : collect();
 
         $assignableCourses = $canManageRoutine
-            ? Course::with('department')->where('status', 'active')->orderBy('code')->get()
+            ? Course::with('department')
+                ->where('status', 'active')
+                ->when($scopedDeptId, fn ($q) => $q->where('department_id', $scopedDeptId))
+                ->orderBy('code')
+                ->get()
             : collect();
-        $facultyUsers = $isAdminOversight
-            ? User::where('account_type', 'faculty')->where('status', 'active')->orderBy('name')->get()
+        $facultyUsers = $canManageRoutine
+            ? User::where('account_type', 'faculty')
+                ->where('status', 'active')
+                ->when($scopedDeptId, fn ($q) => $q->where('department_id', $scopedDeptId))
+                ->with('department')
+                ->orderBy('name')
+                ->get()
             : collect();
         $rooms = $canManageRoutine
             ? Room::with('building')->orderBy('room_number')->get()
@@ -95,17 +108,20 @@ class AcademicOperationsController extends Controller
     }
 
     /**
-     * Super Admin & Faculty assign Course + Section + Instructor + Room + Schedule Days/Time
+     * Super Admin & Department Head assign Course + Section + Instructor + Room + Schedule Days/Time
      * and automatically create/update the live Class Routine (ClassSchedule).
      */
     public function assignSectionRoutine(Request $request)
     {
         $actor = Auth::user();
-        $isAdminManager = $this->isAcademicOversightAdmin($actor) || $actor->hasAnyRole(['department-head', 'dean']);
-
-        if (!$isAdminManager && !$actor->isFaculty()) {
-            abort(403, 'Only Faculty and Academic Administration can assign courses, rooms, and routines.');
+        if (!$actor->hasAnyRole(['super-admin', 'department-head'])) {
+            abort(403, 'Only Super Administrators and Department Heads can assign course instructors and routines.');
         }
+
+        $isDeptHeadOnly = $actor->hasRole('department-head') && !$actor->hasRole('super-admin');
+        $scopedDeptId = $isDeptHeadOnly
+            ? ($actor->department_id ?: Department::where('head_user_id', $actor->id)->value('id'))
+            : null;
 
         $semester = $request->filled('semester_id')
             ? Semester::findOrFail($request->input('semester_id'))
@@ -118,7 +134,7 @@ class AcademicOperationsController extends Controller
         $validated = $request->validate([
             'course_id' => ['required', 'exists:courses,id'],
             'section_name' => ['required', 'string', 'max:20'],
-            'faculty_user_id' => [$isAdminManager ? 'required' : 'nullable', 'exists:users,id'],
+            'faculty_user_id' => ['required', 'exists:users,id'],
             'room_id' => ['required', 'exists:rooms,id'],
             'capacity' => ['nullable', 'integer', 'min:5', 'max:250'],
             'days' => ['required', 'array', 'min:1'],
@@ -127,21 +143,27 @@ class AcademicOperationsController extends Controller
             'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
         ]);
 
+        $course = Course::findOrFail($validated['course_id']);
+        $faculty = User::where('account_type', 'faculty')->where('status', 'active')->findOrFail($validated['faculty_user_id']);
+
+        if ($scopedDeptId !== null && ((int) $course->department_id !== (int) $scopedDeptId || (int) $faculty->department_id !== (int) $scopedDeptId)) {
+            return back()->with('error', 'Department Heads can only assign courses and faculty within their own department.');
+        }
+
+        if (!empty($course->department_id) && !empty($faculty->department_id) && (int) $course->department_id !== (int) $faculty->department_id) {
+            return back()->with('error', 'Strict Department Policy: Faculty can only be assigned as instructor for courses within their own department.');
+        }
+
         $sectionName = strtoupper(trim($validated['section_name']));
-        $facultyId = $isAdminManager ? (int) $validated['faculty_user_id'] : (int) $actor->id;
+        $facultyId = (int) $faculty->id;
         $roomId = (int) $validated['room_id'];
         $startTime = $validated['start_time'] . ':00';
         $endTime = $validated['end_time'] . ':00';
 
-        // If Faculty is updating an existing section owned by another instructor, block takeover
         $existingSection = Section::where('course_id', $validated['course_id'])
             ->where('semester_id', $semester->id)
             ->where('name', $sectionName)
             ->first();
-
-        if (!$isAdminManager && $existingSection && $existingSection->faculty_user_id && (int) $existingSection->faculty_user_id !== (int) $actor->id) {
-            return back()->with('error', "Section {$sectionName} is already assigned to another faculty member. Please pick a new section label (e.g. B) or contact Super Admin.");
-        }
 
         // Conflict Detection (Room & Faculty time overlap on selected weekdays)
         foreach ($validated['days'] as $day) {
@@ -173,7 +195,7 @@ class AcademicOperationsController extends Controller
             }
         }
 
-        $section = DB::transaction(function () use ($validated, $semester, $sectionName, $facultyId, $roomId, $startTime, $endTime) {
+        $section = DB::transaction(function () use ($actor, $validated, $semester, $sectionName, $facultyId, $roomId, $startTime, $endTime) {
             $sec = Section::updateOrCreate(
                 [
                     'course_id' => $validated['course_id'],
@@ -184,6 +206,21 @@ class AcademicOperationsController extends Controller
                     'faculty_user_id' => $facultyId,
                     'room_id' => $roomId,
                     'capacity' => $validated['capacity'] ?? 45,
+                ]
+            );
+
+            FacultyCourseAssignment::updateOrCreate(
+                [
+                    'faculty_user_id' => $facultyId,
+                    'course_id' => $validated['course_id'],
+                    'semester_id' => $semester->id,
+                ],
+                [
+                    'section_id' => $sec->id,
+                    'section_label' => $sectionName,
+                    'role_type' => 'primary',
+                    'assigned_by' => $actor->id,
+                    'is_active' => true,
                 ]
             );
 
@@ -210,15 +247,21 @@ class AcademicOperationsController extends Controller
     }
 
     /**
-     * Delete a ClassSchedule slot (Super Admin or owning Faculty).
+     * Delete a ClassSchedule slot (Super Admin or Department Head only).
      */
     public function deleteSchedule(ClassSchedule $schedule)
     {
         $actor = Auth::user();
-        $isAdminManager = $this->isAcademicOversightAdmin($actor) || $actor->hasAnyRole(['department-head', 'dean']);
+        if (!$actor->hasAnyRole(['super-admin', 'department-head'])) {
+            abort(403, 'Only Super Administrators and Department Heads can modify or delete routine slots.');
+        }
 
-        if (!$isAdminManager && (!$actor->isFaculty() || (int) $schedule->faculty_user_id !== (int) $actor->id)) {
-            abort(403, 'Unauthorized routine deletion.');
+        if ($actor->hasRole('department-head') && !$actor->hasRole('super-admin')) {
+            $scopedDeptId = $actor->department_id ?: Department::where('head_user_id', $actor->id)->value('id');
+            $schedule->loadMissing('section.course');
+            if ($scopedDeptId && (int) $schedule->section?->course?->department_id !== (int) $scopedDeptId) {
+                abort(403, 'Out of department scope.');
+            }
         }
 
         $schedule->delete();
