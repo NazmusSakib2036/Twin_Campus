@@ -681,6 +681,103 @@
             border-bottom: 1px solid var(--uni-border);
         }
 
+        /* Faculty Directory & Related Departments Rail */
+        .uni-faculty-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 290px;
+            gap: 1.75rem;
+            align-items: start;
+        }
+        .uni-faculty-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1.15rem;
+        }
+        .uni-scholar-card {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1.15rem;
+            background: var(--uni-bg);
+            border: 1px solid var(--uni-border);
+            border-radius: 14px;
+            box-shadow: var(--uni-shadow-sm);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        }
+        .uni-scholar-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--uni-primary-border);
+            box-shadow: var(--uni-shadow-md);
+        }
+        .uni-dept-rail {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 0.48rem;
+            padding-right: 0.9rem;
+        }
+        .uni-dept-rail::after {
+            content: '';
+            position: absolute;
+            top: 14px;
+            bottom: 14px;
+            right: 4px;
+            width: 2px;
+            background: var(--uni-border);
+        }
+        .uni-dept-rail-btn {
+            position: relative;
+            width: 100%;
+            text-align: left;
+            padding: 0.65rem 0.95rem;
+            border-radius: 10px;
+            border: 1px solid var(--uni-border);
+            background: var(--uni-bg);
+            color: var(--uni-body);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+        .uni-dept-rail-btn::after {
+            content: '';
+            position: absolute;
+            right: -0.95rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--uni-bg);
+            border: 2px solid var(--uni-border-strong);
+            z-index: 2;
+            transition: all 0.15s ease;
+        }
+        .uni-dept-rail-btn:hover {
+            border-color: var(--uni-primary-border);
+            color: var(--uni-primary);
+        }
+        .uni-dept-rail-btn.active {
+            background: var(--uni-primary);
+            border-color: var(--uni-primary);
+            color: #FFFFFF;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.22);
+        }
+        .uni-dept-rail-btn.active::after {
+            background: var(--uni-primary);
+            border-color: var(--uni-primary);
+            box-shadow: 0 0 0 3px var(--uni-primary-soft);
+        }
+
+        @media (max-width: 980px) {
+            .uni-faculty-layout { grid-template-columns: 1fr; }
+            .uni-faculty-grid { grid-template-columns: 1fr; }
+        }
+
         /* Tablet & Narrow Laptop Breakpoint */
         @media (max-width: 1160px) {
             .uni-nav,
@@ -1080,7 +1177,7 @@
                 </div>
             </div>
 
-            @if($leadership->isNotEmpty())
+            @if($leadershipCards->isNotEmpty())
                 <div>
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.15rem;">
                         <h3 style="font-family: var(--font-display); font-size: 1.12rem; font-weight: 800; color: var(--uni-ink); display: flex; align-items: center; gap: 0.5rem;">
@@ -1090,28 +1187,20 @@
                     </div>
 
                     <div class="grid-3">
-                        @foreach($leadership as $leader)
-                            @php
-                                $lPhoto = $leader->avatar_url && file_exists(public_path($leader->avatar_url)) ? asset($leader->avatar_url) : null;
-                                $lWords = preg_split('/\s+/', trim($leader->name));
-                                $lInitials = count($lWords) >= 2
-                                    ? strtoupper(substr($lWords[0], 0, 1) . substr(end($lWords), 0, 1))
-                                    : strtoupper(substr($leader->name, 0, 2));
-                                $lRole = $leader->roles->first()?->name ?? ucfirst($leader->account_type);
-                            @endphp
+                        @foreach($leadershipCards as $leader)
                             <div class="uni-card" style="padding: 1.1rem; display: flex; align-items: center; gap: 0.9rem;">
-                                @if($lPhoto)
-                                    <img src="{{ $lPhoto }}" alt="{{ $leader->name }}" style="width: 50px; height: 50px; border-radius: 12px; object-fit: cover; border: 1px solid var(--uni-border); flex-shrink: 0;">
+                                @if($leader['photo'])
+                                    <img src="{{ $leader['photo'] }}" alt="{{ $leader['name'] }}" style="width: 50px; height: 50px; border-radius: 12px; object-fit: cover; border: 1px solid var(--uni-border); flex-shrink: 0;">
                                 @else
                                     <div style="width: 50px; height: 50px; border-radius: 12px; background: var(--uni-primary-soft); color: var(--uni-primary); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.95rem; border: 1px solid var(--uni-primary-border); flex-shrink: 0;">
-                                        {{ $lInitials }}
+                                        {{ $leader['initials'] }}
                                     </div>
                                 @endif
                                 <div style="min-width: 0;">
-                                    <div style="font-weight: 700; font-size: 0.92rem; color: var(--uni-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $leader->name }}</div>
-                                    <div style="font-size: 0.76rem; font-weight: 600; color: var(--uni-primary);">{{ $lRole }}</div>
+                                    <div style="font-weight: 700; font-size: 0.92rem; color: var(--uni-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $leader['name'] }}</div>
+                                    <div style="font-size: 0.76rem; font-weight: 600; color: var(--uni-primary);">{{ $leader['role'] }}</div>
                                     <div style="font-size: 0.74rem; color: var(--uni-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                        {{ $leader->department?->name ?? 'Central Administration' }}
+                                        {{ $leader['unit'] }}
                                     </div>
                                 </div>
                             </div>
@@ -1233,87 +1322,87 @@
         </div>
     </section>
 
-    <!-- 6. Faculty Directory & Complete Academic Profiles (#faculty-directory) -->
+    <!-- 6. Faculty Directory & Related Departments (#faculty-directory) -->
     <section class="uni-section uni-section-tinted" id="faculty-directory">
         <div class="container">
             <div class="uni-section-head">
                 <div>
                     <div class="uni-section-kicker">Academic Faculty &amp; Scholars</div>
-                    <h2 class="uni-section-title">Faculty Members &amp; Research Profiles</h2>
+                    <h2 class="uni-section-title" x-text="selectedDepartment === 'all' ? 'All University Faculty Members' : activeDepartmentTitle()">
+                        All University Faculty Members
+                    </h2>
                     <p class="uni-section-desc">
-                        Explore professors, associate professors, and academic researchers driving instruction and innovation across departments.
+                        Click any faculty member's photo or name to view their complete institutional profile and academic credentials.
                     </p>
                 </div>
 
                 <div class="uni-directory-filters" style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
                     <div class="uni-search-wrap">
                         <i data-lucide="search" style="position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--uni-muted); pointer-events: none;"></i>
-                        <input type="text" x-model="facultySearch" placeholder="Search faculty by name or expertise..." class="uni-search-input">
+                        <input type="text" x-model="facultySearch" placeholder="Search faculty by name or qualification..." class="uni-search-input">
                     </div>
-
-                    <select x-model="selectedDepartment" class="uni-search-input" style="min-width: 190px; max-width: 240px; padding-left: 0.9rem; cursor: pointer;">
-                        <option value="all">All Departments</option>
-                        @foreach($departments as $dept)
-                            <option value="{{ $dept->code }}">{{ $dept->code }} &mdash; {{ Str::limit($dept->name, 26) }}</option>
-                        @endforeach
-                    </select>
                 </div>
             </div>
 
-            <div class="grid-3">
-                <template x-for="member in filteredFaculty" :key="member.id">
-                    <article class="uni-card uni-card-hover" style="display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
-                        <div>
-                            <div style="display: flex; align-items: center; gap: 0.95rem; margin-bottom: 0.95rem;">
-                                <template x-if="member.avatar_url">
-                                    <img :src="member.avatar_url" :alt="member.name" style="width: 60px; height: 60px; border-radius: 14px; object-fit: cover; border: 1px solid var(--uni-border); flex-shrink: 0;">
-                                </template>
-                                <template x-if="!member.avatar_url">
-                                    <div style="width: 60px; height: 60px; border-radius: 14px; background: var(--uni-primary-soft); color: var(--uni-primary); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.2rem; border: 1px solid var(--uni-primary-border); flex-shrink: 0;" x-text="member.initials"></div>
-                                </template>
+            <div class="uni-faculty-layout">
+                <!-- Left: Clean 2-Column Faculty Photo, Name & Qualification Cards -->
+                <div>
+                    <div class="uni-faculty-grid">
+                        <template x-for="member in filteredFaculty" :key="member.id">
+                            <article class="uni-scholar-card">
+                                <a :href="member.profile_url" style="flex-shrink: 0; display: block;" :aria-label="'View profile of ' + member.name">
+                                    <template x-if="member.avatar_url">
+                                        <img :src="member.avatar_url"
+                                             :alt="member.name"
+                                             style="width: 76px; height: 86px; border-radius: 12px; object-fit: cover; border: 1px solid var(--uni-border); display: block;">
+                                    </template>
+                                    <template x-if="!member.avatar_url">
+                                        <div style="width: 76px; height: 86px; border-radius: 12px; background: var(--uni-primary-soft); color: var(--uni-primary); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.35rem; border: 1px solid var(--uni-primary-border);" x-text="member.initials"></div>
+                                    </template>
+                                </a>
 
-                                <div style="min-width: 0;">
-                                    <div style="display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.3rem;">
-                                        <span class="uni-badge badge-blue" x-text="member.designation"></span>
-                                        <template x-if="member.role_badge">
-                                            <span class="uni-badge badge-teal" x-text="member.role_badge"></span>
-                                        </template>
-                                    </div>
-                                    <h3 style="font-family: var(--font-display); font-size: 1.04rem; font-weight: 800; color: var(--uni-ink); line-height: 1.25;" x-text="member.name"></h3>
-                                    <div style="font-size: 0.76rem; font-weight: 600; color: var(--uni-muted); margin-top: 2px;" x-text="member.department_name"></div>
+                                <div style="min-width: 0; flex: 1;">
+                                    <a :href="member.profile_url"
+                                       style="display: inline-block; font-family: var(--font-display); font-size: 1rem; font-weight: 800; color: var(--uni-primary); line-height: 1.3; margin-bottom: 0.2rem;"
+                                       x-text="member.name"></a>
+                                    <div style="font-size: 0.82rem; font-weight: 600; color: var(--uni-ink); margin-bottom: 0.35rem;"
+                                         x-text="member.role_badge ? member.designation + ' & ' + member.role_badge : member.designation"></div>
+                                    <div style="font-size: 0.79rem; color: var(--uni-muted); line-height: 1.45;"
+                                         x-text="member.qualification"></div>
                                 </div>
-                            </div>
+                            </article>
+                        </template>
+                    </div>
 
-                            <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.82rem; color: var(--uni-body); padding: 0.8rem; border-radius: 12px; background: var(--uni-surface); border: 1px solid var(--uni-border);">
-                                <div>
-                                    <div style="font-size: 0.67rem; font-weight: 700; text-transform: uppercase; color: var(--uni-muted);">Academic Qualification</div>
-                                    <div style="font-weight: 600; color: var(--uni-ink);" x-text="member.qualification"></div>
-                                </div>
-                                <div style="display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; font-size: 0.76rem; color: var(--uni-muted); padding-top: 0.35rem; border-top: 1px solid var(--uni-border);">
-                                    <span>Experience: <strong style="color: var(--uni-ink);" x-text="(member.experience_years || 0) + '+ Years'"></strong></span>
-                                    <span x-show="member.room_number">Office: <strong style="color: var(--uni-ink);" x-text="member.room_number"></strong></span>
-                                </div>
-                            </div>
+                    <div x-show="filteredFaculty.length === 0" x-cloak class="uni-card" style="text-align: center; padding: 2.5rem; margin-top: 1rem; color: var(--uni-muted);">
+                        No faculty members match your current department or search filter.
+                    </div>
+                </div>
 
-                            <div x-show="member.specializations.length > 0" style="margin-top: 0.8rem; display: flex; flex-wrap: wrap; gap: 0.32rem;">
-                                <template x-for="(spec, idx) in member.specializations" :key="idx">
-                                    <span class="uni-badge badge-slate" x-text="spec"></span>
-                                </template>
-                            </div>
-                        </div>
+                <!-- Right: Related Department Selector Sidebar -->
+                <aside class="uni-card" style="padding: 1.25rem;">
+                    <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--uni-ink); padding-bottom: 0.75rem; border-bottom: 2px solid var(--uni-primary); margin-bottom: 0.95rem;">
+                        Related Department
+                    </div>
 
-                        <div style="padding-top: 0.8rem; border-top: 1px solid var(--uni-border); display: flex; align-items: center; justify-content: space-between; gap: 0.65rem;">
-                            <a :href="'mailto:' + member.email" style="font-size: 0.76rem; color: var(--uni-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" x-text="member.email"></a>
-                            <button type="button" @click="selectedFacultyMember = member" class="uni-tab-btn" style="padding: 0.36rem 0.8rem; font-size: 0.76rem; font-weight: 700; color: var(--uni-primary); border-color: var(--uni-primary-border); background: var(--uni-primary-soft);">
-                                View Profile &rarr;
+                    <div class="uni-dept-rail">
+                        <button type="button"
+                                class="uni-dept-rail-btn"
+                                :class="selectedDepartment === 'all' ? 'active' : ''"
+                                @click="selectedDepartment = 'all'">
+                            <span>All Departments</span>
+                            <span style="font-size: 0.72rem; opacity: 0.85;" x-text="facultyList.length"></span>
+                        </button>
+                        @foreach($departments as $dept)
+                            <button type="button"
+                                    class="uni-dept-rail-btn"
+                                    :class="selectedDepartment === '{{ $dept->code }}' ? 'active' : ''"
+                                    @click="selectedDepartment = '{{ $dept->code }}'">
+                                <span>{{ $dept->name }}</span>
                             </button>
-                        </div>
-                    </article>
-                </template>
-            </div>
-
-            <div x-show="filteredFaculty.length === 0" x-cloak class="uni-card" style="text-align: center; padding: 2.5rem; margin-top: 1rem; color: var(--uni-muted);">
-                No faculty profiles match your current search criteria. Try clearing filters to view all academic faculty.
+                        @endforeach
+                    </div>
+                </aside>
             </div>
         </div>
     </section>
@@ -1696,84 +1785,6 @@
         </div>
     </footer>
 
-    <!-- Faculty Member Full Profile Modal -->
-    <div x-show="selectedFacultyMember" x-cloak class="uni-modal-backdrop" @click.self="selectedFacultyMember = null">
-        <div class="uni-modal" x-show="selectedFacultyMember" style="padding: 1.5rem;">
-            <template x-if="selectedFacultyMember">
-                <div>
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--uni-border);">
-                        <div style="display: flex; align-items: center; gap: 0.9rem;">
-                            <template x-if="selectedFacultyMember.avatar_url">
-                                <img :src="selectedFacultyMember.avatar_url" :alt="selectedFacultyMember.name" style="width: 68px; height: 68px; border-radius: 14px; object-fit: cover; border: 1px solid var(--uni-border);">
-                            </template>
-                            <template x-if="!selectedFacultyMember.avatar_url">
-                                <div style="width: 68px; height: 68px; border-radius: 14px; background: var(--uni-primary-soft); color: var(--uni-primary); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.3rem; border: 1px solid var(--uni-primary-border);" x-text="selectedFacultyMember.initials"></div>
-                            </template>
-                            <div>
-                                <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.3rem;">
-                                    <span class="uni-badge badge-blue" x-text="selectedFacultyMember.designation"></span>
-                                    <template x-if="selectedFacultyMember.role_badge">
-                                        <span class="uni-badge badge-teal" x-text="selectedFacultyMember.role_badge"></span>
-                                    </template>
-                                </div>
-                                <h3 style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: var(--uni-ink);" x-text="selectedFacultyMember.name"></h3>
-                                <div style="font-size: 0.83rem; color: var(--uni-muted);" x-text="selectedFacultyMember.department_name + ' • ' + selectedFacultyMember.faculty_name"></div>
-                            </div>
-                        </div>
-
-                        <button type="button" @click="selectedFacultyMember = null" style="background: var(--uni-surface); border: 1px solid var(--uni-border); width: 34px; height: 34px; border-radius: 8px; cursor: pointer; font-weight: 700; color: var(--uni-body); flex-shrink: 0;">&times;</button>
-                    </div>
-
-                    <div style="padding: 1.15rem 0; display: flex; flex-direction: column; gap: 0.9rem; font-size: 0.86rem;">
-                        <div class="grid-2" style="gap: 0.8rem;">
-                            <div style="padding: 0.85rem; border-radius: 12px; background: var(--uni-surface); border: 1px solid var(--uni-border);">
-                                <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--uni-muted);">Academic Qualification</div>
-                                <div style="font-weight: 700; color: var(--uni-ink); margin-top: 2px;" x-text="selectedFacultyMember.qualification"></div>
-                            </div>
-                            <div style="padding: 0.85rem; border-radius: 12px; background: var(--uni-surface); border: 1px solid var(--uni-border);">
-                                <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--uni-muted);">Teaching Experience</div>
-                                <div style="font-weight: 700; color: var(--uni-ink); margin-top: 2px;" x-text="(selectedFacultyMember.experience_years || 0) + '+ Years (' + selectedFacultyMember.employment_type + ')'"></div>
-                            </div>
-                            <div style="padding: 0.85rem; border-radius: 12px; background: var(--uni-surface); border: 1px solid var(--uni-border);">
-                                <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--uni-muted);">Faculty Office &amp; Consultation</div>
-                                <div style="font-weight: 600; color: var(--uni-ink); margin-top: 2px;" x-text="(selectedFacultyMember.room_number ? 'Room ' + selectedFacultyMember.room_number : 'Department Faculty Suite') + (selectedFacultyMember.office_hours ? ' • ' + selectedFacultyMember.office_hours : '')"></div>
-                            </div>
-                            <div style="padding: 0.85rem; border-radius: 12px; background: var(--uni-surface); border: 1px solid var(--uni-border);">
-                                <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--uni-muted);">Institutional Email</div>
-                                <div style="font-weight: 600; color: var(--uni-primary); margin-top: 2px; word-break: break-all;" x-text="selectedFacultyMember.email"></div>
-                            </div>
-                        </div>
-
-                        <div x-show="selectedFacultyMember.specializations.length > 0">
-                            <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--uni-muted); margin-bottom: 0.4rem;">Research &amp; Teaching Specializations</div>
-                            <div style="display: flex; flex-wrap: wrap; gap: 0.35rem;">
-                                <template x-for="(spec, i) in selectedFacultyMember.specializations" :key="i">
-                                    <span class="uni-badge badge-blue" x-text="spec"></span>
-                                </template>
-                            </div>
-                        </div>
-
-                        <div x-show="selectedFacultyMember.taught_courses && selectedFacultyMember.taught_courses.length > 0">
-                            <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--uni-muted); margin-bottom: 0.4rem;">Current Assigned Courses</div>
-                            <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
-                                <template x-for="(c, ci) in selectedFacultyMember.taught_courses" :key="ci">
-                                    <span class="uni-badge badge-teal" x-text="c.code + ': ' + c.title + ' (Sec ' + c.section + ')'"></span>
-                                </template>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="padding-top: 0.9rem; border-top: 1px solid var(--uni-border); display: flex; justify-content: flex-end; gap: 0.65rem; flex-wrap: wrap;">
-                        <a :href="'mailto:' + selectedFacultyMember.email" class="uni-btn-sm uni-btn-primary">
-                            Contact Faculty via Email
-                        </a>
-                        <button type="button" @click="selectedFacultyMember = null" class="uni-tab-btn">Close</button>
-                    </div>
-                </div>
-            </template>
-        </div>
-    </div>
-
     <!-- Public Notice Reader Modal -->
     <div x-show="selectedNotice" x-cloak class="uni-modal-backdrop" @click.self="selectedNotice = null">
         <div class="uni-modal" x-show="selectedNotice" style="padding: 1.5rem;">
@@ -1905,6 +1916,12 @@
                         : mode;
                     document.documentElement.setAttribute('data-theme', active);
                     document.documentElement.style.colorScheme = active;
+                },
+
+                activeDepartmentTitle() {
+                    const match = this.facultyList.find((m) => m.department_code === this.selectedDepartment);
+                    if (match && match.department_name) return match.department_name;
+                    return this.selectedDepartment + ' Faculty Members';
                 },
 
                 get filteredFaculty() {

@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Route;
 
 // Public University Portfolio & Official Showcase
 Route::get('/', [PublicPortfolioController::class, 'index'])->name('home');
+Route::get('/faculty-member/{user}', [PublicPortfolioController::class, 'showFaculty'])->name('public.faculty.show');
 
 // Public Self-Service Online Student Admission Portal
 Route::get('/apply', [PublicAdmissionController::class, 'create'])->name('public.admission.create');

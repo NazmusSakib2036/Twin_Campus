@@ -234,6 +234,39 @@ class PublicPortfolioController extends Controller
                 'office_hours' => $fp?->office_hours,
                 'email' => $member->email,
                 'taught_courses' => $taughtCourses,
+                'profile_url' => route('public.faculty.show', $member),
+            ];
+        })->values();
+
+        $trusteeIndex = 0;
+        $leadershipCards = $leadership->map(function (User $leader) use (&$trusteeIndex) {
+            $lPhoto = $leader->avatar_url && file_exists(public_path($leader->avatar_url))
+                ? asset($leader->avatar_url)
+                : null;
+            $lWords = preg_split('/\s+/', trim($leader->name));
+            $lInitials = count($lWords) >= 2
+                ? strtoupper(substr($lWords[0], 0, 1) . substr(end($lWords), 0, 1))
+                : strtoupper(substr($leader->name, 0, 2));
+
+            $primaryRole = $leader->roles->first();
+            $slug = $primaryRole?->slug ?? '';
+
+            if ($slug === 'super-admin') {
+                $trusteeIndex++;
+                $roleLabel = $trusteeIndex === 1 ? 'Chairman, Board of Trustees' : 'Member, Board of Trustees';
+                $unitLabel = 'University Board of Trustees';
+            } else {
+                $roleLabel = $primaryRole?->name ?? ucfirst($leader->account_type);
+                $unitLabel = $leader->department?->name ?? 'Central Administration';
+            }
+
+            return [
+                'id' => $leader->id,
+                'name' => $leader->name,
+                'photo' => $lPhoto,
+                'initials' => $lInitials,
+                'role' => $roleLabel,
+                'unit' => $unitLabel,
             ];
         })->values();
 
@@ -258,12 +291,161 @@ class PublicPortfolioController extends Controller
             'programs',
             'facultyCards',
             'leadership',
+            'leadershipCards',
             'campuses',
             'buildings',
             'scholarships',
             'gradingScales',
             'noticeCards',
             'stats'
+        ));
+    }
+
+    /**
+     * Render dedicated Faculty Member Academic & Personal Info page.
+     */
+    public function showFaculty(User $user)
+    {
+        if ($user->account_type !== 'faculty' || $user->status !== 'active') {
+            abort(404);
+        }
+
+        $user->load([
+            'facultyProfile.designation',
+            'facultyProfile.faculty',
+            'facultyProfile.department',
+            'department.faculty',
+            'roles',
+            'taughtSections.course',
+        ]);
+
+        $university = [
+            'name' => Schema::hasTable('system_settings')
+                ? SystemSetting::get('university_name', 'Twin Campus International University')
+                : 'Twin Campus International University',
+            'short_name' => Schema::hasTable('system_settings')
+                ? SystemSetting::get('university_short_name', 'Twin Campus')
+                : 'Twin Campus',
+            'code' => Schema::hasTable('system_settings')
+                ? SystemSetting::get('university_code', 'TCIU')
+                : 'TCIU',
+        ];
+
+        $fp = $user->facultyProfile;
+        $dept = $fp?->department ?? $user->department;
+        $faculty = $fp?->faculty ?? $dept?->faculty;
+        $designation = $fp?->designation?->title ?? 'Faculty Member';
+
+        $roleBadge = $user->hasRole('dean')
+            ? 'Faculty Dean'
+            : ($user->hasRole('department-head') ? 'Department Head' : null);
+
+        $avatarUrl = $user->avatar_url && file_exists(public_path($user->avatar_url))
+            ? asset($user->avatar_url)
+            : null;
+        $words = preg_split('/\s+/', trim($user->name));
+        $initials = count($words) >= 2
+            ? strtoupper(substr($words[0], 0, 1) . substr(end($words), 0, 1))
+            : strtoupper(substr($user->name, 0, 2));
+
+        $specializations = collect(preg_split('/[,;&]/', trim((string) ($fp?->specialization ?? ''))) ?: [])
+            ->map(fn ($s) => trim($s))
+            ->filter(fn ($s) => strlen($s) >= 2)
+            ->values()
+            ->all();
+
+        $taughtCourses = $user->taughtSections
+            ->map(fn ($sec) => $sec->course ? [
+                'code' => $sec->course->code,
+                'title' => $sec->course->title,
+                'section' => $sec->name,
+            ] : null)
+            ->filter()
+            ->unique('code')
+            ->values()
+            ->all();
+
+        $degrees = collect();
+        if (!empty($fp?->phd_degree) || !empty($fp?->phd_university)) {
+            $degrees->push([
+                'level' => 'Doctorate (Ph.D.)',
+                'degree' => $fp->phd_degree ?: 'Ph.D.',
+                'institution' => $fp->phd_university,
+                'year' => $fp->phd_passing_year,
+                'detail' => $fp->phd_status ? ucfirst(str_replace('_', ' ', $fp->phd_status)) : null,
+            ]);
+        }
+        if (!empty($fp?->msc_degree) || !empty($fp?->msc_university)) {
+            $degrees->push([
+                'level' => 'Master\'s Degree',
+                'degree' => $fp->msc_degree ?: 'Master of Science',
+                'institution' => $fp->msc_university,
+                'year' => $fp->msc_passing_year,
+                'detail' => $fp->msc_cgpa ? 'CGPA ' . $fp->msc_cgpa : null,
+            ]);
+        }
+        if (!empty($fp?->bsc_degree) || !empty($fp?->bsc_university)) {
+            $degrees->push([
+                'level' => 'Bachelor\'s Degree',
+                'degree' => $fp->bsc_degree ?: 'Bachelor of Science',
+                'institution' => $fp->bsc_university,
+                'year' => $fp->bsc_passing_year,
+                'detail' => $fp->bsc_cgpa ? 'CGPA ' . $fp->bsc_cgpa : null,
+            ]);
+        }
+        if (is_array($fp?->extra_qualifications)) {
+            foreach ($fp->extra_qualifications as $extra) {
+                if (is_array($extra) && (!empty($extra['degree']) || !empty($extra['title']))) {
+                    $degrees->push([
+                        'level' => $extra['level'] ?? 'Additional Qualification',
+                        'degree' => $extra['degree'] ?? ($extra['title'] ?? ''),
+                        'institution' => $extra['institution'] ?? ($extra['university'] ?? null),
+                        'year' => $extra['year'] ?? null,
+                        'detail' => $extra['detail'] ?? null,
+                    ]);
+                } elseif (is_string($extra) && trim($extra) !== '') {
+                    $degrees->push([
+                        'level' => 'Additional Qualification',
+                        'degree' => trim($extra),
+                        'institution' => null,
+                        'year' => null,
+                        'detail' => null,
+                    ]);
+                }
+            }
+        }
+
+        $departments = Schema::hasTable('departments')
+            ? Department::where('status', 'active')->orderBy('code')->get()
+            : collect();
+
+        $colleagues = User::where('account_type', 'faculty')
+            ->where('status', 'active')
+            ->where('id', '!=', $user->id)
+            ->when($dept, fn ($q) => $q->where(function ($sub) use ($dept) {
+                $sub->where('department_id', $dept->id)
+                    ->orWhereHas('facultyProfile', fn ($fpq) => $fpq->where('department_id', $dept->id));
+            }))
+            ->with('facultyProfile.designation')
+            ->orderBy('id')
+            ->take(5)
+            ->get();
+
+        return view('public.faculty.show', compact(
+            'university',
+            'user',
+            'fp',
+            'dept',
+            'faculty',
+            'designation',
+            'roleBadge',
+            'avatarUrl',
+            'initials',
+            'specializations',
+            'taughtCourses',
+            'degrees',
+            'departments',
+            'colleagues'
         ));
     }
 }

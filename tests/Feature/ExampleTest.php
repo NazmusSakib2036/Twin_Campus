@@ -51,6 +51,23 @@ class ExampleTest extends TestCase
             ->assertSee('We Could Not Find That Page')
             ->assertSee('University Home');
 
+        // Public governance cards display Board of Trustees instead of internal Super Administrator
+        $response->assertSee('Board of Trustees')
+            ->assertDontSee('Super Administrator')
+            ->assertSee('Related Department');
+
+        // Clicking a faculty member photo/name routes to dedicated public faculty profile page
+        $facultyMember = \App\Models\User::where('account_type', 'faculty')->where('status', 'active')->firstOrFail();
+        $this->get(route('public.faculty.show', $facultyMember))
+            ->assertOk()
+            ->assertSee($facultyMember->name)
+            ->assertSee('Faculty Information &amp; Academic Dossier', false);
+
+        // Non-faculty accounts return 404 on public faculty profile route
+        $studentUser = \App\Models\User::where('account_type', 'student')->firstOrFail();
+        $this->get(route('public.faculty.show', $studentUser))
+            ->assertStatus(404);
+
         // Online Admission page provides the Track Application action cleanly
         $this->get('/apply')
             ->assertOk()
