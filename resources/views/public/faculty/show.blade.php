@@ -347,19 +347,9 @@
                             <th>Department</th>
                             <td>{{ $dept?->name ?? 'University Core' }}</td>
                         </tr>
-                        @if($faculty)
-                            <tr>
-                                <th>Faculty</th>
-                                <td>{{ $faculty->name }}</td>
-                            </tr>
-                        @endif
                         <tr>
                             <th>Academic Qualification</th>
                             <td>{{ trim((string) ($fp?->academic_qualification ?? '')) ?: 'Advanced Academic Scholar' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Teaching Experience</th>
-                            <td>{{ (int) ($fp?->experience_years ?? 0) }}+ Years ({{ ucfirst(str_replace('_', ' ', $fp?->employment_type ?? 'full_time')) }})</td>
                         </tr>
                         @if(($fp?->publications_count ?? 0) > 0)
                             <tr>
@@ -367,15 +357,6 @@
                                 <td>{{ $fp->publications_count }} Peer-Reviewed Publications</td>
                             </tr>
                         @endif
-                        <tr>
-                            <th>Office &amp; Consultation</th>
-                            <td>
-                                {{ $fp?->room_number ? 'Room ' . $fp->room_number : 'Department Faculty Suite' }}
-                                @if($fp?->office_hours)
-                                    &bull; {{ $fp->office_hours }}
-                                @endif
-                            </td>
-                        </tr>
                         @if(!empty($fp?->phone) || !empty($user->phone))
                             <tr>
                                 <th>Phone</th>
