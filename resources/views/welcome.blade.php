@@ -805,7 +805,7 @@
             <div class="uni-hero-card" style="padding: 1rem; gap: 1rem;">
                 <!-- Campus Showcase Photograph -->
                 <div style="position: relative; border-radius: 15px; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid var(--uni-border); background: #0f172a;">
-                    <img src="{{ asset('images/campus-hero.jpg') }}"
+                    <img src="{{ asset('images/campus-hero.jpg') }}?v={{ file_exists(public_path('images/campus-hero.jpg')) ? filemtime(public_path('images/campus-hero.jpg')) : '2' }}"
                          alt="{{ $mainCampus?->name ?? $university['name'] }} Campus"
                          style="width: 100%; height: 100%; object-fit: cover; display: block;">
                     <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15, 23, 42, 0.12) 0%, rgba(15, 23, 42, 0.78) 100%);"></div>
