@@ -33,10 +33,17 @@ class ExampleTest extends TestCase
         $response->assertSee('Dr. Kamal Hossain');
         $response->assertSee('Ph.D. in Computer Science (NUS, Singapore)');
 
-        // Programs, Scholarships & Campuses
+        // Programs, Scholarships, Campus Photo & Campuses
         $response->assertSee('Bachelor of Science in Computer Science');
         $response->assertSee('Merit Excellence Waiver');
         $response->assertSee('Twin Campus - Central Academic Valley');
+        $response->assertSee('campus-hero.jpg');
+        $response->assertDontSee('Track Admission');
+
+        // Online Admission page provides the Track Application action cleanly
+        $this->get('/apply')
+            ->assertOk()
+            ->assertSee('Track Submitted Application');
 
         // Login page remains directly accessible
         $loginResponse = $this->get('/login');

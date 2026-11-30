@@ -142,14 +142,20 @@
     </header>
 
     <main class="container" style="padding: 2rem 1.25rem 3.5rem;">
-        <div style="margin-bottom: 1.5rem;">
-            <span style="display: inline-block; font-size: 0.74rem; font-weight: 800; padding: 0.25rem 0.75rem; border-radius: 99px; background: var(--primary-soft); color: var(--primary); margin-bottom: 0.5rem;">
-                ADMISSIONS OPEN &bull; {{ ucfirst($defaultSession) }} INTAKE
-            </span>
-            <h1 style="font-size: 1.8rem; font-weight: 800; letter-spacing: -0.5px;">Online Student Admission Registration</h1>
-            <p style="color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem;">
-                Submit your admission application online along with your photograph and SSC/HSC results. Fields marked with <span class="req">*</span> are required.
-            </p>
+        <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <span style="display: inline-block; font-size: 0.74rem; font-weight: 800; padding: 0.25rem 0.75rem; border-radius: 99px; background: var(--primary-soft); color: var(--primary); margin-bottom: 0.5rem;">
+                    ADMISSIONS OPEN &bull; {{ ucfirst($defaultSession) }} INTAKE
+                </span>
+                <h1 style="font-size: 1.8rem; font-weight: 800; letter-spacing: -0.5px;">Online Student Admission Registration</h1>
+                <p style="color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem;">
+                    Submit your admission application online along with your photograph and SSC/HSC results. Fields marked with <span class="req">*</span> are required.
+                </p>
+            </div>
+            <a href="{{ route('public.admission.track') }}" class="btn btn-primary" style="background: #0F766E; border-color: #0F766E; white-space: nowrap;">
+                <i data-lucide="search" style="width: 16px; height: 16px;"></i>
+                <span>Track Submitted Application</span>
+            </a>
         </div>
 
         @if($errors->any())

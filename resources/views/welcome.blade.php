@@ -109,7 +109,7 @@
         [x-cloak] { display: none !important; }
         a { color: inherit; text-decoration: none; }
 
-        .container { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 1.35rem; }
+        .container { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 1.35rem; }
 
         /* Top Utility Strip */
         .uni-top-strip {
@@ -169,32 +169,33 @@
             top: 0;
             z-index: 50;
             background: var(--uni-header-bg);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
             border-bottom: 1px solid var(--uni-border);
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
         }
         .uni-header-inner {
-            height: 72px;
+            height: 76px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem;
+            gap: 1.15rem;
         }
         .uni-brand {
             display: flex;
             align-items: center;
-            gap: 0.75rem;
+            gap: 0.78rem;
             min-width: 0;
-            flex-shrink: 1;
+            flex-shrink: 0;
         }
         .uni-crest {
-            width: 42px;
-            height: 42px;
+            width: 44px;
+            height: 44px;
             border-radius: 50%;
             overflow: hidden;
             flex-shrink: 0;
             box-shadow: var(--uni-shadow-sm);
-            border: 1px solid var(--uni-border);
+            border: 1.5px solid var(--uni-primary-border);
         }
         .uni-brand-text { min-width: 0; }
         .uni-brand-name {
@@ -203,39 +204,45 @@
             font-size: 0.98rem;
             color: var(--uni-ink);
             line-height: 1.2;
+            letter-spacing: -0.015em;
             white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
         }
         .uni-brand-sub {
-            font-size: 0.68rem;
-            font-weight: 600;
-            color: var(--uni-muted);
-            letter-spacing: 0.4px;
+            font-size: 0.67rem;
+            font-weight: 700;
+            color: var(--uni-primary);
+            letter-spacing: 0.55px;
             text-transform: uppercase;
             white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
         }
 
         .uni-nav {
             display: flex;
             align-items: center;
-            gap: 1.35rem;
+            gap: 0.22rem;
+            padding: 0.25rem;
+            border-radius: 12px;
+            background: var(--uni-surface);
+            border: 1px solid var(--uni-border);
         }
         .uni-nav-link {
-            font-size: 0.855rem;
+            font-size: 0.82rem;
             font-weight: 600;
             color: var(--uni-body);
-            transition: color 0.15s ease;
+            padding: 0.42rem 0.72rem;
+            border-radius: 8px;
+            transition: background-color 0.15s ease, color 0.15s ease;
             white-space: nowrap;
         }
-        .uni-nav-link:hover { color: var(--uni-primary); }
+        .uni-nav-link:hover {
+            background: var(--uni-primary-soft);
+            color: var(--uni-primary);
+        }
 
         .uni-header-actions {
             display: flex;
             align-items: center;
-            gap: 0.55rem;
+            gap: 0.6rem;
             flex-shrink: 0;
         }
         .uni-btn-sm {
@@ -600,8 +607,8 @@
             border-bottom: 1px solid var(--uni-border);
         }
 
-        /* Tablet Breakpoint */
-        @media (max-width: 1080px) {
+        /* Tablet & Narrow Laptop Breakpoint */
+        @media (max-width: 1160px) {
             .uni-nav,
             .uni-header-desktop-only { display: none !important; }
             .uni-mobile-toggle { display: inline-flex; }
@@ -616,7 +623,8 @@
             .container { padding: 0 1rem; }
             .uni-top-contacts { display: none !important; }
             .uni-header-inner { height: 64px; gap: 0.6rem; }
-            .uni-brand-name { font-size: 0.88rem; max-width: 165px; }
+            .uni-brand { flex-shrink: 1; }
+            .uni-brand-name { font-size: 0.88rem; max-width: 185px; overflow: hidden; text-overflow: ellipsis; }
             .uni-brand-sub { font-size: 0.62rem; }
             .uni-hero { padding: 2.4rem 0 2.5rem; }
             .uni-hero-grid,
@@ -708,9 +716,6 @@
             </nav>
 
             <div class="uni-header-actions">
-                <a href="{{ route('public.admission.track') }}" class="uni-btn-sm uni-btn-outline uni-header-desktop-only">
-                    Track Admission
-                </a>
                 <a href="{{ route('public.admission.create') }}" class="uni-btn-sm uni-btn-teal uni-header-desktop-only">
                     <i data-lucide="user-plus" style="width: 15px; height: 15px;"></i>
                     <span>Apply Online</span>
@@ -737,13 +742,15 @@
                 <a href="#contact" @click="mobileNavOpen = false" class="uni-nav-link" style="padding: 0.45rem 0;">Contact Directory</a>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; padding-top: 0.65rem; border-top: 1px solid var(--uni-border); margin-top: 0.25rem;">
-                    <a href="{{ route('public.admission.create') }}" class="uni-btn-sm uni-btn-teal">Apply Online</a>
-                    <a href="{{ route('public.admission.track') }}" class="uni-btn-sm uni-btn-outline">Track Status</a>
+                    <a href="{{ route('public.admission.create') }}" class="uni-btn-sm uni-btn-teal" style="height: 42px;">
+                        <i data-lucide="user-plus" style="width: 15px; height: 15px;"></i>
+                        <span>Apply Online</span>
+                    </a>
+                    <a href="{{ route('login') }}" class="uni-btn-sm uni-btn-primary" style="height: 42px;">
+                        <i data-lucide="log-in" style="width: 15px; height: 15px;"></i>
+                        <span>Portal</span>
+                    </a>
                 </div>
-                <a href="{{ route('login') }}" class="uni-btn-sm uni-btn-primary" style="width: 100%; height: 42px;">
-                    <i data-lucide="log-in" style="width: 15px; height: 15px;"></i>
-                    <span>Enter University Portal</span>
-                </a>
             </div>
         </div>
     </header>
@@ -794,51 +801,65 @@
                 </div>
             </div>
 
-            <!-- Right: Institutional Factbook Card -->
-            <div class="uni-hero-card">
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--uni-border);">
-                    <div>
-                        <div style="font-size: 0.7rem; font-weight: 800; color: var(--uni-primary); text-transform: uppercase; letter-spacing: 0.8px;">Institutional Factbook</div>
-                        <div style="font-family: var(--font-display); font-weight: 800; font-size: 1.08rem; color: var(--uni-ink); margin-top: 2px;">
+            <!-- Right: Campus Visual & Institutional Factbook Card -->
+            <div class="uni-hero-card" style="padding: 1rem; gap: 1rem;">
+                <!-- Campus Showcase Photograph -->
+                <div style="position: relative; border-radius: 15px; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid var(--uni-border); background: #0f172a;">
+                    <img src="{{ asset('images/campus-hero.jpg') }}"
+                         alt="{{ $mainCampus?->name ?? $university['name'] }} Campus"
+                         style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                    <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15, 23, 42, 0.12) 0%, rgba(15, 23, 42, 0.78) 100%);"></div>
+
+                    <div style="position: absolute; top: 0.75rem; right: 0.75rem;">
+                        <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.28rem 0.7rem; border-radius: 999px; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(8px); color: #f8fafc; font-size: 0.72rem; font-weight: 700; border: 1px solid rgba(255, 255, 255, 0.18);">
+                            {{ $university['code'] }} &bull; {{ $university['academic_year'] }}
+                        </span>
+                    </div>
+
+                    <div style="position: absolute; bottom: 0.8rem; left: 0.9rem; right: 0.9rem; color: #ffffff;">
+                        <div style="font-size: 0.68rem; font-weight: 700; letter-spacing: 0.75px; text-transform: uppercase; color: #93c5fd;">
+                            {{ $mainCampus ? 'Flagship University Campus' : 'Twin Campus Showcase' }}
+                        </div>
+                        <div style="font-family: var(--font-display); font-weight: 800; font-size: 1rem; line-height: 1.25; margin-top: 2px;">
+                            {{ $mainCampus?->name ?? $university['name'] }}
+                        </div>
+                        <div style="font-size: 0.75rem; color: #e2e8f0; margin-top: 2px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.35rem;">
+                            <span>{{ $mainCampus?->address ?? 'Knowledge City Avenue, Dhaka' }}</span>
+                            <span style="font-weight: 700; color: #6ee7b7;">{{ $stats['buildings_count'] }} Buildings &bull; {{ $stats['rooms_count'] }} Rooms</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- University at a Glance Stats -->
+                <div style="padding: 0.15rem 0.35rem 0.25rem;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.7rem;">
+                        <span style="font-size: 0.72rem; font-weight: 800; color: var(--uni-primary); text-transform: uppercase; letter-spacing: 0.7px;">
+                            Institutional Factbook
+                        </span>
+                        <span style="font-size: 0.76rem; font-weight: 700; color: var(--uni-muted);">
                             University at a Glance
-                        </div>
+                        </span>
                     </div>
-                    <span class="uni-badge badge-blue">{{ $university['code'] }} &bull; {{ $university['academic_year'] }}</span>
-                </div>
 
-                <div class="uni-snapshot-grid">
-                    <div class="uni-snapshot-item">
-                        <div class="uni-snapshot-num">{{ $stats['faculties_count'] }}</div>
-                        <div class="uni-snapshot-label">Academic Faculties</div>
-                    </div>
-                    <div class="uni-snapshot-item">
-                        <div class="uni-snapshot-num">{{ $stats['departments_count'] }}</div>
-                        <div class="uni-snapshot-label">Departments</div>
-                    </div>
-                    <div class="uni-snapshot-item">
-                        <div class="uni-snapshot-num">{{ $stats['faculty_members_count'] }}</div>
-                        <div class="uni-snapshot-label">Faculty &amp; Scholars</div>
-                    </div>
-                    <div class="uni-snapshot-item">
-                        <div class="uni-snapshot-num">{{ $stats['programs_count'] }} / {{ $stats['courses_count'] }}</div>
-                        <div class="uni-snapshot-label">Programs &amp; Courses</div>
+                    <div class="uni-snapshot-grid">
+                        <div class="uni-snapshot-item" style="padding: 0.8rem 0.9rem;">
+                            <div class="uni-snapshot-num" style="font-size: 1.38rem;">{{ $stats['faculties_count'] }}</div>
+                            <div class="uni-snapshot-label">Academic Faculties</div>
+                        </div>
+                        <div class="uni-snapshot-item" style="padding: 0.8rem 0.9rem;">
+                            <div class="uni-snapshot-num" style="font-size: 1.38rem;">{{ $stats['departments_count'] }}</div>
+                            <div class="uni-snapshot-label">Departments</div>
+                        </div>
+                        <div class="uni-snapshot-item" style="padding: 0.8rem 0.9rem;">
+                            <div class="uni-snapshot-num" style="font-size: 1.38rem;">{{ $stats['faculty_members_count'] }}</div>
+                            <div class="uni-snapshot-label">Faculty &amp; Scholars</div>
+                        </div>
+                        <div class="uni-snapshot-item" style="padding: 0.8rem 0.9rem;">
+                            <div class="uni-snapshot-num" style="font-size: 1.38rem;">{{ $stats['programs_count'] }} / {{ $stats['courses_count'] }}</div>
+                            <div class="uni-snapshot-label">Programs &amp; Courses</div>
+                        </div>
                     </div>
                 </div>
-
-                @if($mainCampus)
-                    <div style="padding: 0.95rem 1rem; border-radius: 14px; background: var(--uni-primary-soft); border: 1px solid var(--uni-primary-border); display: flex; align-items: flex-start; gap: 0.75rem;">
-                        <div style="width: 36px; height: 36px; border-radius: 10px; background: var(--uni-bg); color: var(--uni-primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid var(--uni-primary-border);">
-                            <i data-lucide="map-pin" style="width: 17px; height: 17px;"></i>
-                        </div>
-                        <div style="font-size: 0.81rem; min-width: 0;">
-                            <div style="font-weight: 700; color: var(--uni-ink);">{{ $mainCampus->name }}</div>
-                            <div style="color: var(--uni-body); margin-top: 2px;">{{ $mainCampus->address }}</div>
-                            <div style="color: var(--uni-primary); font-weight: 700; margin-top: 4px;">
-                                {{ $stats['buildings_count'] }} Buildings &bull; {{ $stats['rooms_count'] }} Classrooms &amp; Labs
-                            </div>
-                        </div>
-                    </div>
-                @endif
             </div>
         </div>
     </section>
@@ -853,17 +874,17 @@
                     </div>
                     <div>
                         <div style="font-weight: 700; font-size: 0.88rem; color: var(--uni-ink);">Online Admission</div>
-                        <div style="font-size: 0.75rem; color: var(--uni-muted);">Submit new application</div>
+                        <div style="font-size: 0.75rem; color: var(--uni-muted);">Apply &amp; track application</div>
                     </div>
                 </a>
 
-                <a href="{{ route('public.admission.track') }}" class="uni-quick-tile">
+                <a href="#programs" class="uni-quick-tile">
                     <div class="uni-quick-icon" style="background: var(--uni-amber-soft); color: var(--uni-amber);">
-                        <i data-lucide="search-check" style="width: 20px; height: 20px;"></i>
+                        <i data-lucide="graduation-cap" style="width: 20px; height: 20px;"></i>
                     </div>
                     <div>
-                        <div style="font-weight: 700; font-size: 0.88rem; color: var(--uni-ink);">Track Application</div>
-                        <div style="font-size: 0.75rem; color: var(--uni-muted);">Check admission review status</div>
+                        <div style="font-weight: 700; font-size: 0.88rem; color: var(--uni-ink);">Programs &amp; Aid</div>
+                        <div style="font-size: 0.75rem; color: var(--uni-muted);">Degrees, credits &amp; waivers</div>
                     </div>
                 </a>
 
