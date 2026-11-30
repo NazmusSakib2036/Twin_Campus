@@ -58,10 +58,31 @@ class ExampleTest extends TestCase
 
         // Clicking a faculty member photo/name routes to dedicated public faculty profile page
         $facultyMember = \App\Models\User::where('account_type', 'faculty')->where('status', 'active')->firstOrFail();
+        $facultyMember->facultyProfile?->update([
+            'phd_degree' => 'Ph.D. in Distributed Systems',
+            'phd_university' => 'NUS',
+            'phd_passing_year' => '2022',
+            'msc_degree' => 'M.Sc in AI',
+            'msc_university' => 'DIU',
+            'msc_passing_year' => '2019',
+            'msc_cgpa' => '3.22',
+            'bsc_degree' => 'B.Sc. in CSE',
+            'bsc_university' => 'BUET',
+            'bsc_passing_year' => '2016',
+            'bsc_cgpa' => '3.58',
+        ]);
+
         $this->get(route('public.faculty.show', $facultyMember))
             ->assertOk()
             ->assertSee($facultyMember->name)
-            ->assertSee('Faculty Information &amp; Academic Dossier', false);
+            ->assertSee('Faculty Information &amp; Academic Dossier', false)
+            ->assertSee('Ph.D. in Distributed Systems (NUS)')
+            ->assertSee('M.Sc in AI (DIU)')
+            ->assertSee('B.Sc. in CSE (BUET)')
+            ->assertDontSee('CGPA 3.22')
+            ->assertDontSee('CGPA 3.58')
+            ->assertDontSee('>2019<', false)
+            ->assertDontSee('>2016<', false);
 
         // Non-faculty accounts return 404 on public faculty profile route
         $studentUser = \App\Models\User::where('account_type', 'student')->firstOrFail();

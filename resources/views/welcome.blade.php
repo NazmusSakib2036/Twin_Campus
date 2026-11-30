@@ -1367,8 +1367,11 @@
                                        x-text="member.name"></a>
                                     <div style="font-size: 0.82rem; font-weight: 600; color: var(--uni-ink); margin-bottom: 0.35rem;"
                                          x-text="member.role_badge ? member.designation + ' & ' + member.role_badge : member.designation"></div>
-                                    <div style="font-size: 0.79rem; color: var(--uni-muted); line-height: 1.45;"
-                                         x-text="member.qualification"></div>
+                                    <div style="display: flex; flex-direction: column; gap: 0.16rem;">
+                                        <template x-for="(qualLine, qIdx) in (member.qualification_lines || [member.qualification])" :key="qIdx">
+                                            <div style="font-size: 0.78rem; color: var(--uni-muted); line-height: 1.42;" x-text="qualLine"></div>
+                                        </template>
+                                    </div>
                                 </div>
                             </article>
                         </template>

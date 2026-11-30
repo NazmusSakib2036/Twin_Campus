@@ -193,7 +193,8 @@ class PublicPortfolioController extends Controller
                 ->values()
                 ->all();
 
-            $qualification = trim((string) ($fp?->academic_qualification ?? ''));
+            $qualificationLines = $this->extractQualificationLines($fp);
+            $qualification = implode("\n", $qualificationLines);
             $avatarUrl = $member->avatar_url && file_exists(public_path($member->avatar_url))
                 ? asset($member->avatar_url)
                 : null;
@@ -226,7 +227,8 @@ class PublicPortfolioController extends Controller
                 'department_name' => $dept?->name ?? 'University Faculty',
                 'faculty_code' => $faculty?->code ?? 'UNIV',
                 'faculty_name' => $faculty?->name ?? 'Academic Division',
-                'qualification' => $qualification ?: 'Advanced Academic Scholar',
+                'qualification' => $qualification,
+                'qualification_lines' => $qualificationLines,
                 'specializations' => $specializations,
                 'experience_years' => $fp?->experience_years ?? 0,
                 'employment_type' => ucfirst(str_replace('_', ' ', $fp?->employment_type ?? 'full_time')),
@@ -365,55 +367,8 @@ class PublicPortfolioController extends Controller
             ->values()
             ->all();
 
-        $degrees = collect();
-        if (!empty($fp?->phd_degree) || !empty($fp?->phd_university)) {
-            $degrees->push([
-                'level' => 'Doctorate (Ph.D.)',
-                'degree' => $fp->phd_degree ?: 'Ph.D.',
-                'institution' => $fp->phd_university,
-                'year' => $fp->phd_passing_year,
-                'detail' => $fp->phd_status ? ucfirst(str_replace('_', ' ', $fp->phd_status)) : null,
-            ]);
-        }
-        if (!empty($fp?->msc_degree) || !empty($fp?->msc_university)) {
-            $degrees->push([
-                'level' => 'Master\'s Degree',
-                'degree' => $fp->msc_degree ?: 'Master of Science',
-                'institution' => $fp->msc_university,
-                'year' => $fp->msc_passing_year,
-                'detail' => $fp->msc_cgpa ? 'CGPA ' . $fp->msc_cgpa : null,
-            ]);
-        }
-        if (!empty($fp?->bsc_degree) || !empty($fp?->bsc_university)) {
-            $degrees->push([
-                'level' => 'Bachelor\'s Degree',
-                'degree' => $fp->bsc_degree ?: 'Bachelor of Science',
-                'institution' => $fp->bsc_university,
-                'year' => $fp->bsc_passing_year,
-                'detail' => $fp->bsc_cgpa ? 'CGPA ' . $fp->bsc_cgpa : null,
-            ]);
-        }
-        if (is_array($fp?->extra_qualifications)) {
-            foreach ($fp->extra_qualifications as $extra) {
-                if (is_array($extra) && (!empty($extra['degree']) || !empty($extra['title']))) {
-                    $degrees->push([
-                        'level' => $extra['level'] ?? 'Additional Qualification',
-                        'degree' => $extra['degree'] ?? ($extra['title'] ?? ''),
-                        'institution' => $extra['institution'] ?? ($extra['university'] ?? null),
-                        'year' => $extra['year'] ?? null,
-                        'detail' => $extra['detail'] ?? null,
-                    ]);
-                } elseif (is_string($extra) && trim($extra) !== '') {
-                    $degrees->push([
-                        'level' => 'Additional Qualification',
-                        'degree' => trim($extra),
-                        'institution' => null,
-                        'year' => null,
-                        'detail' => null,
-                    ]);
-                }
-            }
-        }
+        $degrees = $this->extractCleanDegrees($fp);
+        $qualificationLines = $this->extractQualificationLines($fp);
 
         $departments = Schema::hasTable('departments')
             ? Department::where('status', 'active')->orderBy('code')->get()
@@ -444,8 +399,96 @@ class PublicPortfolioController extends Controller
             'specializations',
             'taughtCourses',
             'degrees',
+            'qualificationLines',
             'departments',
             'colleagues'
         ));
+    }
+
+    /**
+     * Extract structured academic degrees without passing year or CGPA/result details.
+     */
+    protected function extractCleanDegrees(?\App\Models\FacultyProfile $fp): \Illuminate\Support\Collection
+    {
+        $degrees = collect();
+        if (!$fp) {
+            return $degrees;
+        }
+
+        if (!empty($fp->phd_degree) || !empty($fp->phd_university)) {
+            $degrees->push([
+                'level' => 'Doctorate (Ph.D.)',
+                'degree' => $fp->phd_degree ?: 'Ph.D.',
+                'institution' => $fp->phd_university,
+            ]);
+        }
+        if (!empty($fp->msc_degree) || !empty($fp->msc_university)) {
+            $degrees->push([
+                'level' => 'Master\'s Degree',
+                'degree' => $fp->msc_degree ?: 'Master of Science',
+                'institution' => $fp->msc_university,
+            ]);
+        }
+        if (!empty($fp->bsc_degree) || !empty($fp->bsc_university)) {
+            $degrees->push([
+                'level' => 'Bachelor\'s Degree',
+                'degree' => $fp->bsc_degree ?: 'Bachelor of Science',
+                'institution' => $fp->bsc_university,
+            ]);
+        }
+        if (is_array($fp->extra_qualifications)) {
+            foreach ($fp->extra_qualifications as $extra) {
+                if (is_array($extra) && (!empty($extra['degree']) || !empty($extra['title']))) {
+                    $degrees->push([
+                        'level' => $extra['level'] ?? 'Additional Qualification',
+                        'degree' => $extra['degree'] ?? ($extra['title'] ?? ''),
+                        'institution' => $extra['institution'] ?? ($extra['university'] ?? null),
+                    ]);
+                } elseif (is_string($extra) && trim($extra) !== '') {
+                    $degrees->push([
+                        'level' => 'Additional Qualification',
+                        'degree' => trim($extra),
+                        'institution' => null,
+                    ]);
+                }
+            }
+        }
+
+        return $degrees;
+    }
+
+    /**
+     * Format each academic degree onto its own line, stripping years and GPA/results.
+     */
+    protected function extractQualificationLines(?\App\Models\FacultyProfile $fp): array
+    {
+        $degrees = $this->extractCleanDegrees($fp);
+        if ($degrees->isNotEmpty()) {
+            return $degrees->map(function (array $d) {
+                $deg = trim((string) ($d['degree'] ?? ''));
+                $inst = trim((string) ($d['institution'] ?? ''));
+                return $inst !== '' ? "{$deg} ({$inst})" : $deg;
+            })->filter()->values()->all();
+        }
+
+        $raw = trim((string) ($fp?->academic_qualification ?? ''));
+        if ($raw === '') {
+            return ['Advanced Academic Scholar'];
+        }
+
+        $lines = collect(preg_split('/\r?\n|\s*\|\s*|\s*;\s*/', $raw) ?: [])
+            ->map(function ($line) {
+                $clean = preg_replace('/,?\s*\b(?:CGPA|GPA|Result|Score)\b\s*[:\-]?\s*\d+(?:\.\d+)?/i', '', (string) $line);
+                $clean = preg_replace('/,?\s*\b(?:19|20)\d{2}\b/', '', (string) $clean);
+                $clean = preg_replace('/\(\s*,\s*/', '(', (string) $clean);
+                $clean = preg_replace('/\s*,\s*\)/', ')', (string) $clean);
+                $clean = preg_replace('/\(\s*\)/', '', (string) $clean);
+                return trim(preg_replace('/\s{2,}/', ' ', (string) $clean));
+            })
+            ->filter()
+            ->values()
+            ->all();
+
+        return !empty($lines) ? $lines : ['Advanced Academic Scholar'];
     }
 }

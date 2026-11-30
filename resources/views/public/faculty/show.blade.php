@@ -349,7 +349,13 @@
                         </tr>
                         <tr>
                             <th>Academic Qualification</th>
-                            <td>{{ trim((string) ($fp?->academic_qualification ?? '')) ?: 'Advanced Academic Scholar' }}</td>
+                            <td>
+                                <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                                    @foreach($qualificationLines as $qLine)
+                                        <div>{{ $qLine }}</div>
+                                    @endforeach
+                                </div>
+                            </td>
                         </tr>
                         @if(($fp?->publications_count ?? 0) > 0)
                             <tr>
@@ -379,22 +385,12 @@
                     </h3>
                     <div style="display: grid; gap: 0.65rem;">
                         @foreach($degrees as $deg)
-                            <div style="padding: 0.85rem 1rem; border-radius: 12px; background: var(--uni-surface); border: 1px solid var(--uni-border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
-                                <div>
-                                    <div style="font-size: 0.7rem; font-weight: 800; color: var(--uni-primary); text-transform: uppercase;">{{ $deg['level'] }}</div>
-                                    <div style="font-weight: 700; color: var(--uni-ink); font-size: 0.9rem;">{{ $deg['degree'] }}</div>
-                                    @if($deg['institution'])
-                                        <div style="font-size: 0.8rem; color: var(--uni-muted);">{{ $deg['institution'] }}</div>
-                                    @endif
-                                </div>
-                                <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
-                                    @if($deg['year'])
-                                        <span class="pf-badge pf-badge-slate">{{ $deg['year'] }}</span>
-                                    @endif
-                                    @if($deg['detail'])
-                                        <span class="pf-badge pf-badge-teal">{{ $deg['detail'] }}</span>
-                                    @endif
-                                </div>
+                            <div style="padding: 0.85rem 1rem; border-radius: 12px; background: var(--uni-surface); border: 1px solid var(--uni-border);">
+                                <div style="font-size: 0.7rem; font-weight: 800; color: var(--uni-primary); text-transform: uppercase;">{{ $deg['level'] }}</div>
+                                <div style="font-weight: 700; color: var(--uni-ink); font-size: 0.92rem; margin-top: 2px;">{{ $deg['degree'] }}</div>
+                                @if($deg['institution'])
+                                    <div style="font-size: 0.8rem; color: var(--uni-muted); margin-top: 2px;">{{ $deg['institution'] }}</div>
+                                @endif
                             </div>
                         @endforeach
                     </div>
