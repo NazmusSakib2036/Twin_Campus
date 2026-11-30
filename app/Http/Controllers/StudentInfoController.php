@@ -86,11 +86,13 @@ class StudentInfoController extends Controller
             });
         }
 
-        // Quick selectable directory list within scope (supports single-field searchbar + suggestions)
-        $directoryStudents = (clone $scopedQuery)
-            ->orderBy('name')
-            ->limit(200)
-            ->get();
+        // Quick selectable directory list for Super Admin / Global Admin ONLY (never exposed in Faculty portal)
+        $directoryStudents = !$isDeptLocked
+            ? (clone $scopedQuery)
+                ->orderBy('name')
+                ->limit(200)
+                ->get()
+            : collect();
 
         $selectedStudent = null;
         $searchMatches = collect();
@@ -109,33 +111,54 @@ class StudentInfoController extends Controller
                 $selectedStudent = $target;
             }
         } elseif ($searchQuery !== '') {
-            // Check exact ID match first inside scope
-            $exact = (clone $scopedQuery)
-                ->where(function ($q) use ($searchQuery) {
-                    $q->where('official_id', $searchQuery)
-                        ->orWhere('system_id', $searchQuery);
-                })
-                ->first();
-
-            if ($exact) {
-                $selectedStudent = $exact;
-            } else {
-                $searchMatches = (clone $scopedQuery)
-                    ->where(function ($q) use ($searchQuery) {
-                        $q->where('official_id', 'like', "%{$searchQuery}%")
-                            ->orWhere('system_id', 'like', "%{$searchQuery}%")
-                            ->orWhere('name', 'like', "%{$searchQuery}%");
+            if ($isDeptLocked) {
+                // Faculty portal requires exact full Student ID or full Student Name (no partial/dropdown browsing)
+                $normalizedQuery = mb_strtolower($searchQuery);
+                $exactMatches = (clone $scopedQuery)
+                    ->where(function ($q) use ($searchQuery, $normalizedQuery) {
+                        $q->where('official_id', $searchQuery)
+                            ->orWhere('system_id', $searchQuery)
+                            ->orWhereRaw('LOWER(TRIM(name)) = ?', [$normalizedQuery])
+                            ->orWhereHas('studentProfile', fn ($sp) => $sp->whereRaw('LOWER(TRIM(full_legal_name)) = ?', [$normalizedQuery]));
                     })
                     ->orderBy('name')
-                    ->limit(25)
+                    ->limit(10)
                     ->get();
 
-                if ($searchMatches->count() === 1) {
-                    $selectedStudent = $searchMatches->first();
-                } elseif ($searchMatches->isEmpty()) {
-                    $scopeWarning = $isDeptLocked
-                        ? "No student matching '{$searchQuery}' was found in your department."
-                        : "No student matching '{$searchQuery}' was found.";
+                if ($exactMatches->count() === 1) {
+                    $selectedStudent = $exactMatches->first();
+                } elseif ($exactMatches->count() > 1) {
+                    $searchMatches = $exactMatches;
+                } else {
+                    $scopeWarning = "No student with exact ID or full name '{$searchQuery}' was found in your department.";
+                }
+            } else {
+                // Super Admin / Admin portal: check exact ID match first, then allow flexible partial search
+                $exact = (clone $scopedQuery)
+                    ->where(function ($q) use ($searchQuery) {
+                        $q->where('official_id', $searchQuery)
+                            ->orWhere('system_id', $searchQuery);
+                    })
+                    ->first();
+
+                if ($exact) {
+                    $selectedStudent = $exact;
+                } else {
+                    $searchMatches = (clone $scopedQuery)
+                        ->where(function ($q) use ($searchQuery) {
+                            $q->where('official_id', 'like', "%{$searchQuery}%")
+                                ->orWhere('system_id', 'like', "%{$searchQuery}%")
+                                ->orWhere('name', 'like', "%{$searchQuery}%");
+                        })
+                        ->orderBy('name')
+                        ->limit(25)
+                        ->get();
+
+                    if ($searchMatches->count() === 1) {
+                        $selectedStudent = $searchMatches->first();
+                    } elseif ($searchMatches->isEmpty()) {
+                        $scopeWarning = "No student matching '{$searchQuery}' was found.";
+                    }
                 }
             }
         }

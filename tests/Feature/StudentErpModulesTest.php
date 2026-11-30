@@ -692,7 +692,7 @@ class StudentErpModulesTest extends TestCase
 
         // Top Department filter on /routine strictly scopes assignable courses & faculty to that department
         $bbaDept = Department::create([
-            'faculty_id' => $this->department->faculty_id,
+            'faculty_id' => $this->program->department->faculty_id,
             'name' => 'Department of Business Administration',
             'code' => 'BBA',
             'status' => 'active',

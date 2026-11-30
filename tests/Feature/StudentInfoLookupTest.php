@@ -193,9 +193,16 @@ class StudentInfoLookupTest extends TestCase
             ->assertSee($course->code)
             ->assertSee('Sunday');
 
-        // Super Admin can ALSO search and view EEE student (Other/Diploma track)
+        // Super Admin portal retains interactive dropdown suggestions & flexible partial search
         $this->actingAs($this->superAdmin)
-            ->get(route('student-info.index', ['q' => '422601600099']))
+            ->get(route('student-info.index'))
+            ->assertOk()
+            ->assertSee('tc-si-menu')
+            ->assertSee($this->cseStudent->name);
+
+        // Super Admin can ALSO search and view EEE student (Other/Diploma track) via partial or exact query
+        $this->actingAs($this->superAdmin)
+            ->get(route('student-info.index', ['q' => 'Nabil EEE']))
             ->assertOk()
             ->assertSee('Nabil EEE Scholar')
             ->assertSee('Other (Diploma)');
@@ -205,7 +212,29 @@ class StudentInfoLookupTest extends TestCase
     {
         $cseLookupId = $this->cseStudent->official_id ?? $this->cseStudent->system_id;
 
-        // Faculty sees fixed department & can inspect own department student
+        // Faculty portal NEVER renders autocomplete dropdown or preloads student list
+        $this->actingAs($this->cseFaculty)
+            ->get(route('student-info.index'))
+            ->assertOk()
+            ->assertDontSee('tc-si-menu')
+            ->assertDontSee($this->cseStudent->name);
+
+        // Faculty searching by partial name or partial ID gets NO result
+        $partialName = substr($this->cseStudent->name, 0, max(3, strlen($this->cseStudent->name) - 3));
+        $this->actingAs($this->cseFaculty)
+            ->get(route('student-info.index', ['q' => $partialName]))
+            ->assertOk()
+            ->assertSee('exact ID or full name')
+            ->assertDontSee($cseLookupId);
+
+        $partialId = substr((string) $cseLookupId, 0, 5);
+        $this->actingAs($this->cseFaculty)
+            ->get(route('student-info.index', ['q' => $partialId]))
+            ->assertOk()
+            ->assertSee('exact ID or full name')
+            ->assertDontSee($this->cseStudent->name);
+
+        // Faculty sees fixed department & can inspect own department student by exact ID OR exact full Name
         $res = $this->actingAs($this->cseFaculty)
             ->get(route('student-info.index', ['q' => $cseLookupId]));
 
@@ -213,6 +242,11 @@ class StudentInfoLookupTest extends TestCase
             ->assertSee('Department Locked:')
             ->assertSee('Fixed — Not Changeable')
             ->assertSee($this->cseStudent->name);
+
+        $this->actingAs($this->cseFaculty)
+            ->get(route('student-info.index', ['q' => strtolower($this->cseStudent->name)]))
+            ->assertOk()
+            ->assertSee($cseLookupId);
 
         // Faculty searching another department student ID gets no match / restriction notice
         $this->actingAs($this->cseFaculty)

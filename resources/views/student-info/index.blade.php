@@ -46,6 +46,7 @@
         border-color: var(--primary);
         box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
     }
+@unless($isDeptLocked)
     .tc-si-menu {
         position: absolute;
         top: calc(100% + 4px);
@@ -72,6 +73,7 @@
     }
     .tc-si-item:last-child { border-bottom: none; }
     .tc-si-item:hover { background: rgba(37, 99, 235, 0.08); }
+@endunless
 </style>
 
 <div style="display: flex; flex-direction: column; gap: 1.5rem;"
@@ -148,45 +150,66 @@
                     @endif
                 </div>
 
-                <!-- Unified Searchbar + Interactive Matches Dropdown -->
+                <!-- Searchbar: Exact Full ID/Name Input for Faculty (No Dropdown), Interactive Dropdown + Search for Super Admin -->
                 <div class="tc-form-group" style="margin-bottom: 0;">
-                    <label class="tc-label">Search Student by Official ID or Name</label>
-                    <div class="tc-si-combo" @click.outside="openList = false" @keydown.escape="openList = false">
+                    <label class="tc-label">
+                        {{ $isDeptLocked ? 'Search Student by Exact Full ID or Full Name' : 'Search Student by Official ID or Name' }}
+                    </label>
+                    @if($isDeptLocked)
                         <div class="tc-si-input-box">
                             <i data-lucide="search" class="tc-si-icon"></i>
                             <input type="text"
                                    name="q"
-                                   x-model="query"
-                                   @focus="openList = true"
-                                   @input="openList = true"
+                                   value="{{ $searchQuery }}"
+                                   autocomplete="off"
                                    class="tc-si-input"
-                                   placeholder="Enter Student ID (e.g. 412601600002) or Name...">
+                                   placeholder="Enter exact full Student ID or exact full Name...">
                             @if($selectedStudent || $searchQuery !== '')
-                                <a href="{{ route('student-info.index', array_filter(['department_id' => $isDeptLocked ? null : $selectedDeptId])) }}"
+                                <a href="{{ route('student-info.index') }}"
                                    style="position: absolute; right: 0.75rem; color: var(--text-muted); text-decoration: none; display: inline-flex;"
                                    title="Clear search">
                                     <i data-lucide="x" style="width: 15px; height: 15px;"></i>
                                 </a>
                             @endif
                         </div>
+                    @else
+                        <div class="tc-si-combo" @click.outside="openList = false" @keydown.escape="openList = false">
+                            <div class="tc-si-input-box">
+                                <i data-lucide="search" class="tc-si-icon"></i>
+                                <input type="text"
+                                       name="q"
+                                       x-model="query"
+                                       @focus="openList = true"
+                                       @input="openList = true"
+                                       class="tc-si-input"
+                                       placeholder="Enter Student ID (e.g. 412601600002) or Name...">
+                                @if($selectedStudent || $searchQuery !== '')
+                                    <a href="{{ route('student-info.index', array_filter(['department_id' => $selectedDeptId])) }}"
+                                       style="position: absolute; right: 0.75rem; color: var(--text-muted); text-decoration: none; display: inline-flex;"
+                                       title="Clear search">
+                                        <i data-lucide="x" style="width: 15px; height: 15px;"></i>
+                                    </a>
+                                @endif
+                            </div>
 
-                        <div x-show="openList" x-cloak class="tc-si-menu">
-                            <template x-if="filtered().length === 0">
-                                <div style="padding: 0.9rem; text-align: center; font-size: 0.82rem; color: var(--text-muted);">
-                                    No matching student found in allowed department scope.
-                                </div>
-                            </template>
-                            <template x-for="s in filtered()" :key="s.id">
-                                <a :href="s.url" class="tc-si-item">
-                                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                                        <strong style="font-family: monospace; color: var(--primary); font-size: 0.9rem;" x-text="s.code"></strong>
-                                        <span class="tc-badge tc-badge-neutral" style="font-size: 0.68rem;" x-text="s.prog_code + ' • ' + s.category"></span>
+                            <div x-show="openList" x-cloak class="tc-si-menu">
+                                <template x-if="filtered().length === 0">
+                                    <div style="padding: 0.9rem; text-align: center; font-size: 0.82rem; color: var(--text-muted);">
+                                        No matching student found in allowed department scope.
                                     </div>
-                                    <div style="font-size: 0.8rem; color: var(--text-muted);" x-text="s.name + (s.batch ? ' • Batch ' + s.batch : '')"></div>
-                                </a>
-                            </template>
+                                </template>
+                                <template x-for="s in filtered()" :key="s.id">
+                                    <a :href="s.url" class="tc-si-item">
+                                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                                            <strong style="font-family: monospace; color: var(--primary); font-size: 0.9rem;" x-text="s.code"></strong>
+                                            <span class="tc-badge tc-badge-neutral" style="font-size: 0.68rem;" x-text="s.prog_code + ' • ' + s.category"></span>
+                                        </div>
+                                        <div style="font-size: 0.8rem; color: var(--text-muted);" x-text="s.name + (s.batch ? ' • Batch ' + s.batch : '')"></div>
+                                    </a>
+                                </template>
+                            </div>
                         </div>
-                    </div>
+                    @endif
                 </div>
 
                 <button type="submit" class="tc-btn tc-btn-primary" style="padding: 0.72rem 1.4rem; font-weight: 700;">
