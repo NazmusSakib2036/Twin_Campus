@@ -52,7 +52,7 @@ class AcademicOperationsController extends Controller
             ? ($user->department_id ?: Department::where('head_user_id', $user->id)->value('id'))
             : null;
         $selectedDay = $request->query('day', ($isAdminOversight || $user->isFaculty()) ? 'all' : Carbon::now()->format('l'));
-        $departmentId = $scopedDeptId ?? $request->query('department_id');
+        $departmentId = $scopedDeptId ?: ($request->filled('department_id') ? $request->integer('department_id') : null);
         $semester = Semester::where('is_current', true)->first();
 
         $query = ClassSchedule::with(['section.course.department', 'room.building', 'faculty'])
@@ -80,18 +80,19 @@ class AcademicOperationsController extends Controller
         $schedules = $query->orderBy('day_of_week')->orderBy('start_time')->get();
         $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
         $departments = $isAdminOversight && !$isDeptHeadOnly ? Department::orderBy('name')->get() : collect();
+        $selectedDepartment = $departmentId ? Department::find($departmentId) : null;
 
         $assignableCourses = $canManageRoutine
             ? Course::with('department')
                 ->where('status', 'active')
-                ->when($scopedDeptId, fn ($q) => $q->where('department_id', $scopedDeptId))
+                ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId))
                 ->orderBy('code')
                 ->get()
             : collect();
         $facultyUsers = $canManageRoutine
             ? User::where('account_type', 'faculty')
                 ->where('status', 'active')
-                ->when($scopedDeptId, fn ($q) => $q->where('department_id', $scopedDeptId))
+                ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId))
                 ->with('department')
                 ->orderBy('name')
                 ->get()
@@ -102,7 +103,7 @@ class AcademicOperationsController extends Controller
 
         return view('academic.routine', compact(
             'schedules', 'selectedDay', 'days', 'semester', 'isAdminOversight',
-            'canManageRoutine', 'departments', 'departmentId',
+            'canManageRoutine', 'departments', 'departmentId', 'selectedDepartment',
             'assignableCourses', 'facultyUsers', 'rooms'
         ));
     }

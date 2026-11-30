@@ -689,6 +689,64 @@ class StudentErpModulesTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Smart Hall 401')
             ->assertSee('CSE 9999');
+
+        // Top Department filter on /routine strictly scopes assignable courses & faculty to that department
+        $bbaDept = Department::create([
+            'faculty_id' => $this->department->faculty_id,
+            'name' => 'Department of Business Administration',
+            'code' => 'BBA',
+            'status' => 'active',
+        ]);
+        $bbaCourse = Course::create([
+            'department_id' => $bbaDept->id,
+            'code' => 'BUS 1101',
+            'title' => 'Principles of Management',
+            'credit_hours' => 3.0,
+            'lecture_hours' => 3.0,
+            'lab_hours' => 0.0,
+            'course_type' => 'theory',
+            'status' => 'active',
+        ]);
+        $bbaFaculty = User::create([
+            'system_id' => '202600000089',
+            'name' => 'Dr. BBA Instructor',
+            'email' => 'bba.inst@twincampus.edu',
+            'password' => Hash::make('password'),
+            'account_type' => 'faculty',
+            'status' => 'active',
+            'profile_completion_status' => 'approved',
+            'verification_status' => 'verified',
+            'department_id' => $bbaDept->id,
+            'campus_id' => $this->student->campus_id,
+        ]);
+
+        $this->actingAs($this->superAdmin)
+            ->get('/routine?day=all&department_id=' . $bbaDept->id)
+            ->assertStatus(200)
+            ->assertSee('BUS 1101')
+            ->assertSee('Dr. BBA Instructor')
+            ->assertDontSee('CSE 9999')
+            ->assertDontSee($this->faculty->name);
+
+        // Without top filter, Super Admin sees both courses & Alpine course->faculty scoping, while cross-dept POST is blocked
+        $this->actingAs($this->superAdmin)
+            ->get('/routine?day=all')
+            ->assertStatus(200)
+            ->assertSee('BUS 1101')
+            ->assertSee('CSE 9999')
+            ->assertSee('filteredFaculties()', false);
+
+        $this->actingAs($this->superAdmin)
+            ->post('/routine/assign', [
+                'course_id' => $bbaCourse->id,
+                'section_name' => 'A',
+                'faculty_user_id' => $this->faculty->id,
+                'room_id' => $room->id,
+                'days' => ['Thursday'],
+                'start_time' => '10:00',
+                'end_time' => '11:30',
+            ])
+            ->assertSessionHas('error');
     }
 
     public function test_student_registration_dynamically_updates_payable_and_excludes_dropped_or_phantom_courses(): void

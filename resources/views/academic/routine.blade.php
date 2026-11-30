@@ -18,7 +18,7 @@
         @if(!empty($isAdminOversight) && $departments->isNotEmpty())
             <form method="GET" action="{{ route('routine.index') }}" style="display: flex; align-items: center; gap: 0.5rem;">
                 <input type="hidden" name="day" value="{{ $selectedDay }}">
-                <select name="department_id" class="tc-select" style="height: 36px; font-size: 0.82rem; width: auto;" onchange="this.form.submit()">
+                <select name="department_id" class="tc-select" style="min-height: 40px; height: auto; padding: 0.45rem 2.2rem 0.45rem 0.85rem; line-height: 1.4; font-size: 0.84rem; min-width: 240px; width: auto;" onchange="this.form.submit()">
                     <option value="">All Departments</option>
                     @foreach($departments as $dept)
                         <option value="{{ $dept->id }}" {{ (string) ($departmentId ?? '') === (string) $dept->id ? 'selected' : '' }}>
@@ -30,9 +30,57 @@
         @endif
     </div>
 
-    <!-- Course, Room & Instructor Assignment -> Auto-Create Routine (Super Admin & Faculty) -->
+    <!-- Course, Room & Instructor Assignment -> Auto-Create Routine (Super Admin & Dept Head) -->
     @if(!empty($canManageRoutine) && $semester)
-        <div class="tc-card" style="padding: 1.35rem; border: 1px solid rgba(37, 99, 235, 0.2);">
+        @php
+            $routineCoursesPayload = $assignableCourses->map(fn ($c) => [
+                'id' => (int) $c->id,
+                'department_id' => $c->department_id ? (int) $c->department_id : null,
+                'dept_code' => $c->department?->code ?? 'CORE',
+                'label' => $c->code . ' — ' . \Illuminate\Support\Str::limit($c->title, 34) . ' (' . ($c->department?->code ?? 'CORE') . ')',
+            ])->values();
+
+            $routineFacultiesPayload = $facultyUsers->map(fn ($fac) => [
+                'id' => (int) $fac->id,
+                'department_id' => $fac->department_id ? (int) $fac->department_id : null,
+                'dept_code' => $fac->department?->code ?? 'Faculty',
+                'label' => $fac->name . ' (' . ($fac->department?->code ?? 'Faculty') . ' • ' . ($fac->official_id ?? $fac->system_id) . ')',
+            ])->values();
+        @endphp
+
+        <div class="tc-card"
+             style="padding: 1.35rem; border: 1px solid rgba(37, 99, 235, 0.2);"
+             x-data="{
+                lockedDeptId: {{ $departmentId ? (int) $departmentId : 'null' }},
+                lockedDeptCode: @js($selectedDepartment?->code),
+                courses: @js($routineCoursesPayload),
+                faculties: @js($routineFacultiesPayload),
+                selectedCourseId: @js((string) old('course_id', '')),
+                selectedFacultyId: @js((string) old('faculty_user_id', '')),
+                activeCourse() {
+                    if (!this.selectedCourseId) return null;
+                    return this.courses.find(c => String(c.id) === String(this.selectedCourseId)) || null;
+                },
+                activeDeptId() {
+                    const course = this.activeCourse();
+                    return course ? course.department_id : this.lockedDeptId;
+                },
+                activeDeptCode() {
+                    const course = this.activeCourse();
+                    return course ? course.dept_code : (this.lockedDeptCode || '');
+                },
+                filteredFaculties() {
+                    const deptId = this.activeDeptId();
+                    if (!deptId) return [];
+                    return this.faculties.filter(f => String(f.department_id) === String(deptId));
+                },
+                syncFacultyForCourse() {
+                    const allowed = this.filteredFaculties();
+                    if (!allowed.some(f => String(f.id) === String(this.selectedFacultyId))) {
+                        this.selectedFacultyId = '';
+                    }
+                }
+             }">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
                 <div>
                     <h2 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
@@ -43,7 +91,21 @@
                         Assigning a course, section, room, and time slot automatically opens registration and publishes the class routine for {{ $semester->name }}.
                     </p>
                 </div>
-                <span class="tc-badge tc-badge-primary">{{ $semester->name }}</span>
+                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    @if($selectedDepartment)
+                        <span class="tc-badge tc-badge-info" style="white-space: nowrap;">
+                            Filtered: {{ $selectedDepartment->code }} &bull; {{ $assignableCourses->count() }} {{ \Illuminate\Support\Str::plural('Course', $assignableCourses->count()) }} &bull; {{ $facultyUsers->count() }} Faculty
+                        </span>
+                    @else
+                        <span class="tc-badge tc-badge-muted" x-show="!activeCourse()" style="white-space: nowrap;">
+                            All Departments &bull; Select course to lock faculty
+                        </span>
+                        <span class="tc-badge tc-badge-info" x-show="activeCourse()" x-cloak style="white-space: nowrap;"
+                              x-text="'Dept Scoped: ' + activeDeptCode() + ' (' + filteredFaculties().length + ' faculty)'">
+                        </span>
+                    @endif
+                    <span class="tc-badge tc-badge-primary">{{ $semester->name }}</span>
+                </div>
             </div>
 
             <form method="POST" action="{{ route('routine.assign') }}" style="display: flex; flex-direction: column; gap: 1rem;">
@@ -53,7 +115,7 @@
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.85rem;">
                     <div>
                         <label class="tc-label" style="font-size: 0.78rem;">Course <span class="required">*</span></label>
-                        <select name="course_id" class="tc-select" required>
+                        <select name="course_id" class="tc-select" x-model="selectedCourseId" @change="syncFacultyForCourse()" required>
                             <option value="">Select Course...</option>
                             @foreach($assignableCourses as $c)
                                 <option value="{{ $c->id }}">
@@ -82,11 +144,16 @@
 
                     <div>
                         <label class="tc-label" style="font-size: 0.78rem;">Course Instructor (Faculty) <span class="required">*</span></label>
-                        <select name="faculty_user_id" class="tc-select" required>
-                            <option value="">Select Faculty...</option>
-                            @foreach($facultyUsers as $fac)
-                                <option value="{{ $fac->id }}">{{ $fac->name }} ({{ $fac->department?->code ?? 'Faculty' }} &bull; {{ $fac->official_id ?? $fac->system_id }})</option>
-                            @endforeach
+                        <select name="faculty_user_id" class="tc-select" x-model="selectedFacultyId" required>
+                            <option value=""
+                                x-text="!activeDeptId()
+                                    ? 'Select a Course first...'
+                                    : (filteredFaculties().length ? 'Select ' + activeDeptCode() + ' Faculty...' : 'No active faculty in ' + activeDeptCode())">
+                                Select Faculty...
+                            </option>
+                            <template x-for="fac in filteredFaculties()" :key="fac.id">
+                                <option :value="String(fac.id)" x-text="fac.label"></option>
+                            </template>
                         </select>
                     </div>
 
