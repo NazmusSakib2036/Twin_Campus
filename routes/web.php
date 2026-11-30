@@ -214,16 +214,8 @@ Route::middleware(['auth', 'active.account'])->group(function () {
         Route::post('/erp-controls/student-registration/{lock}/unlock', [AdminErpControlController::class, 'unlockStudentRegistration'])->name('erp-controls.unlock-student-reg');
         Route::post('/erp-controls/offer-section', [AdminErpControlController::class, 'offerSection'])->name('erp-controls.offer-section');
 
-        // Facilities & Campus Management
-        Route::get('/facilities', [AdminManagementController::class, 'facilities'])->name('facilities.index');
-        Route::post('/bookings/{booking}/approve', [AdminManagementController::class, 'approveBooking'])->name('bookings.approve');
-        Route::delete('/rooms/{room}', [AdminManagementController::class, 'destroyRoom'])->name('rooms.destroy');
-
         // Communication Moderation
         Route::delete('/notices/{notice}', [AdminManagementController::class, 'destroyNotice'])->name('notices.destroy');
-
-        // Student Intelligence & Analytics
-        Route::get('/intelligence', [AdminManagementController::class, 'intelligence'])->name('intelligence.index');
 
         // System Settings & Audit Logs
         Route::get('/settings', [AdminManagementController::class, 'settings'])->name('settings.index');

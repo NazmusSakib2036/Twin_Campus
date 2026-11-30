@@ -267,16 +267,6 @@
                 <span class="tc-sidebar-text">Result Publishing (100M)</span>
             </a>
 
-            <a href="{{ route('admin.facilities.index') }}" class="tc-nav-link {{ request()->routeIs('admin.facilities.*') ? 'active' : '' }}">
-                <i data-lucide="building-2" class="tc-nav-icon"></i>
-                <span class="tc-sidebar-text">Campus Facilities</span>
-            </a>
-
-            <a href="{{ route('admin.intelligence.index') }}" class="tc-nav-link {{ request()->routeIs('admin.intelligence.*') ? 'active' : '' }}">
-                <i data-lucide="trending-up" class="tc-nav-icon"></i>
-                <span class="tc-sidebar-text">Student Intelligence</span>
-            </a>
-
             <a href="{{ route('admin.settings.index') }}" class="tc-nav-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
                 <i data-lucide="settings" class="tc-nav-icon"></i>
                 <span class="tc-sidebar-text">System & Security</span>

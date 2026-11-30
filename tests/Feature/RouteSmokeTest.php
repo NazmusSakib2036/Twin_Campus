@@ -102,8 +102,6 @@ class RouteSmokeTest extends TestCase
             '/apply',
             '/apply/track',
             '/admin/academics',
-            '/admin/facilities',
-            '/admin/intelligence',
             '/admin/settings',
             '/routine',
             '/courses',
@@ -187,6 +185,8 @@ class RouteSmokeTest extends TestCase
         $this->actingAs($this->admin)->get('/attendance')->assertStatus(404);
         $this->actingAs($this->student)->get('/attendance')->assertStatus(404);
         $this->actingAs($this->faculty)->get('/attendance')->assertStatus(404);
+        $this->actingAs($this->admin)->get('/admin/facilities')->assertStatus(404);
+        $this->actingAs($this->admin)->get('/admin/intelligence')->assertStatus(404);
 
         foreach ([$this->admin, $this->student, $this->faculty] as $actor) {
             $dash = $this->actingAs($actor)->get('/dashboard');
@@ -197,6 +197,10 @@ class RouteSmokeTest extends TestCase
             $dash->assertDontSee('Attendance Portal');
             $dash->assertDontSee('Attendance Manager');
             $dash->assertDontSee('Attendance Monitor');
+            $dash->assertDontSee('Campus Facilities');
+            $dash->assertDontSee('>Student Intelligence<', false);
+            $dash->assertDontSee('admin/facilities');
+            $dash->assertDontSee('admin/intelligence');
         }
     }
 
