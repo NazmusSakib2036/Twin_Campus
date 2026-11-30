@@ -56,7 +56,7 @@
                 </div>
                 <div style="max-height: 320px; overflow-y: auto;">
                     @forelse($unreadNotifications as $notif)
-                        <a href="{{ $notif->link ?? '#' }}" style="display: block; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-subtle); color: var(--text-main); font-size: 0.825rem;">
+                        <a href="{{ route('notifications.open', $notif) }}" style="display: block; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-subtle); color: var(--text-main); font-size: 0.825rem; text-decoration: none;">
                             <div style="font-weight: 600; color: var(--primary);">{{ $notif->title }}</div>
                             <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">{{ $notif->message }}</div>
                             <div style="font-size: 0.65rem; color: var(--text-subtle); margin-top: 0.3rem;">{{ $notif->created_at->diffForHumans() }}</div>

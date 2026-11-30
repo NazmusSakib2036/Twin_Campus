@@ -206,4 +206,53 @@ class ProfileWorkflowTest extends TestCase
 
         $service->submitProfile($this->studentUser, $profileData);
     }
+
+    /**
+     * Clicking topbar popup notifications works cleanly across all roles and marks them read without broken root paths.
+     */
+    public function test_popup_notifications_route_through_notifications_open_for_all_roles(): void
+    {
+        $approvedNotif = \App\Models\Notification::create([
+            'user_id' => $this->studentUser->id,
+            'title' => 'Profile Approved & Official ID Issued!',
+            'message' => 'Your Digital ID Card is now active.',
+            'link' => '/digital-id',
+            'type' => 'success',
+            'is_read' => false,
+        ]);
+
+        $submittedNotif = \App\Models\Notification::create([
+            'user_id' => $this->adminUser->id,
+            'title' => 'Profile Submitted for Verification',
+            'message' => 'Queued for review.',
+            'link' => '/profile',
+            'type' => 'info',
+            'is_read' => false,
+        ]);
+
+        // Topbar renders notifications.open route instead of raw root-relative '/digital-id'
+        $this->actingAs($this->studentUser)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee(route('notifications.open', $approvedNotif), false)
+            ->assertDontSee('href="/digital-id"', false);
+
+        // Clicking notification marks it read and redirects cleanly to digital-id
+        $this->actingAs($this->studentUser)
+            ->get(route('notifications.open', $approvedNotif))
+            ->assertRedirect(url('digital-id'));
+
+        $this->assertTrue((bool) $approvedNotif->fresh()->is_read);
+        $this->assertNotNull($approvedNotif->fresh()->read_at);
+
+        // Admin / other roles clicking their own notification redirect cleanly to profile
+        $this->actingAs($this->adminUser)
+            ->get(route('notifications.open', $submittedNotif))
+            ->assertRedirect(url('profile'));
+
+        // Cross-user access to another user's notification is forbidden
+        $this->actingAs($this->adminUser)
+            ->get(route('notifications.open', $approvedNotif))
+            ->assertForbidden();
+    }
 }

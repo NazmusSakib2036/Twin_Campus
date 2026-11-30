@@ -140,6 +140,7 @@ Route::middleware(['auth', 'active.account'])->group(function () {
     // Notices & Notifications
     Route::get('/notices', [CommunicationController::class, 'notices'])->name('notices.index');
     Route::get('/notices/{notice}', [CommunicationController::class, 'showNotice'])->name('notices.show');
+    Route::get('/notifications/{notification}/open', [CommunicationController::class, 'openNotification'])->name('notifications.open');
     Route::post('/notifications/read-all', [CommunicationController::class, 'markAllNotificationsRead'])->name('notifications.read-all');
 
     // Exam Permission Review Queue (Accounts, Examination Controller, Dean, Dept Head, Super Admin)
