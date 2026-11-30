@@ -16,14 +16,14 @@
     <!-- Right: Theme Switcher, Notifications, User Menu -->
     <div style="display: flex; align-items: center; gap: 1rem;">
         <!-- Theme Switcher Pill Group -->
-        <div style="display: inline-flex; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: 20px; padding: 2px;">
-            <button type="button" onclick="window.TwinCampusTheme.applyTheme('light')" data-theme-btn="light" title="Light Theme" style="background: transparent; border: none; padding: 4px 8px; border-radius: 14px; cursor: pointer; color: var(--text-muted); display: flex; align-items: center;">
+        <div class="tc-theme-group" role="group" aria-label="Theme Mode">
+            <button type="button" class="tc-theme-btn" onclick="window.TwinCampusTheme && window.TwinCampusTheme.applyTheme('light')" data-theme-btn="light" title="Light Theme">
                 <i data-lucide="sun" style="width: 15px; height: 15px;"></i>
             </button>
-            <button type="button" onclick="window.TwinCampusTheme.applyTheme('dark')" data-theme-btn="dark" title="Dark Theme" style="background: transparent; border: none; padding: 4px 8px; border-radius: 14px; cursor: pointer; color: var(--text-muted); display: flex; align-items: center;">
+            <button type="button" class="tc-theme-btn" onclick="window.TwinCampusTheme && window.TwinCampusTheme.applyTheme('dark')" data-theme-btn="dark" title="Dark Theme">
                 <i data-lucide="moon" style="width: 15px; height: 15px;"></i>
             </button>
-            <button type="button" onclick="window.TwinCampusTheme.applyTheme('system')" data-theme-btn="system" title="System Match" style="background: transparent; border: none; padding: 4px 8px; border-radius: 14px; cursor: pointer; color: var(--text-muted); display: flex; align-items: center;">
+            <button type="button" class="tc-theme-btn" onclick="window.TwinCampusTheme && window.TwinCampusTheme.applyTheme('system')" data-theme-btn="system" title="System Match">
                 <i data-lucide="laptop" style="width: 15px; height: 15px;"></i>
             </button>
         </div>

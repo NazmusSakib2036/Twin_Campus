@@ -9,38 +9,80 @@
   // ==========================================
   // 1. THEME ENGINE (Persistent, Fast, Zero-FOUC)
   // ==========================================
+  const VALID_THEMES = ['light', 'dark', 'system'];
+
   const ThemeEngine = {
+    getStoredTheme() {
+      const stored = localStorage.getItem('tc_theme');
+      if (VALID_THEMES.includes(stored)) {
+        return stored;
+      }
+      const userTheme = document.querySelector('meta[name="user-theme"]')?.getAttribute('content');
+      if (VALID_THEMES.includes(userTheme)) {
+        return userTheme;
+      }
+      return 'system';
+    },
+
+    resolveActiveTheme(theme) {
+      if (theme === 'system') {
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      return VALID_THEMES.includes(theme) ? theme : 'light';
+    },
+
+    syncButtons(theme) {
+      document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
+        const isActive = btn.dataset.themeBtn === theme;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      });
+    },
+
     init() {
-      const savedTheme = localStorage.getItem('tc_theme') || 'system';
+      const savedTheme = this.getStoredTheme();
       this.applyTheme(savedTheme, false);
 
       // Listen for system OS theme changes
-      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-        if (localStorage.getItem('tc_theme') === 'system') {
+      const media = window.matchMedia('(prefers-color-scheme: dark)');
+      const onMediaChange = () => {
+        if (this.getStoredTheme() === 'system') {
           this.applyTheme('system', false);
+        }
+      };
+      if (media.addEventListener) {
+        media.addEventListener('change', onMediaChange);
+      } else if (media.addListener) {
+        media.addListener(onMediaChange);
+      }
+
+      // Keep active indicator & multi-tab state synced
+      document.addEventListener('DOMContentLoaded', () => {
+        this.syncButtons(this.getStoredTheme());
+      });
+      document.addEventListener('livewire:navigated', () => {
+        this.applyTheme(this.getStoredTheme(), false);
+      });
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'tc_theme') {
+          this.applyTheme(this.getStoredTheme(), false);
         }
       });
     },
 
     applyTheme(theme, saveToServer = true) {
-      let activeTheme = theme;
-      if (theme === 'system') {
-        const isSystemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        activeTheme = isSystemDark ? 'dark' : 'light';
-      }
+      const normalized = VALID_THEMES.includes(theme) ? theme : 'system';
+      const activeTheme = this.resolveActiveTheme(normalized);
 
       document.documentElement.setAttribute('data-theme', activeTheme);
-      localStorage.setItem('tc_theme', theme);
-
-      // Update UI theme switcher dropdown if present
-      document.querySelectorAll('[data-theme-btn]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.themeBtn === theme);
-      });
+      document.documentElement.style.colorScheme = activeTheme;
+      localStorage.setItem('tc_theme', normalized);
+      this.syncButtons(normalized);
 
       // Save to database if user is logged in and saveToServer is true
       if (saveToServer) {
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-        const baseUrl = document.querySelector('meta[name="base-url"]')?.getAttribute('content') || '';
+        const baseUrl = (document.querySelector('meta[name="base-url"]')?.getAttribute('content') || '').replace(/\/+$/, '');
         if (csrfToken) {
           fetch(`${baseUrl}/profile/theme`, {
             method: 'POST',
@@ -49,7 +91,7 @@
               'X-CSRF-TOKEN': csrfToken,
               'Accept': 'application/json'
             },
-            body: JSON.stringify({ theme_preference: theme })
+            body: JSON.stringify({ theme_preference: normalized })
           }).catch(() => {});
         }
       }

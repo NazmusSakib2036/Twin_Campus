@@ -186,7 +186,7 @@
 
             @if($canEditMarks)
             <div style="padding: 1.15rem 1.25rem; background: #f8fafc; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 0.75rem; flex-wrap: wrap;">
-                <button type="submit" name="publish_action" value="draft" class="tc-btn" style="background: #ffffff; border: 1px solid var(--border-color); color: var(--text-main);">
+                <button type="submit" name="publish_action" value="draft" class="tc-btn" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main);">
                     <i data-lucide="save" style="width: 16px; height: 16px;"></i>
                     <span>Save Draft</span>
                 </button>

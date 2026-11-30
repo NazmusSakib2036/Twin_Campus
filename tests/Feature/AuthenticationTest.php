@@ -38,9 +38,38 @@ class AuthenticationTest extends TestCase
             ->assertOk()
             ->assertSee('Institutional Sign In')
             ->assertSee('Sign In with Face Verification')
+            ->assertSee('data-theme-btn="dark"', false)
             ->assertDontSee('Quick Role ID Switcher')
             ->assertDontSee('fillCredentials(')
             ->assertDontSee('value="password"', false);
+    }
+
+    /**
+     * Authenticated user can persist theme preference and receive user-theme meta on layout.
+     */
+    public function test_authenticated_user_can_update_theme_preference(): void
+    {
+        $user = User::create([
+            'system_id' => '412601600088',
+            'official_id' => '412601600088',
+            'name' => 'Theme Tester',
+            'email' => 'theme@twincampus.edu',
+            'password' => Hash::make('SecretPass123!'),
+            'account_type' => 'student',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($user)
+            ->postJson('/profile/theme', ['theme_preference' => 'dark'])
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->assertEquals('dark', $user->fresh()->theme_preference);
+
+        $this->actingAs($user->fresh())
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('<meta name="user-theme" content="dark">', false);
     }
 
     /**

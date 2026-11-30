@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="base-url" content="{{ url('/') }}">
+    <meta name="user-theme" content="{{ auth()->user()?->theme_preference ?? 'system' }}">
 
     <title>{{ config('app.name', 'Twin Campus') }} - @yield('title', 'Operating Platform')</title>
     <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('favicon.png') }}?v={{ file_exists(public_path('favicon.png')) ? filemtime(public_path('favicon.png')) : '2' }}">
@@ -14,12 +15,16 @@
     <!-- Immediate Theme Restoration to prevent FOUC -->
     <script>
         (function() {
-            const savedTheme = localStorage.getItem('tc_theme') || '{{ auth()->user()?->theme_preference ?? "system" }}';
+            const valid = ['light', 'dark', 'system'];
+            const stored = localStorage.getItem('tc_theme');
+            const fallback = '{{ auth()->user()?->theme_preference ?? "system" }}';
+            const savedTheme = valid.includes(stored) ? stored : (valid.includes(fallback) ? fallback : 'system');
             let active = savedTheme;
             if (savedTheme === 'system') {
                 active = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             }
             document.documentElement.setAttribute('data-theme', active);
+            document.documentElement.style.colorScheme = active;
         })();
     </script>
 

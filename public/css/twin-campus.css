@@ -4,6 +4,7 @@
    ========================================================================== */
 
 :root, [data-theme="light"] {
+  color-scheme: light;
   --primary: #2563EB;
   --primary-hover: #1D4ED8;
   --primary-active: #1E40AF;
@@ -14,7 +15,9 @@
   --secondary-light: #1E293B;
 
   --bg-main: #F5F7FC;
+  --bg-body: var(--bg-main);
   --bg-card: #FFFFFF;
+  --bg-surface: var(--bg-card);
   --bg-card-hover: #F8FAFC;
   --bg-sidebar: #FFFFFF;
   --bg-topbar: #FFFFFF;
@@ -53,6 +56,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --primary: #3B82F6;
   --primary-hover: #60A5FA;
   --primary-active: #93C5FD;
@@ -63,7 +67,9 @@
   --secondary-light: #162036;
 
   --bg-main: #0B1220;
+  --bg-body: var(--bg-main);
   --bg-card: #111A2E;
+  --bg-surface: var(--bg-card);
   --bg-card-hover: #17233D;
   --bg-sidebar: #0E1626;
   --bg-topbar: #0E1626;
@@ -619,9 +625,48 @@ a:hover {
   color: var(--accent-info);
 }
 
-.tc-badge-neutral {
+.tc-badge-neutral, .tc-badge-muted {
   background: var(--bg-badge-neutral);
   color: var(--text-muted);
+}
+
+.tc-badge-primary {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+/* Theme Switcher Pill Control */
+.tc-theme-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg-card-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.tc-theme-btn {
+  background: transparent;
+  border: none;
+  padding: 5px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tc-theme-btn:hover {
+  color: var(--text-main);
+}
+
+.tc-theme-btn.active {
+  background: var(--primary);
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.32);
 }
 
 /* Forms */
@@ -660,6 +705,15 @@ a:hover {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--primary-focus);
+}
+
+.tc-select option {
+  background-color: var(--bg-card);
+  color: var(--text-main);
+}
+
+.tc-input::placeholder, .tc-textarea::placeholder {
+  color: var(--text-subtle);
 }
 
 .tc-textarea {

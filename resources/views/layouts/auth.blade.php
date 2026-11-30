@@ -13,12 +13,15 @@
 
     <script>
         (function() {
-            const savedTheme = localStorage.getItem('tc_theme') || 'system';
+            const valid = ['light', 'dark', 'system'];
+            const stored = localStorage.getItem('tc_theme');
+            const savedTheme = valid.includes(stored) ? stored : 'system';
             let active = savedTheme;
             if (savedTheme === 'system') {
                 active = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             }
             document.documentElement.setAttribute('data-theme', active);
+            document.documentElement.style.colorScheme = active;
         })();
     </script>
 
@@ -54,16 +57,16 @@
                 University Website
             </a>
 
-            <div style="display: inline-flex; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: 20px; padding: 2px;">
-            <button type="button" onclick="window.TwinCampusTheme.applyTheme('light', false)" title="Light Theme" style="background: transparent; border: none; padding: 4px 8px; border-radius: 14px; cursor: pointer; color: var(--text-muted); display: flex; align-items: center;">
-                <i data-lucide="sun" style="width: 15px; height: 15px;"></i>
-            </button>
-            <button type="button" onclick="window.TwinCampusTheme.applyTheme('dark', false)" title="Dark Theme" style="background: transparent; border: none; padding: 4px 8px; border-radius: 14px; cursor: pointer; color: var(--text-muted); display: flex; align-items: center;">
-                <i data-lucide="moon" style="width: 15px; height: 15px;"></i>
-            </button>
-            <button type="button" onclick="window.TwinCampusTheme.applyTheme('system', false)" title="System Match" style="background: transparent; border: none; padding: 4px 8px; border-radius: 14px; cursor: pointer; color: var(--text-muted); display: flex; align-items: center;">
-                <i data-lucide="laptop" style="width: 15px; height: 15px;"></i>
-            </button>
+            <div class="tc-theme-group" role="group" aria-label="Theme Mode">
+                <button type="button" class="tc-theme-btn" onclick="window.TwinCampusTheme && window.TwinCampusTheme.applyTheme('light', false)" data-theme-btn="light" title="Light Theme">
+                    <i data-lucide="sun" style="width: 15px; height: 15px;"></i>
+                </button>
+                <button type="button" class="tc-theme-btn" onclick="window.TwinCampusTheme && window.TwinCampusTheme.applyTheme('dark', false)" data-theme-btn="dark" title="Dark Theme">
+                    <i data-lucide="moon" style="width: 15px; height: 15px;"></i>
+                </button>
+                <button type="button" class="tc-theme-btn" onclick="window.TwinCampusTheme && window.TwinCampusTheme.applyTheme('system', false)" data-theme-btn="system" title="System Match">
+                    <i data-lucide="laptop" style="width: 15px; height: 15px;"></i>
+                </button>
             </div>
         </div>
     </header>
