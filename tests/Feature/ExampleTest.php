@@ -38,9 +38,18 @@ class ExampleTest extends TestCase
         $response->assertSee('Merit Excellence Waiver');
         $response->assertSee('Twin Campus - Central Academic Valley');
         $response->assertSee('campus-hero.jpg');
+        $response->assertSee('uni-drawer-panel');
+        $response->assertSee('Merit Tuition Waiver Calculator');
+        $response->assertSee('Frequently Asked Questions');
         $response->assertDontSee('Track Admission');
         $response->assertDontSee('Explore Faculties');
         $response->assertDontSee('Flagship University Campus');
+
+        // Custom 404 page renders cleanly
+        $this->get('/nonexistent-university-page-404')
+            ->assertStatus(404)
+            ->assertSee('We Could Not Find That Page')
+            ->assertSee('University Home');
 
         // Online Admission page provides the Track Application action cleanly
         $this->get('/apply')

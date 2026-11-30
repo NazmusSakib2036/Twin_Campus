@@ -234,7 +234,78 @@
             transition: background-color 0.15s ease, color 0.15s ease;
             white-space: nowrap;
         }
-        .uni-nav-link:hover {
+        .uni-nav-link:hover,
+        .uni-nav-link.is-active {
+            background: var(--uni-primary-soft);
+            color: var(--uni-primary);
+        }
+
+        /* Top Scroll Progress Indicator & Back-To-Top */
+        .uni-scroll-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            z-index: 95;
+            background: linear-gradient(90deg, var(--uni-primary), #0F766E);
+            transition: width 0.08s linear;
+            pointer-events: none;
+        }
+        .uni-back-top {
+            position: fixed;
+            right: 1.25rem;
+            bottom: 1.25rem;
+            z-index: 65;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--uni-primary);
+            color: #FFFFFF;
+            border: none;
+            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.18s ease, background-color 0.18s ease;
+        }
+        .uni-back-top:hover { background: var(--uni-primary-dark); transform: translateY(-2px); }
+
+        /* Right Slide-Over Mobile Drawer */
+        .uni-drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 85;
+            background: rgba(15, 23, 42, 0.52);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        .uni-drawer-panel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: min(330px, 86vw);
+            z-index: 90;
+            background: var(--uni-bg);
+            border-left: 1px solid var(--uni-border);
+            box-shadow: -14px 0 42px rgba(15, 23, 42, 0.24);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        .uni-drawer-link {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            padding: 0.72rem 0.9rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--uni-body);
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .uni-drawer-link:hover {
             background: var(--uni-primary-soft);
             color: var(--uni-primary);
         }
@@ -295,13 +366,16 @@
         .uni-hero {
             background: var(--uni-hero-bg);
             border-bottom: 1px solid var(--uni-border);
-            padding: 4rem 0 3.75rem;
+            padding: 2.5rem 0 3.25rem;
         }
         .uni-hero-grid {
             display: grid;
-            grid-template-columns: 1.12fr 0.88fr;
-            gap: 2.75rem;
-            align-items: center;
+            grid-template-columns: 1.08fr 0.92fr;
+            gap: 2.5rem;
+            align-items: start;
+        }
+        .uni-hero-left {
+            padding-top: 0.25rem;
         }
         .uni-eyebrow {
             display: inline-flex;
@@ -612,7 +686,8 @@
             .uni-nav,
             .uni-header-desktop-only { display: none !important; }
             .uni-mobile-toggle { display: inline-flex; }
-            .uni-hero-grid,
+            .uni-hero-grid { grid-template-columns: 1fr; gap: 1.85rem; }
+            .uni-hero-card { order: -1; }
             .grid-3,
             .uni-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .uni-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -626,12 +701,13 @@
             .uni-brand { flex-shrink: 1; }
             .uni-brand-name { font-size: 0.88rem; max-width: 185px; overflow: hidden; text-overflow: ellipsis; }
             .uni-brand-sub { font-size: 0.62rem; }
-            .uni-hero { padding: 2.4rem 0 2.5rem; }
+            .uni-hero { padding: 1.65rem 0 2.35rem; }
             .uni-hero-grid,
             .grid-2,
             .grid-3,
             .uni-quick-grid,
             .uni-footer-grid { grid-template-columns: 1fr; }
+            .uni-hero-card { order: -1; }
             .uni-hero-ctas .uni-btn-lg { width: 100%; }
             .uni-section { padding: 2.85rem 0; }
             .uni-tab-bar {
@@ -646,8 +722,11 @@
         }
     </style>
 </head>
-<body x-data="universityPortfolio()" x-init="initTheme()">
+<body x-data="universityPortfolio()" x-init="initPortfolio()" @keydown.escape.window="mobileNavOpen = false">
     @php $mainCampus = $campuses->first(); @endphp
+
+    <!-- Top Reading Progress Bar -->
+    <div class="uni-scroll-bar" :style="'width: ' + scrollProgress + '%'" aria-hidden="true"></div>
 
     <!-- 1. Top Utility Bar -->
     <div class="uni-top-strip">
@@ -706,13 +785,13 @@
             </a>
 
             <nav class="uni-nav" aria-label="Main University Navigation">
-                <a href="#about" class="uni-nav-link">About</a>
-                <a href="#faculties" class="uni-nav-link">Faculties</a>
-                <a href="#faculty-directory" class="uni-nav-link">Faculty</a>
-                <a href="#programs" class="uni-nav-link">Programs</a>
-                <a href="#campuses" class="uni-nav-link">Campuses</a>
-                <a href="#notices" class="uni-nav-link">Notices</a>
-                <a href="#contact" class="uni-nav-link">Contact</a>
+                <a href="#about" class="uni-nav-link" :class="activeSection === 'about' ? 'is-active' : ''">About</a>
+                <a href="#faculties" class="uni-nav-link" :class="activeSection === 'faculties' ? 'is-active' : ''">Faculties</a>
+                <a href="#faculty-directory" class="uni-nav-link" :class="activeSection === 'faculty-directory' ? 'is-active' : ''">Faculty</a>
+                <a href="#programs" class="uni-nav-link" :class="activeSection === 'programs' ? 'is-active' : ''">Programs</a>
+                <a href="#campuses" class="uni-nav-link" :class="activeSection === 'campuses' ? 'is-active' : ''">Campuses</a>
+                <a href="#notices" class="uni-nav-link" :class="activeSection === 'notices' ? 'is-active' : ''">Notices</a>
+                <a href="#contact" class="uni-nav-link" :class="activeSection === 'contact' ? 'is-active' : ''">Contact</a>
             </nav>
 
             <div class="uni-header-actions">
@@ -724,41 +803,90 @@
                     <i data-lucide="log-in" style="width: 15px; height: 15px;"></i>
                     <span>Portal</span>
                 </a>
-                <button type="button" class="uni-mobile-toggle" @click="mobileNavOpen = !mobileNavOpen" :aria-expanded="mobileNavOpen" aria-label="Toggle Menu">
+                <button type="button" class="uni-mobile-toggle" @click="mobileNavOpen = true" :aria-expanded="mobileNavOpen" aria-label="Open Menu">
                     <i data-lucide="menu" style="width: 20px; height: 20px;"></i>
                 </button>
             </div>
         </div>
+    </header>
 
-        <!-- Mobile Slide-Down Drawer -->
-        <div x-show="mobileNavOpen" x-cloak style="background: var(--uni-bg); border-top: 1px solid var(--uni-border); padding: 1.15rem 1rem;">
-            <div style="display: grid; gap: 0.55rem;">
-                <a href="#about" @click="mobileNavOpen = false" class="uni-nav-link" style="padding: 0.45rem 0;">About University</a>
-                <a href="#faculties" @click="mobileNavOpen = false" class="uni-nav-link" style="padding: 0.45rem 0;">Faculties &amp; Departments</a>
-                <a href="#faculty-directory" @click="mobileNavOpen = false" class="uni-nav-link" style="padding: 0.45rem 0;">Faculty Directory</a>
-                <a href="#programs" @click="mobileNavOpen = false" class="uni-nav-link" style="padding: 0.45rem 0;">Programs &amp; Scholarships</a>
-                <a href="#campuses" @click="mobileNavOpen = false" class="uni-nav-link" style="padding: 0.45rem 0;">Campuses &amp; Facilities</a>
-                <a href="#notices" @click="mobileNavOpen = false" class="uni-nav-link" style="padding: 0.45rem 0;">Official Notices</a>
-                <a href="#contact" @click="mobileNavOpen = false" class="uni-nav-link" style="padding: 0.45rem 0;">Contact Directory</a>
+    <!-- Right-Side Slide-Over Mobile Navigation Drawer -->
+    <div x-show="mobileNavOpen"
+         x-cloak
+         x-transition.opacity.duration.200ms
+         class="uni-drawer-backdrop"
+         @click="mobileNavOpen = false"
+         aria-hidden="true"></div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; padding-top: 0.65rem; border-top: 1px solid var(--uni-border); margin-top: 0.25rem;">
-                    <a href="{{ route('public.admission.create') }}" class="uni-btn-sm uni-btn-teal" style="height: 42px;">
-                        <i data-lucide="user-plus" style="width: 15px; height: 15px;"></i>
-                        <span>Apply Online</span>
-                    </a>
-                    <a href="{{ route('login') }}" class="uni-btn-sm uni-btn-primary" style="height: 42px;">
-                        <i data-lucide="log-in" style="width: 15px; height: 15px;"></i>
-                        <span>Portal</span>
-                    </a>
+    <aside x-show="mobileNavOpen"
+           x-cloak
+           x-transition:enter="transition transform ease-out duration-250"
+           x-transition:enter-start="translate-x-full"
+           x-transition:enter-end="translate-x-0"
+           x-transition:leave="transition transform ease-in duration-200"
+           x-transition:leave-start="translate-x-0"
+           x-transition:leave-end="translate-x-full"
+           class="uni-drawer-panel"
+           style="transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);"
+           aria-label="Mobile Navigation Drawer">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.15rem; border-bottom: 1px solid var(--uni-border);">
+            <div style="display: flex; align-items: center; gap: 0.65rem; min-width: 0;">
+                <div class="uni-crest" style="width: 36px; height: 36px;">
+                    <img src="{{ asset('images/tc-logo-sm.png') }}" alt="Twin Campus" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                </div>
+                <div style="min-width: 0;">
+                    <div style="font-family: var(--font-display); font-weight: 800; font-size: 0.88rem; color: var(--uni-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $university['short_name'] }}</div>
+                    <div style="font-size: 0.65rem; font-weight: 700; color: var(--uni-primary); letter-spacing: 0.4px; text-transform: uppercase;">Navigation</div>
                 </div>
             </div>
+            <button type="button" @click="mobileNavOpen = false" aria-label="Close Menu" style="width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--uni-border-strong); background: var(--uni-surface); color: var(--uni-ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <i data-lucide="x" style="width: 17px; height: 17px;"></i>
+            </button>
         </div>
-    </header>
+
+        <nav style="padding: 1rem; display: flex; flex-direction: column; gap: 0.25rem; flex: 1;">
+            <a href="#about" @click="mobileNavOpen = false" class="uni-drawer-link">
+                <i data-lucide="landmark" style="width: 16px; height: 16px; color: var(--uni-primary);"></i> About University
+            </a>
+            <a href="#faculties" @click="mobileNavOpen = false" class="uni-drawer-link">
+                <i data-lucide="layers" style="width: 16px; height: 16px; color: var(--uni-primary);"></i> Faculties &amp; Departments
+            </a>
+            <a href="#faculty-directory" @click="mobileNavOpen = false" class="uni-drawer-link">
+                <i data-lucide="users" style="width: 16px; height: 16px; color: var(--uni-primary);"></i> Faculty Directory
+            </a>
+            <a href="#programs" @click="mobileNavOpen = false" class="uni-drawer-link">
+                <i data-lucide="graduation-cap" style="width: 16px; height: 16px; color: var(--uni-primary);"></i> Programs &amp; Waivers
+            </a>
+            <a href="#campuses" @click="mobileNavOpen = false" class="uni-drawer-link">
+                <i data-lucide="building-2" style="width: 16px; height: 16px; color: var(--uni-primary);"></i> Campuses &amp; Facilities
+            </a>
+            <a href="#notices" @click="mobileNavOpen = false" class="uni-drawer-link">
+                <i data-lucide="megaphone" style="width: 16px; height: 16px; color: var(--uni-primary);"></i> Official Notices
+            </a>
+            <a href="#faq" @click="mobileNavOpen = false" class="uni-drawer-link">
+                <i data-lucide="help-circle" style="width: 16px; height: 16px; color: var(--uni-primary);"></i> Admission FAQ
+            </a>
+            <a href="#contact" @click="mobileNavOpen = false" class="uni-drawer-link">
+                <i data-lucide="phone-call" style="width: 16px; height: 16px; color: var(--uni-primary);"></i> Contact Directory
+            </a>
+        </nav>
+
+        <div style="padding: 1rem; border-top: 1px solid var(--uni-border); background: var(--uni-surface); display: grid; gap: 0.55rem;">
+            <a href="{{ route('public.admission.create') }}" class="uni-btn-sm uni-btn-teal" style="width: 100%; height: 42px;">
+                <i data-lucide="user-plus" style="width: 15px; height: 15px;"></i>
+                <span>Apply Online</span>
+            </a>
+            <a href="{{ route('login') }}" class="uni-btn-sm uni-btn-primary" style="width: 100%; height: 42px;">
+                <i data-lucide="log-in" style="width: 15px; height: 15px;"></i>
+                <span>Enter University Portal</span>
+            </a>
+        </div>
+    </aside>
 
     <!-- 3. Modern Editorial Hero Section -->
     <section class="uni-hero" id="top">
         <div class="container uni-hero-grid">
-            <div>
+            <div class="uni-hero-left">
                 <div class="uni-eyebrow">
                     <i data-lucide="graduation-cap" style="width: 15px; height: 15px;"></i>
                     <span>Chartered Research &amp; Academic Excellence &bull; {{ $university['code'] }}</span>
@@ -802,9 +930,9 @@
                 <!-- Campus Showcase Photograph -->
                 <div style="position: relative; border-radius: 15px; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid var(--uni-border); background: #0f172a;">
                     <img src="{{ asset('images/campus-hero.jpg') }}?v={{ file_exists(public_path('images/campus-hero.jpg')) ? filemtime(public_path('images/campus-hero.jpg')) : '2' }}"
-                         alt="{{ $mainCampus?->name ?? $university['name'] }} Campus"
+                         alt="{{ $university['name'] }} Campus"
                          style="width: 100%; height: 100%; object-fit: cover; display: block;">
-                    <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15, 23, 42, 0.12) 0%, rgba(15, 23, 42, 0.78) 100%);"></div>
+                    <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15, 23, 42, 0) 58%, rgba(15, 23, 42, 0.65) 100%);"></div>
 
                     <div style="position: absolute; top: 0.75rem; right: 0.75rem;">
                         <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.28rem 0.7rem; border-radius: 999px; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(8px); color: #f8fafc; font-size: 0.72rem; font-weight: 700; border: 1px solid rgba(255, 255, 255, 0.18);">
@@ -1302,6 +1430,39 @@
                     @endif
                 </div>
             </div>
+
+            <!-- Interactive Merit Waiver Calculator -->
+            <div class="uni-card" style="margin-top: 1.5rem; background: linear-gradient(135deg, var(--uni-primary-soft) 0%, var(--uni-surface) 100%); border-color: var(--uni-primary-border);">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.25rem;">
+                    <div style="flex: 1; min-width: 240px;">
+                        <div class="uni-section-kicker" style="margin-bottom: 0.25rem;">Instant Eligibility Estimator</div>
+                        <h3 style="font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; color: var(--uni-ink); margin-bottom: 0.25rem;">
+                            Merit Tuition Waiver Calculator
+                        </h3>
+                        <p style="font-size: 0.83rem; color: var(--uni-body);">
+                            Enter your SSC &amp; HSC GPA to preview your automatic Twin Campus admission merit waiver.
+                        </p>
+                    </div>
+
+                    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.85rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.72rem; font-weight: 700; color: var(--uni-muted); margin-bottom: 0.25rem;">SSC GPA (out of 5.00)</label>
+                            <input type="number" step="0.05" min="2.00" max="5.00" x-model.number="calcSscGpa" class="uni-search-input" style="width: 130px; padding-left: 0.75rem; font-family: var(--font-mono); font-weight: 700;">
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.72rem; font-weight: 700; color: var(--uni-muted); margin-bottom: 0.25rem;">HSC GPA (out of 5.00)</label>
+                            <input type="number" step="0.05" min="2.00" max="5.00" x-model.number="calcHscGpa" class="uni-search-input" style="width: 130px; padding-left: 0.75rem; font-family: var(--font-mono); font-weight: 700;">
+                        </div>
+                        <div style="padding: 0.52rem 1rem; border-radius: 10px; background: var(--uni-bg); border: 1px solid var(--uni-primary-border); display: flex; align-items: center; gap: 0.65rem;">
+                            <div>
+                                <div style="font-size: 0.68rem; font-weight: 700; color: var(--uni-muted); text-transform: uppercase;">Estimated Waiver</div>
+                                <div style="font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; color: var(--uni-teal);" x-text="estimatedWaiver() + '%'"></div>
+                            </div>
+                            <a href="{{ route('public.admission.create') }}" class="uni-btn-sm uni-btn-teal">Apply Now &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -1412,6 +1573,48 @@
 
             <div x-show="notices.length === 0" x-cloak class="uni-card" style="text-align: center; padding: 2.5rem; color: var(--uni-muted);">
                 No public university announcements posted for this cycle yet.
+            </div>
+        </div>
+    </section>
+
+    <!-- 9B. Admission & Academic Quick FAQ Accordion (#faq) -->
+    <section class="uni-section uni-section-tinted" id="faq">
+        <div class="container">
+            <div class="uni-section-head">
+                <div>
+                    <div class="uni-section-kicker">Prospective Student Guide</div>
+                    <h2 class="uni-section-title">Frequently Asked Questions</h2>
+                    <p class="uni-section-desc">
+                        Quick answers about online admission applications, automatic merit waivers, grading policy, and official student identity.
+                    </p>
+                </div>
+                <a href="{{ route('public.admission.create') }}" class="uni-btn-sm uni-btn-teal">
+                    <i data-lucide="user-plus" style="width: 15px; height: 15px;"></i>
+                    <span>Start Application</span>
+                </a>
+            </div>
+
+            <div class="grid-2">
+                @php
+                    $faqItems = [
+                        ['q' => 'How do I apply online for undergraduate or graduate admission?', 'a' => 'Click "Apply Online" in the header or Hero section to complete the self-service admission form with your photograph and SSC/HSC details. Once submitted, you receive an Application Number (ADM-YYYY-XXXX).'],
+                        ['q' => 'Where can I track my submitted admission application?', 'a' => 'Open the Online Admission page and click the "Track Submitted Application" button at the top to check live review updates, reschedule/modify requests, or your issued Student University ID upon approval.'],
+                        ['q' => 'How are automatic merit scholarships & waivers calculated?', 'a' => 'Merit waivers are automatically calculated from your SSC & HSC GPAs during admission submission (5% up to 50% automatically for GPA 3.50 to 5.00 in both exams), with Chancellor Excellence awards available up to 100%.'],
+                        ['q' => 'How do students, faculty, and staff sign in to the Campus Portal?', 'a' => 'Click "Portal" in the top bar and sign in using your hyphen-free numeric University Official/System ID and password, or enable biometric Face Verification from your profile after your first login.'],
+                    ];
+                @endphp
+                @foreach($faqItems as $idx => $faq)
+                    <div class="uni-card" style="padding: 1.15rem 1.25rem; cursor: pointer;" @click="openFaq = (openFaq === {{ $idx }} ? null : {{ $idx }})">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;">
+                            <h3 style="font-family: var(--font-display); font-size: 0.96rem; font-weight: 700; color: var(--uni-ink); line-height: 1.35;">{{ $faq['q'] }}</h3>
+                            <span style="width: 28px; height: 28px; border-radius: 8px; background: var(--uni-surface); border: 1px solid var(--uni-border); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--uni-primary); font-weight: 800;"
+                                  x-text="openFaq === {{ $idx }} ? '−' : '+'"></span>
+                        </div>
+                        <p x-show="openFaq === {{ $idx }}" x-cloak style="font-size: 0.85rem; color: var(--uni-muted); line-height: 1.65; margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid var(--uni-border);">
+                            {{ $faq['a'] }}
+                        </p>
+                    </div>
+                @endforeach
             </div>
         </div>
     </section>
@@ -1600,6 +1803,18 @@
         </div>
     </div>
 
+    <!-- Floating Back-To-Top Button -->
+    <button type="button"
+            x-show="showBackTop"
+            x-cloak
+            x-transition.opacity
+            @click="window.scrollTo({ top: 0, behavior: 'smooth' })"
+            class="uni-back-top"
+            aria-label="Back to top"
+            title="Back to top">
+        <i data-lucide="arrow-up" style="width: 18px; height: 18px;"></i>
+    </button>
+
     <script>
         window.__PORTFOLIO_DATA__ = @json([
             'faculty' => $facultyCards,
@@ -1614,9 +1829,56 @@
                 facultySearch: '',
                 selectedFacultyMember: null,
                 selectedNotice: null,
+                openFaq: 0,
+                calcSscGpa: 5.00,
+                calcHscGpa: 5.00,
+                scrollProgress: 0,
+                showBackTop: false,
+                activeSection: 'about',
                 themeMode: localStorage.getItem('tc_theme') || 'light',
                 facultyList: window.__PORTFOLIO_DATA__.faculty || [],
                 notices: window.__PORTFOLIO_DATA__.notices || [],
+
+                initPortfolio() {
+                    this.initTheme();
+
+                    const updateScroll = () => {
+                        const doc = document.documentElement;
+                        const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+                        this.scrollProgress = Math.min(100, Math.round((window.scrollY / maxScroll) * 100));
+                        this.showBackTop = window.scrollY > 420;
+                    };
+                    window.addEventListener('scroll', updateScroll, { passive: true });
+                    updateScroll();
+
+                    const sectionIds = ['about', 'faculties', 'faculty-directory', 'programs', 'campuses', 'notices', 'contact'];
+                    if ('IntersectionObserver' in window) {
+                        const observer = new IntersectionObserver((entries) => {
+                            entries.forEach((entry) => {
+                                if (entry.isIntersecting) {
+                                    this.activeSection = entry.target.id;
+                                }
+                            });
+                        }, { rootMargin: '-30% 0px -55% 0px' });
+
+                        sectionIds.forEach((id) => {
+                            const el = document.getElementById(id);
+                            if (el) observer.observe(el);
+                        });
+                    }
+                },
+
+                estimatedWaiver() {
+                    const ssc = parseFloat(this.calcSscGpa) || 0;
+                    const hsc = parseFloat(this.calcHscGpa) || 0;
+                    const minGpa = Math.min(ssc, hsc);
+                    if (ssc >= 5.0 && hsc >= 5.0) return 50;
+                    if (minGpa >= 4.8) return 30;
+                    if (minGpa >= 4.5) return 20;
+                    if (minGpa >= 4.0) return 10;
+                    if (minGpa >= 3.5) return 5;
+                    return 0;
+                },
 
                 initTheme() {
                     const valid = ['light', 'dark', 'system'];
