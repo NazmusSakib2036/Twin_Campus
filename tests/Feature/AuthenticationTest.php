@@ -30,6 +30,20 @@ class AuthenticationTest extends TestCase
     }
 
     /**
+     * Login page renders cleanly without Quick Role ID Switcher or prefilled demo credentials.
+     */
+    public function test_login_page_renders_professionally_without_quick_role_switcher(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('Institutional Sign In')
+            ->assertSee('Sign In with Face Verification')
+            ->assertDontSee('Quick Role ID Switcher')
+            ->assertDontSee('fillCredentials(')
+            ->assertDontSee('value="password"', false);
+    }
+
+    /**
      * Users sign in strictly using their hyphen-free University Official/System ID + password.
      */
     public function test_user_can_login_with_valid_university_id_and_password(): void
