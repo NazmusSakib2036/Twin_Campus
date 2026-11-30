@@ -378,24 +378,6 @@
                     </tbody>
                 </table>
 
-                @if($degrees->isNotEmpty())
-                    <h3 class="pf-subhead">
-                        <i data-lucide="graduation-cap" style="width: 18px; height: 18px; color: var(--uni-primary);"></i>
-                        <span>Educational Credentials</span>
-                    </h3>
-                    <div style="display: grid; gap: 0.65rem;">
-                        @foreach($degrees as $deg)
-                            <div style="padding: 0.85rem 1rem; border-radius: 12px; background: var(--uni-surface); border: 1px solid var(--uni-border);">
-                                <div style="font-size: 0.7rem; font-weight: 800; color: var(--uni-primary); text-transform: uppercase;">{{ $deg['level'] }}</div>
-                                <div style="font-weight: 700; color: var(--uni-ink); font-size: 0.92rem; margin-top: 2px;">{{ $deg['degree'] }}</div>
-                                @if($deg['institution'])
-                                    <div style="font-size: 0.8rem; color: var(--uni-muted); margin-top: 2px;">{{ $deg['institution'] }}</div>
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-
                 @if(count($specializations) > 0)
                     <h3 class="pf-subhead">
                         <i data-lucide="sparkles" style="width: 18px; height: 18px; color: var(--uni-primary);"></i>
