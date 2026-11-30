@@ -19,8 +19,9 @@
 
     .tc-login-aside {
         padding: 2.75rem 2.5rem;
-        background: linear-gradient(145deg, #0f172a 0%, #1e293b 55%, #1d4ed8 145%);
-        color: #f8fafc;
+        background: linear-gradient(145deg, #eff6ff 0%, #e0e7ff 55%, #dbeafe 100%);
+        border-right: 1px solid var(--border-subtle);
+        color: #0f172a;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -35,32 +36,128 @@
         width: 320px;
         height: 320px;
         border-radius: 50%;
-        background: radial-gradient(circle, rgba(59, 130, 246, 0.28) 0%, rgba(59, 130, 246, 0) 70%);
+        background: radial-gradient(circle, rgba(37, 99, 235, 0.14) 0%, rgba(37, 99, 235, 0) 70%);
         bottom: -110px;
         right: -90px;
         pointer-events: none;
     }
 
+    .tc-login-aside-logo-ring {
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        padding: 2px;
+        background: rgba(37, 99, 235, 0.12);
+        border: 1px solid rgba(37, 99, 235, 0.2);
+        flex-shrink: 0;
+    }
+
+    .tc-login-aside-brand { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.03em; color: #0f172a; }
+    .tc-login-aside-sub { font-size: 0.72rem; color: #2563eb; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+    .tc-login-aside-title { font-size: 1.55rem; font-weight: 800; line-height: 1.25; margin: 0 0 0.65rem 0; color: #0f172a; }
+    .tc-login-aside-desc { font-size: 0.84rem; line-height: 1.55; color: #475569; margin: 0 0 1.6rem 0; }
+
     .tc-login-feature {
         display: flex;
         align-items: flex-start;
         gap: 0.85rem;
-        padding: 0.8rem 0.95rem;
+        padding: 0.85rem 1rem;
         border-radius: 12px;
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.82);
+        border: 1px solid rgba(37, 99, 235, 0.14);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
 
     .tc-login-feature-icon {
         width: 34px;
         height: 34px;
         border-radius: 9px;
-        background: rgba(59, 130, 246, 0.25);
-        color: #93c5fd;
+        background: rgba(37, 99, 235, 0.12);
+        color: #1d4ed8;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
+    }
+
+    .tc-login-feature-title { font-size: 0.83rem; font-weight: 700; color: #0f172a; }
+    .tc-login-feature-text { font-size: 0.74rem; color: #475569; margin-top: 0.12rem; line-height: 1.4; }
+
+    .tc-login-aside-footer {
+        position: relative;
+        z-index: 1;
+        padding-top: 1.25rem;
+        border-top: 1px solid rgba(37, 99, 235, 0.14);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    .tc-login-aside-prompt { font-size: 0.76rem; color: #475569; font-weight: 600; }
+    .tc-login-aside-apply {
+        padding: 0.42rem 0.8rem;
+        border-radius: 8px;
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        color: #047857;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-decoration: none;
+    }
+    .tc-login-aside-track {
+        padding: 0.42rem 0.8rem;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid var(--border-strong);
+        color: #1e293b;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    /* Dark Mode Overrides for Showcase Panel */
+    [data-theme="dark"] .tc-login-aside {
+        background: linear-gradient(145deg, #0f172a 0%, #172554 60%, #1e3a8a 140%);
+        border-right-color: var(--border-subtle);
+        color: #f8fafc;
+    }
+    [data-theme="dark"] .tc-login-aside::after {
+        background: radial-gradient(circle, rgba(59, 130, 246, 0.28) 0%, rgba(59, 130, 246, 0) 70%);
+    }
+    [data-theme="dark"] .tc-login-aside-logo-ring {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.18);
+    }
+    [data-theme="dark"] .tc-login-aside-brand,
+    [data-theme="dark"] .tc-login-aside-title,
+    [data-theme="dark"] .tc-login-feature-title { color: #ffffff; }
+    [data-theme="dark"] .tc-login-aside-sub { color: #93c5fd; }
+    [data-theme="dark"] .tc-login-aside-desc,
+    [data-theme="dark"] .tc-login-feature-text,
+    [data-theme="dark"] .tc-login-aside-prompt { color: #cbd5e1; }
+    [data-theme="dark"] .tc-login-feature {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.12);
+        box-shadow: none;
+    }
+    [data-theme="dark"] .tc-login-feature-icon {
+        background: rgba(59, 130, 246, 0.25);
+        color: #93c5fd;
+    }
+    [data-theme="dark"] .tc-login-aside-footer {
+        border-top-color: rgba(255, 255, 255, 0.14);
+    }
+    [data-theme="dark"] .tc-login-aside-apply {
+        background: rgba(16, 185, 129, 0.18);
+        border-color: rgba(52, 211, 153, 0.35);
+        color: #6ee7b7;
+    }
+    [data-theme="dark"] .tc-login-aside-track {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.16);
+        color: #f8fafc;
     }
 
     .tc-login-form-panel {
@@ -127,6 +224,13 @@
         background: var(--border-subtle);
     }
 
+    .tc-login-mobile-admission {
+        display: none;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.55rem;
+        margin-top: 0.25rem;
+    }
+
     @media (max-width: 860px) {
         .tc-login-shell {
             grid-template-columns: 1fr;
@@ -138,6 +242,9 @@
         .tc-login-form-panel {
             padding: 2.15rem 1.75rem;
         }
+        .tc-login-mobile-admission {
+            display: grid;
+        }
     }
 </style>
 @endpush
@@ -148,19 +255,19 @@
     <div class="tc-login-aside">
         <div style="position: relative; z-index: 1;">
             <div style="display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1.75rem;">
-                <div style="width: 54px; height: 54px; border-radius: 50%; padding: 2px; background: rgba(255, 255, 255, 0.14); flex-shrink: 0;">
+                <div class="tc-login-aside-logo-ring">
                     <img src="{{ asset('images/tc-logo-sm.png') }}" alt="Twin Campus University Crest" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;">
                 </div>
                 <div>
-                    <div style="font-size: 1.05rem; font-weight: 800; letter-spacing: 0.03em; color: #ffffff;">TWIN CAMPUS</div>
-                    <div style="font-size: 0.72rem; color: #93c5fd; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;">University Operating Platform</div>
+                    <div class="tc-login-aside-brand">TWIN CAMPUS</div>
+                    <div class="tc-login-aside-sub">University Operating Platform</div>
                 </div>
             </div>
 
-            <h2 style="font-size: 1.55rem; font-weight: 800; line-height: 1.25; margin: 0 0 0.65rem 0; color: #ffffff;">
+            <h2 class="tc-login-aside-title">
                 Unified Academic, Finance &amp; Identity Portal
             </h2>
-            <p style="font-size: 0.84rem; line-height: 1.55; color: #cbd5e1; margin: 0 0 1.6rem 0;">
+            <p class="tc-login-aside-desc">
                 Authorized gateway for students, faculty members, department heads, and university administration.
             </p>
 
@@ -170,8 +277,8 @@
                         <i data-lucide="shield-check" style="width: 17px; height: 17px;"></i>
                     </div>
                     <div>
-                        <div style="font-size: 0.83rem; font-weight: 700; color: #ffffff;">Strict Numeric University ID</div>
-                        <div style="font-size: 0.74rem; color: #cbd5e1; margin-top: 0.1rem;">Verified hyphen-free official ID authentication with session audit protection.</div>
+                        <div class="tc-login-feature-title">Strict Numeric University ID</div>
+                        <div class="tc-login-feature-text">Verified hyphen-free official ID authentication with session audit protection.</div>
                     </div>
                 </div>
 
@@ -180,8 +287,8 @@
                         <i data-lucide="scan-face" style="width: 17px; height: 17px;"></i>
                     </div>
                     <div>
-                        <div style="font-size: 0.83rem; font-weight: 700; color: #ffffff;">Biometric &amp; Digital ID Ecosystem</div>
-                        <div style="font-size: 0.74rem; color: #cbd5e1; margin-top: 0.1rem;">Optional face verification sign-in linked with QR-verified institutional cards.</div>
+                        <div class="tc-login-feature-title">Biometric &amp; Digital ID Ecosystem</div>
+                        <div class="tc-login-feature-text">Optional face verification sign-in linked with QR-verified institutional cards.</div>
                     </div>
                 </div>
 
@@ -190,20 +297,20 @@
                         <i data-lucide="graduation-cap" style="width: 17px; height: 17px;"></i>
                     </div>
                     <div>
-                        <div style="font-size: 0.83rem; font-weight: 700; color: #ffffff;">Real-Time Academic &amp; Treasury ERP</div>
-                        <div style="font-size: 0.74rem; color: #cbd5e1; margin-top: 0.1rem;">Course registration, routine schedules, exam clearance, and live fee ledgers.</div>
+                        <div class="tc-login-feature-title">Real-Time Academic &amp; Treasury ERP</div>
+                        <div class="tc-login-feature-text">Course registration, routine schedules, exam clearance, and live fee ledgers.</div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div style="position: relative; z-index: 1; padding-top: 1.25rem; border-top: 1px solid rgba(255, 255, 255, 0.12); display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-            <span style="font-size: 0.75rem; color: #cbd5e1;">Prospective Applicant?</span>
+        <div class="tc-login-aside-footer">
+            <span class="tc-login-aside-prompt">Prospective Applicant?</span>
             <div style="display: flex; align-items: center; gap: 0.5rem;">
-                <a href="{{ route('public.admission.create') }}" style="padding: 0.4rem 0.75rem; border-radius: 8px; background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.35); color: #6ee7b7; font-size: 0.75rem; font-weight: 700; text-decoration: none;">
+                <a href="{{ route('public.admission.create') }}" class="tc-login-aside-apply">
                     Apply Online
                 </a>
-                <a href="{{ route('public.admission.track') }}" style="padding: 0.4rem 0.75rem; border-radius: 8px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); color: #f8fafc; font-size: 0.75rem; font-weight: 600; text-decoration: none;">
+                <a href="{{ route('public.admission.track') }}" class="tc-login-aside-track">
                     Track Status
                 </a>
             </div>
@@ -306,7 +413,7 @@
                 <span>Sign In with Face Verification</span>
             </a>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; margin-top: 0.25rem;">
+            <div class="tc-login-mobile-admission">
                 <a href="{{ route('public.admission.create') }}" class="tc-btn tc-btn-outline" style="justify-content: center; font-size: 0.78rem; height: 38px; border-radius: 9px; color: #059669; border-color: rgba(16, 185, 129, 0.35);">
                     <i data-lucide="user-plus" style="width: 14px; height: 14px;"></i>
                     <span>Online Admission</span>
